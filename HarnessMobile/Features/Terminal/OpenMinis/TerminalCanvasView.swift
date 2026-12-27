@@ -925,6 +925,10 @@ final class TerminalScrollContainerView: UIView {
 }
 
 
+// MARK: - UITextViewDelegate
+
+extension TerminalScrollContainerView: UITextViewDelegate {}
+
 // MARK: - Cursor Overlay View
 
 final class TerminalCursorOverlayView: UIView {
