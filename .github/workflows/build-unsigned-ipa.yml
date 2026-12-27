@@ -15,6 +15,7 @@ on:
         default: "macos-15"
         type: choice
         options:
+          - macos-27
           - macos-latest
           - macos-15
           - macos-26
