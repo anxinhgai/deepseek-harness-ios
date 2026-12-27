@@ -55,6 +55,22 @@ elif [ -x /usr/local/opt/llvm/bin/clang ]; then
   export PATH="/usr/local/opt/llvm/bin:$PATH"
 fi
 
+# ld.lld: tren Homebrew moi no nam o formula "lld" rieng, khong con trong "llvm"
+if ! command -v ld.lld >/dev/null 2>&1; then
+  if [ -x /opt/homebrew/opt/lld/bin/ld.lld ]; then
+    export PATH="/opt/homebrew/opt/lld/bin:$PATH"
+  elif [ -x /usr/local/opt/lld/bin/ld.lld ]; then
+    export PATH="/usr/local/opt/lld/bin:$PATH"
+  elif command -v brew >/dev/null 2>&1; then
+    echo "==> Cai lld (Homebrew) cho iSH VDSO"
+    brew install lld
+    export PATH="$(brew --prefix lld)/bin:$PATH"
+  else
+    echo "error: thieu ld.lld. Hay chay: brew install lld" >&2
+    exit 1
+  fi
+fi
+
 echo "==> Build HarnessISH.xcframework + alpine rootfs (bat buoc, repo khong kem san)"
 ./Scripts/build-ish-sandbox.sh all
 
