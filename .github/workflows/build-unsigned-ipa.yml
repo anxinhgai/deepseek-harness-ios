@@ -15,8 +15,10 @@ on:
         default: "macos-15"
         type: choice
         options:
+          - macos-latest
           - macos-15
           - macos-26
+          - macos-14
       bundle_id:
         description: "Bundle ID rieng neu muon tu ky bang Apple ID free (vd com.tenban.harnessmobile). De trong = giu com.llf.harnessmobile"
         required: false
