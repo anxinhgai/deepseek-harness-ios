@@ -78,7 +78,6 @@ struct TrajectoryView: View {
             placement: .navigationBarDrawer(displayMode: .always),
             prompt: "搜索类型、内容、工具或 Call ID"
         )
-        .searchPresentationToolbarBehavior(.avoidHidingContent)
         .toolbar {
             ToolbarItemGroup(placement: .topBarTrailing) {
                 collapseMenu(projection)

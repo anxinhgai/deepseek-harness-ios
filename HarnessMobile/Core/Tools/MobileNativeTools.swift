@@ -806,7 +806,7 @@ private final class EventKitReadBridge {
 
     private static func requestEventsAccess(_ store: EKEventStore) async throws {
         try await withCheckedThrowingContinuation { continuation in
-            store.requestFullAccessToEvents { granted, error in
+            store.requestAccess(to: .event) { granted, error in
                 if granted { continuation.resume() }
                 else if EKEventStore.authorizationStatus(for: .event) == .restricted {
                     continuation.resume(throwing: MobileNativeToolError.restricted("日历"))
@@ -821,7 +821,7 @@ private final class EventKitReadBridge {
 
     private static func requestRemindersAccess(_ store: EKEventStore) async throws {
         try await withCheckedThrowingContinuation { continuation in
-            store.requestFullAccessToReminders { granted, error in
+            store.requestAccess(to: .reminder) { granted, error in
                 if granted { continuation.resume() }
                 else if EKEventStore.authorizationStatus(for: .reminder) == .restricted {
                     continuation.resume(throwing: MobileNativeToolError.restricted("提醒事项"))

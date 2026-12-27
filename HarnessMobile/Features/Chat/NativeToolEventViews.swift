@@ -1473,7 +1473,7 @@ private struct ToolSurfaceModifier: ViewModifier {
             .background(HarnessTheme.surface, in: .rect(cornerRadius: HarnessTheme.Radius.small))
             .overlay {
                 RoundedRectangle(cornerRadius: HarnessTheme.Radius.small)
-                    .strokeBorder(.separator.opacity(0.55), lineWidth: 0.5)
+                    .strokeBorder(Color(uiColor: .separator).opacity(0.55), lineWidth: 0.5)
             }
     }
 }

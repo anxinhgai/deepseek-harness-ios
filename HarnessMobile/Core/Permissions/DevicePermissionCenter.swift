@@ -139,7 +139,7 @@ struct SystemDevicePermissionStatusProvider: DevicePermissionStatusProviding {
     }
 
     private var microphoneStatus: DevicePermissionStatus {
-        switch AVAudioApplication.shared.recordPermission {
+        switch AVAudioSession.sharedInstance().recordPermission {
         case .undetermined: return .notDetermined
         case .denied: return .denied
         case .granted: return .authorized

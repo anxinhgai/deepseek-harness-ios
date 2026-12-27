@@ -3,7 +3,7 @@ import SwiftUI
 import UIKit
 
 private struct HarnessWidthPreferenceKey: PreferenceKey {
-    static var defaultValue: CGFloat = 0
+    static var defaultValue: CGFloat { 0 }
 
     static func reduce(value: inout CGFloat, nextValue: () -> CGFloat) {
         value = nextValue()
@@ -11,7 +11,7 @@ private struct HarnessWidthPreferenceKey: PreferenceKey {
 }
 
 private struct HarnessSizePreferenceKey: PreferenceKey {
-    static var defaultValue: CGSize = .zero
+    static var defaultValue: CGSize { .zero }
 
     static func reduce(value: inout CGSize, nextValue: () -> CGSize) {
         value = nextValue()

@@ -78,7 +78,6 @@ struct CommunityPluginMarketView: View {
             text: $query,
             prompt: Text("搜索插件、分类或仓库")
         )
-        .searchPresentationToolbarBehavior(.avoidHidingContent)
         .toolbar {
             ToolbarItem(placement: .topBarTrailing) {
                 Button {

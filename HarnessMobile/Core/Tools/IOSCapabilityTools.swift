@@ -939,7 +939,7 @@ private final class LiveSpeechRecognitionBridge {
             throw MobileNativeToolError.permissionDenied("语音识别")
         }
         let microphone = await withCheckedContinuation { continuation in
-            AVAudioApplication.requestRecordPermission { continuation.resume(returning: $0) }
+            AVAudioSession.sharedInstance().requestRecordPermission { granted, _ in continuation.resume(returning: granted) }
         }
         guard microphone else { throw MobileNativeToolError.permissionDenied("麦克风") }
     }

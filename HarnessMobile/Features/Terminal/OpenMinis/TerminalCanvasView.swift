@@ -924,19 +924,6 @@ final class TerminalScrollContainerView: UIView {
     }
 }
 
-// MARK: - UITextViewDelegate
-
-extension TerminalScrollContainerView: UITextViewDelegate {
-    func textView(_ textView: UITextView,
-                  primaryActionFor textItem: UITextItem,
-                  defaultAction: UIAction) -> UIAction? {
-        // Do not impose an app-level scheme policy. Every detected link is
-        // handed to UIKit, which makes the final decision for the target app
-        // and for unsupported schemes.
-        guard case .link = textItem.content else { return defaultAction }
-        return defaultAction
-    }
-}
 
 // MARK: - Cursor Overlay View
 

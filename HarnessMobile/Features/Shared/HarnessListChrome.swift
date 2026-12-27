@@ -147,7 +147,7 @@ extension HarnessContentUnavailableView where Actions == EmptyView {
 }
 
 extension HarnessContentUnavailableView
-where Label == SwiftUI.Label<Text, String>, Description == Text, Actions == EmptyView {
+where Label == SwiftUI.Label<Text, Image>, Description == Text, Actions == EmptyView {
     init(_ title: String, systemImage: String, description: Text) {
         label = SwiftUI.Label(title, systemImage: systemImage)
         self.description = description
@@ -164,7 +164,7 @@ where Label == SwiftUI.Label<Text, String>, Description == Text, Actions == Empt
 }
 
 extension HarnessContentUnavailableView
-where Label == SwiftUI.Label<Text, String>, Description == EmptyView, Actions == EmptyView {
+where Label == SwiftUI.Label<Text, Image>, Description == EmptyView, Actions == EmptyView {
     init(_ title: String, systemImage: String) {
         label = SwiftUI.Label(title, systemImage: systemImage)
         description = EmptyView()

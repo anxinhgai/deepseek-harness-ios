@@ -812,7 +812,7 @@ private struct ConversationScroller: View {
                 .padding(.horizontal)
                 .padding(.top, 12)
             }
-            .coordinateSpace(.named("conversation-scroll"))
+            .coordinateSpace(name: "conversation-scroll")
             .background {
                 GeometryReader { proxy in
                     Color.clear.preference(

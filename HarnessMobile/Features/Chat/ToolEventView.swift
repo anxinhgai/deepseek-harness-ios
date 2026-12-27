@@ -69,7 +69,7 @@ private struct ToolEventNodeView: View {
                 .padding(.leading, 14)
                 .overlay(alignment: .leading) {
                     Rectangle()
-                        .fill(.separator)
+                        .fill(Color(uiColor: .separator))
                         .frame(width: 1)
                         .accessibilityHidden(true)
                 }
