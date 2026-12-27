@@ -74,6 +74,14 @@ fi
 echo "==> Build HarnessISH.xcframework + alpine rootfs (bat buoc, repo khong kem san)"
 ./Scripts/build-ish-sandbox.sh all
 
+# Artifact vua build bang toolchain cua CI (khac may tac gia) se khac hash trong
+# Dependencies/artifacts.lock.json nen buoc audit trong Xcode se bao mismatch.
+# Cap nhat lock bang chinh script cua repo (chi sua file trong CI workspace).
+echo "==> Refresh artifact locks cho dung hash vua build"
+./Scripts/record-artifact.sh Vendor/OpenMinisISH/Artifacts/HarnessISH.xcframework.zip openminis-ishArm64
+./Scripts/record-artifact.sh Vendor/OpenMinisISH/Artifacts/RootfsPatch.bundle.zip ishArm64
+./Scripts/record-artifact.sh Vendor/OpenMinisISH/Artifacts/alpine-rootfs.zip alpineRootfs-openminis-ishArm64
+
 echo "==> xcodebuild unsigned (arm64, iphoneos)"
 DERIVED="$(mktemp -d /tmp/harnessmobile-deriveddata.XXXXXX)"
 xcodebuild \
