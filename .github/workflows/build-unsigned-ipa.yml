@@ -1,0 +1,82 @@
+name: Build unsigned IPA
+
+# Build HarnessMobile -> file .ipa unsigned (khong ky bang chung chi).
+# Cach dung: fork repo -> tab Actions -> "Build unsigned IPA" -> Run workflow
+#            -> tai artifact "HarnessMobile-unsigned-ipa" o cuoi run.
+# Repo goc la project Xcode/SwiftUI (khong phai Theos) nen workflow chay tren
+# may Mac (macos runner) chu khong chay bang Theos/Linux duoc.
+
+on:
+  workflow_dispatch:
+    inputs:
+      runner:
+        description: "GitHub macOS runner"
+        required: true
+        default: "macos-15"
+        type: choice
+        options:
+          - macos-15
+          - macos-26
+      bundle_id:
+        description: "Bundle ID rieng neu muon tu ky bang Apple ID free (vd com.tenban.harnessmobile). De trong = giu com.llf.harnessmobile"
+        required: false
+        default: ""
+        type: string
+      strip_entitlements_for_free_signing:
+        description: "Go App Group + HealthKit khoi entitlements (chi khi ky free bi loi provisioning)"
+        required: true
+        default: false
+        type: boolean
+
+permissions:
+  contents: read
+
+jobs:
+  build-unsigned-ipa:
+    runs-on: ${{ inputs.runner }}
+    timeout-minutes: 90
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Copy build scripts (neu chua co trong repo)
+        run: |
+          ls -la Scripts/build-unsigned-ipa.sh Scripts/fix-for-free-signing.sh
+
+      - name: Install tools (jq / meson / ninja / libarchive / ripgrep)
+        run: |
+          brew install jq meson ninja libarchive ripgrep
+          # Scripts/build-ish-sandbox.sh va Scripts/fetch-upstreams.sh goi cung /usr/bin/jq
+          if [ ! -x /usr/bin/jq ]; then
+            sudo ln -sf "$(brew --prefix jq)/bin/jq" /usr/bin/jq
+          fi
+          /usr/bin/jq --version
+          meson --version; ninja --version; rg --version | head -1
+          xcodebuild -version
+          xcrun --sdk iphoneos --show-sdk-version
+
+      - name: Fix bundle ID / entitlements (neu duoc yeu cau)
+        if: ${{ inputs.bundle_id != '' || inputs.strip_entitlements_for_free_signing }}
+        shell: bash
+        run: |
+          chmod +x Scripts/fix-for-free-signing.sh
+          ARGS=""
+          if [ -n "${{ inputs.bundle_id }}" ]; then ARGS="$ARGS --bundle-id ${{ inputs.bundle_id }}"; fi
+          if [ "${{ inputs.strip_entitlements_for_free_signing }}" = "true" ]; then ARGS="$ARGS --strip-entitlements"; fi
+          ./Scripts/fix-for-free-signing.sh $ARGS
+          git diff --stat
+
+      - name: Build IPA unsigned
+        shell: bash
+        run: |
+          chmod +x Scripts/build-unsigned-ipa.sh
+          ./Scripts/build-unsigned-ipa.sh
+
+      - name: Upload IPA artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: HarnessMobile-unsigned-ipa
+          path: HarnessMobile-unsigned.ipa
+          if-no-files-found: error
+          retention-days: 14
