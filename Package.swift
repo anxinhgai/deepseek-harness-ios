@@ -5,7 +5,7 @@ let package = Package(
     name: "HarnessMobileCore",
     platforms: [
         .macOS(.v14),
-        .iOS(.v18)
+        .iOS(.v16)
     ],
     products: [
         .library(name: "HarnessMobileCore", targets: ["HarnessMobileCore"])

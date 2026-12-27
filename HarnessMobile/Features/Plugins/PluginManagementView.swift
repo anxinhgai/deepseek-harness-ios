@@ -1,7 +1,7 @@
 import SwiftUI
 
 struct PluginManagementView: View {
-    @Environment(AppModel.self) private var model
+    @EnvironmentObject private var model: AppModel
     @State private var query = ""
     @State private var presentedSheet: PluginManagementSheet?
 
@@ -68,7 +68,7 @@ struct PluginManagementView: View {
             }
 
             if filteredSnapshots.isEmpty {
-                ContentUnavailableView.search(text: query)
+                HarnessContentUnavailableView.search(text: query)
             } else {
                 Section {
                     ForEach(filteredSnapshots, id: \.id) { snapshot in
@@ -226,7 +226,7 @@ private enum PluginManagementSheet: String, Identifiable {
 }
 
 private struct ISHPluginHostSection: View {
-    @Environment(AppModel.self) private var model
+    @EnvironmentObject private var model: AppModel
     @State private var isWorking = false
 
     var body: some View {
@@ -409,7 +409,7 @@ private struct ISHPluginInventoryRow: View {
 }
 
 private struct ISHPluginDetailView: View {
-    @Environment(AppModel.self) private var model
+    @EnvironmentObject private var model: AppModel
     let pluginID: String
     @State private var isWorking = false
 
@@ -522,7 +522,7 @@ private struct ISHPluginDetailView: View {
                     }
                 }
             } else {
-                ContentUnavailableView(
+                HarnessContentUnavailableView(
                     "插件不可用",
                     systemImage: "shippingbox",
                     description: Text("它可能已卸载，或 iSH Host 已经重启。")
@@ -617,7 +617,7 @@ private struct PluginInventoryRow: View {
 }
 
 private struct PluginDetailView: View {
-    @Environment(AppModel.self) private var model
+    @EnvironmentObject private var model: AppModel
     let pluginID: CordisPluginID
 
     var body: some View {
@@ -702,7 +702,7 @@ private struct PluginDetailView: View {
                     }
                 }
             } else {
-                ContentUnavailableView(
+                HarnessContentUnavailableView(
                     "插件已卸载",
                     systemImage: "shippingbox",
                     description: Text("返回插件列表查看当前运行时库存。")
@@ -738,7 +738,7 @@ private struct StringListSection: View {
 }
 
 private struct ExperimentalPromptPluginSheet: View {
-    @Environment(AppModel.self) private var model
+    @EnvironmentObject private var model: AppModel
     @Environment(\.dismiss) private var dismiss
     @State private var pluginName = ""
     @State private var instruction = ""
@@ -789,7 +789,7 @@ private struct ExperimentalPromptPluginSheet: View {
 }
 
 private struct ISHHostPluginSheet: View {
-    @Environment(AppModel.self) private var model
+    @EnvironmentObject private var model: AppModel
     @Environment(\.dismiss) private var dismiss
     @State private var pluginName = ""
     @State private var purpose = ""

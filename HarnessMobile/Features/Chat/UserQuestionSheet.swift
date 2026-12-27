@@ -19,7 +19,7 @@ private struct GenericUserQuestionSheet: View {
         var skipped = false
     }
 
-    @Environment(AppModel.self) private var model
+    @EnvironmentObject private var model: AppModel
     let pending: ContinuationUserQuestionProvider.Pending
 
     @State private var drafts: [String: Draft]
@@ -346,7 +346,7 @@ private struct GenericUserQuestionSheet: View {
 }
 
 private struct PlanReviewSheet: View {
-    @Environment(AppModel.self) private var model
+    @EnvironmentObject private var model: AppModel
     let review: PlanReviewPresentation
     @State private var documentID = "plan-review-\(UUID().uuidString)"
 
@@ -402,7 +402,7 @@ private struct PlanReviewSheet: View {
             .accessibilityElement(children: .contain)
             .accessibilityLabel(review.question)
             .accessibilityIdentifier("plan-review-sheet")
-            .toolbarVisibility(.hidden, for: .navigationBar)
+            .navigationBarHidden(true)
         }
         .interactiveDismissDisabled()
     }

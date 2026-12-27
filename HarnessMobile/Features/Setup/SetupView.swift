@@ -9,7 +9,7 @@ enum SetupMode: Equatable {
 }
 
 struct SetupView: View {
-    @Environment(AppModel.self) private var model
+    @EnvironmentObject private var model: AppModel
     @Environment(\.dismiss) private var dismiss
 
     let mode: SetupMode
@@ -950,7 +950,7 @@ private struct ModelSelectionView: View {
         .harnessCompactListChrome()
         .overlay {
             if filteredModels.isEmpty {
-                ContentUnavailableView.search(text: searchText)
+                HarnessContentUnavailableView.search(text: searchText)
             }
         }
         .navigationTitle("选择模型")

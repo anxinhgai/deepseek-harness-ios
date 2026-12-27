@@ -159,7 +159,7 @@ private enum ISHInteractiveTerminalSheet: String, Identifiable {
 }
 
 struct ISHInteractiveTerminalView: View {
-    @Environment(AppModel.self) private var model
+    @EnvironmentObject private var model: AppModel
     @ObservedObject var terminal: ISHInteractiveTerminalViewModel
 
     @State private var ctrlActive = false

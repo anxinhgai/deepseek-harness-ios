@@ -51,7 +51,7 @@ struct PhonePermissionsView: View {
         .task {
             await refresh()
         }
-        .onChange(of: scenePhase) { _, phase in
+        .onChange(of: scenePhase) { phase in
             guard phase == .active else { return }
             Task { await refresh() }
         }

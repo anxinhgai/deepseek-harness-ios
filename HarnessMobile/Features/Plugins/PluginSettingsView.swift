@@ -1,7 +1,7 @@
 import SwiftUI
 
 struct PluginSettingsView: View {
-    @Environment(AppModel.self) private var model
+    @EnvironmentObject private var model: AppModel
     @State private var query = ""
     @State private var isRefreshing = false
 
@@ -98,7 +98,7 @@ struct PluginSettingsView: View {
             } else {
                 Section {
                     VStack(spacing: HarnessTheme.Spacing.medium) {
-                        ContentUnavailableView(
+                        HarnessContentUnavailableView(
                             isRefreshing ? "正在启动设置 Host" : "设置 Host 未就绪",
                             systemImage: "terminal",
                             description: Text("启动手机内的 iSH Cordis Host 后即可读取插件设置。")
@@ -218,7 +218,7 @@ private struct PluginSettingsNamespaceRow: View {
 }
 
 struct PluginSettingsNamespaceView: View {
-    @Environment(AppModel.self) private var model
+    @EnvironmentObject private var model: AppModel
 
     let namespaceID: String
 
@@ -280,7 +280,7 @@ struct PluginSettingsNamespaceView: View {
                 .scrollContentBackground(.hidden)
                 .background(HarnessTheme.pageBackground)
             } else {
-                ContentUnavailableView(
+                HarnessContentUnavailableView(
                     "设置已释放",
                     systemImage: "slider.horizontal.3",
                     description: Text("对应插件可能已停用、卸载或重启。")
@@ -322,7 +322,7 @@ struct PluginSettingsNamespaceView: View {
             }
             seedFromCurrentNamespace(force: false)
         }
-        .onChange(of: namespace?.revision) {
+        .onChange(of: namespace?.revision) { _ in
             synchronizeExternalRevision()
         }
     }
@@ -488,7 +488,7 @@ struct PluginSettingsNamespaceView: View {
 }
 
 struct NativeAgentPluginSettingsView: View {
-    @Environment(AppModel.self) private var model
+    @EnvironmentObject private var model: AppModel
 
     let pluginID: String
 
@@ -555,7 +555,7 @@ struct NativeAgentPluginSettingsView: View {
                 .scrollContentBackground(.hidden)
                 .background(HarnessTheme.pageBackground)
             } else {
-                ContentUnavailableView(
+                HarnessContentUnavailableView(
                     "没有可编辑设置",
                     systemImage: "slider.horizontal.3",
                     description: Text("插件可能已卸载，或源码没有声明可迁移的设置 schema。")

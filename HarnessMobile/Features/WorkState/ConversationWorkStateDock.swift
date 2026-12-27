@@ -2,7 +2,7 @@ import SwiftUI
 
 @MainActor
 struct ConversationWorkStateDock: View {
-    @Environment(AppModel.self) private var model
+    @EnvironmentObject private var model: AppModel
     @State private var isTodoExpanded = false
 
     private var visibleGoal: ConversationGoal? {

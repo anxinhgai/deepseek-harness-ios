@@ -2,7 +2,7 @@ import SwiftUI
 import UniformTypeIdentifiers
 
 struct WorkspaceView: View {
-    @Environment(AppModel.self) private var model
+    @EnvironmentObject private var model: AppModel
     @State private var isFileImporterPresented = false
     @State private var isFolderImporterPresented = false
     @State private var reauthorizingMountID: UUID?
@@ -25,7 +25,7 @@ struct WorkspaceView: View {
             Section {
                 if model.workspaceFiles.isEmpty {
                     VStack(spacing: HarnessTheme.Spacing.medium) {
-                        ContentUnavailableView(
+                        HarnessContentUnavailableView(
                             "还没有文件",
                             systemImage: "folder.badge.plus",
                             description: Text("导入一个文件，或挂载外部文件夹开始使用工作区。")

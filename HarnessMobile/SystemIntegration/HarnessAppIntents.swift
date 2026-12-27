@@ -1,16 +1,15 @@
 import AppIntents
 import Foundation
-import Observation
+import Combine
 
 @MainActor
-@Observable
-final class AppIntentInboxNotifier {
+final class AppIntentInboxNotifier: ObservableObject {
     static let shared = AppIntentInboxNotifier()
 
     /// This is a wake-up signal only. Intent payloads are durably stored by
     /// `AppIntentInboxStore`, so concurrent invocations cannot overwrite one
     /// another while the app is suspended or not yet running.
-    private(set) var revision = 0
+    @Published private(set) var revision = 0
 
     private init() {}
 
@@ -39,8 +38,7 @@ struct ComposeHarnessTaskIntent: AppIntent {
 
     @Parameter(
         title: "任务",
-        description: "要交给 Harness 的任务内容",
-        inputConnectionBehavior: .connectToPreviousIntentResult
+        description: "要交给 Harness 的任务内容"
     )
     var task: String?
 

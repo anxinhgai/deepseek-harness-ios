@@ -1,7 +1,7 @@
 import SwiftUI
 
 struct AgentProviderBundlesView: View {
-    @Environment(AppModel.self) private var model
+    @EnvironmentObject private var model: AppModel
     @State private var errorMessage: String?
 
     var body: some View {

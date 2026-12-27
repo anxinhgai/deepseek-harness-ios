@@ -255,7 +255,7 @@ struct ISHTerminalView: View {
 }
 
 private struct ISHCommandConsoleView: View {
-    @Environment(AppModel.self) private var model
+    @EnvironmentObject private var model: AppModel
     @ObservedObject var terminal: ISHCommandConsoleViewModel
     @State private var command = ""
     @FocusState private var isCommandFocused: Bool
@@ -275,7 +275,7 @@ private struct ISHCommandConsoleView: View {
                     )
 
                     if terminal.records.isEmpty {
-                        ContentUnavailableView(
+                        HarnessContentUnavailableView(
                             "iSH 命令沙箱",
                             systemImage: "terminal",
                             description: Text("ARM64 Alpine 在手机本机运行；工作目录是 /workspace。")
@@ -295,7 +295,7 @@ private struct ISHCommandConsoleView: View {
             .safeAreaInset(edge: .bottom) {
                 commandBar
             }
-            .onChange(of: terminal.records) {
+            .onChange(of: terminal.records) { _ in
                 proxy.scrollTo(bottomID, anchor: .bottom)
             }
         }

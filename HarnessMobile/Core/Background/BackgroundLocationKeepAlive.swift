@@ -46,7 +46,7 @@ protocol BackgroundLocationKeepAlivePlatform: AnyObject {
 @MainActor
 private final class SystemBackgroundLocationKeepAlivePlatform: NSObject, BackgroundLocationKeepAlivePlatform, @MainActor CLLocationManagerDelegate {
     private let manager = CLLocationManager()
-    private var activitySession: CLBackgroundActivitySession?
+    private var activitySession: Any?
     var onAuthorizationChanged: ((BackgroundLocationAuthorization) -> Void)?
 
     override init() {
@@ -85,8 +85,8 @@ private final class SystemBackgroundLocationKeepAlivePlatform: NSObject, Backgro
     }
 
     func endBackgroundActivity() {
-        if #available(iOS 17.0, *) {
-            activitySession?.invalidate()
+        if #available(iOS 17.0, *), let session = activitySession as? CLBackgroundActivitySession {
+            session.invalidate()
         }
         activitySession = nil
     }

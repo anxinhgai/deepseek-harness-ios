@@ -1,31 +1,30 @@
 import Foundation
-import Observation
+import Combine
 import SwiftUI
 
 @MainActor
-@Observable
-final class TrajectoryViewState {
-    var mode: TrajectoryLedgerMode = .duration
-    var query = ""
-    var collapsedTurnIDs = Set<String>()
-    var collapsedCallIDs = Set<String>()
-    var selectedEvent: SessionEvent?
-    var isHarnessInspectorPresented = false
-    var isRefreshing = false
-    var pendingTurnSequence: UInt64?
+final class TrajectoryViewState: ObservableObject {
+    @Published var mode: TrajectoryLedgerMode = .duration
+    @Published var query = ""
+    @Published var collapsedTurnIDs = Set<String>()
+    @Published var collapsedCallIDs = Set<String>()
+    @Published var selectedEvent: SessionEvent?
+    @Published var isHarnessInspectorPresented = false
+    @Published var isRefreshing = false
+    @Published var pendingTurnSequence: UInt64?
 }
 
 struct TrajectoryView: View {
-    @Environment(AppModel.self) private var model
+    @EnvironmentObject private var model: AppModel
     let navigationTitle: String
-    @State private var state: TrajectoryViewState
+    @StateObject private var state: TrajectoryViewState
 
     init(
         navigationTitle: String = "轨迹",
         state: TrajectoryViewState? = nil
     ) {
         self.navigationTitle = navigationTitle
-        _state = State(initialValue: state ?? TrajectoryViewState())
+        _state = StateObject(wrappedValue: state ?? TrajectoryViewState())
     }
 
     var body: some View {
@@ -117,7 +116,7 @@ struct TrajectoryView: View {
     @ViewBuilder
     private func trajectoryLedger(_ projection: TrajectoryProjection) -> some View {
         if projection.isEmpty(for: state.mode) {
-            ContentUnavailableView(
+            HarnessContentUnavailableView(
                 state.query.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
                     ? "暂无轨迹"
                     : "没有匹配的轨迹",
@@ -231,7 +230,7 @@ struct TrajectoryView: View {
                     await refreshNow()
                 }
                 .accessibilityLabel("轨迹时间线")
-                .onChange(of: state.pendingTurnSequence) { _, sequence in
+                .onChange(of: state.pendingTurnSequence) { sequence in
                     guard let sequence else { return }
                     withAnimation {
                         reader.scrollTo(sequence, anchor: .top)
@@ -1150,7 +1149,7 @@ private struct HarnessTraceInspectorView: View {
 
                 Section {
                     if filteredEvents.isEmpty {
-                        ContentUnavailableView.search(text: query)
+                        HarnessContentUnavailableView.search(text: query)
                     } else {
                         ForEach(filteredEvents) { event in
                             Button {

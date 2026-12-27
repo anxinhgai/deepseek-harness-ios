@@ -1,7 +1,7 @@
 import SwiftUI
 
 struct BackgroundSettingsView: View {
-    @Environment(BackgroundPreferencesModel.self) private var preferences
+    @EnvironmentObject private var preferences: BackgroundPreferencesModel
     @State private var notificationAuthorization: BackgroundNotificationAuthorization = .notDetermined
     @State private var notificationErrorDescription: String?
 
@@ -13,8 +13,6 @@ struct BackgroundSettingsView: View {
     private let notifier = BackgroundCompletionNotifier()
 
     var body: some View {
-        @Bindable var preferences = preferences
-
         Form {
             BackgroundExecutionSettingsSection(
                 isEnabled: $preferences.isEnhancedBackgroundEnabled,
@@ -68,19 +66,19 @@ struct BackgroundSettingsView: View {
         .task {
             notificationAuthorization = await notifier.authorizationStatus()
         }
-        .onChange(of: preferences.areTaskNotificationsEnabled) { _, isEnabled in
+        .onChange(of: preferences.areTaskNotificationsEnabled) { isEnabled in
             guard isEnabled else { return }
             Task {
                 await requestNotificationAuthorization()
             }
         }
-        .onChange(of: preferences.isLiveActivityEnabled) { _, isEnabled in
+        .onChange(of: preferences.isLiveActivityEnabled) { isEnabled in
             guard !isEnabled else { return }
             Task {
                 await HarnessLiveActivityManager.shared.endAll()
             }
         }
-        .onChange(of: preferences.isPrivacyModeEnabled) { _, isEnabled in
+        .onChange(of: preferences.isPrivacyModeEnabled) { isEnabled in
             Task {
                 await HarnessLiveActivityManager.shared.applyPrivacyMode(isEnabled)
             }

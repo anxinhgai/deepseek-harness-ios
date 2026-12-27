@@ -2,7 +2,7 @@ import SwiftUI
 import UniformTypeIdentifiers
 
 struct MemoryManagementView: View {
-    @Environment(AppModel.self) private var model
+    @EnvironmentObject private var model: AppModel
     @State private var recordPendingDeletion: MemoryRecord?
     @State private var isPreparingExport = false
     @State private var isFileExporterPresented = false

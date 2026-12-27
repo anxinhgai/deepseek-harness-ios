@@ -2,7 +2,7 @@ import SwiftUI
 import UniformTypeIdentifiers
 
 struct SettingsView: View {
-    @Environment(AppModel.self) private var model
+    @EnvironmentObject private var model: AppModel
     @State private var isResetConfirmationPresented = false
     @State private var isRemoveConfirmationPresented = false
 
@@ -234,7 +234,7 @@ private struct SettingsLinkLabel: View {
 }
 
 private struct WebSearchSettingsView: View {
-    @Environment(AppModel.self) private var model
+    @EnvironmentObject private var model: AppModel
     @State private var selectedProvider = "none"
     @State private var apiKey = ""
     @State private var credentialStatus: ProviderCredentialStatus = .unknown
@@ -262,7 +262,7 @@ private struct WebSearchSettingsView: View {
                     }
                 }
                 .accessibilityIdentifier("web-search-provider-picker")
-                .onChange(of: selectedProvider) { _, newValue in
+                .onChange(of: selectedProvider) { newValue in
                     model.setWebSearchProvider(newValue == "none" ? nil : newValue)
                     Task { await refreshCredentialStatus(for: newValue) }
                 }
@@ -362,7 +362,7 @@ private struct WebSearchSettingsView: View {
 }
 
 private struct LocalWebhookSettingsView: View {
-    @Environment(AppModel.self) private var model
+    @EnvironmentObject private var model: AppModel
     @State private var secret = ""
     @State private var configured = false
     @State private var isSaving = false
@@ -513,7 +513,7 @@ private struct LocalWebhookSettingsView: View {
 }
 
 private struct DiagnosticLogView: View {
-    @Environment(AppModel.self) private var model
+    @EnvironmentObject private var model: AppModel
 
     @State private var isRefreshing = false
     @State private var isPreparingExport = false
@@ -523,8 +523,6 @@ private struct DiagnosticLogView: View {
     @State private var workspaceExportPath: String?
 
     var body: some View {
-        @Bindable var preferences = model.backgroundPreferences
-
         Form {
             Section {
                 LabeledContent("Agent", value: model.isRunning ? "运行中" : "空闲")
@@ -611,8 +609,8 @@ private struct DiagnosticLogView: View {
             }
 
             Section {
-                Toggle("记录有限性能/资源样本", isOn: $preferences.isPerformanceResourceSamplingEnabled)
-                    .onChange(of: preferences.isPerformanceResourceSamplingEnabled) { _, _ in
+                Toggle("记录有限性能/资源样本", isOn: Binding(get: { model.backgroundPreferences.isPerformanceResourceSamplingEnabled }, set: { model.backgroundPreferences.isPerformanceResourceSamplingEnabled = $0 }))
+                    .onChange(of: model.backgroundPreferences.isPerformanceResourceSamplingEnabled) { _ in
                         Task { await model.configureRuntimePerformanceSampling() }
                     }
 
@@ -693,7 +691,7 @@ private struct DiagnosticLogView: View {
 }
 
 private struct ToolApprovalSettingsView: View {
-    @Environment(AppModel.self) private var model
+    @EnvironmentObject private var model: AppModel
     @State private var isRevokeAllConfirmationPresented = false
 
     var body: some View {

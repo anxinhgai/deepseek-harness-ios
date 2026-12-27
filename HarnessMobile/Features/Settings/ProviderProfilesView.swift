@@ -1,7 +1,7 @@
 import SwiftUI
 
 struct ProviderProfilesView: View {
-    @Environment(AppModel.self) private var model
+    @EnvironmentObject private var model: AppModel
 
     @State private var presentedEditor: ProviderEditorRoute?
     @State private var pendingDeletion: ProviderProfile?
@@ -12,7 +12,7 @@ struct ProviderProfilesView: View {
         List {
             Section {
                 if model.providerProfiles.isEmpty {
-                    ContentUnavailableView(
+                    HarnessContentUnavailableView(
                         "没有服务商",
                         systemImage: "server.rack",
                         description: Text("添加目录服务商或自定义 OpenAI-compatible 服务商。")

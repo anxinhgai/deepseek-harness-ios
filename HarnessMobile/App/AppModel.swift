@@ -1,6 +1,6 @@
 @preconcurrency import ImageIO
 import Foundation
-import Observation
+import Combine
 import UIKit
 #if os(iOS) && canImport(BackgroundTasks)
 import BackgroundTasks
@@ -150,7 +150,6 @@ struct NativePluginCompilationTrace: Identifiable, Sendable, Equatable {
 }
 
 @MainActor
-@Observable
 final class AppModel: ObservableObject, SessionControlling, SettingsControlling, WorkspaceControlling {
     private static let maximumConcurrentRootRuns = 2
 
@@ -174,36 +173,36 @@ final class AppModel: ObservableObject, SessionControlling, SettingsControlling,
         "cordis_undefine"
     ]
 
-    var providerDirectory: ProviderProfileDirectory
-    var compactionSummaryRoute: CompactionSummaryRoute?
-    var timeContextSettings: TimeContextSettings
-    var sessionTitleSettings: SessionTitleSettings
-    var providerBundles: [AgentProviderBundle] = AgentProviderBundle.catalog
-    var providerBundleInstallStatuses: [AgentProviderBundleID: AgentProviderBundleInstallStatus] =
+    @Published var providerDirectory: ProviderProfileDirectory
+    @Published var compactionSummaryRoute: CompactionSummaryRoute?
+    @Published var timeContextSettings: TimeContextSettings
+    @Published var sessionTitleSettings: SessionTitleSettings
+    @Published var providerBundles: [AgentProviderBundle] = AgentProviderBundle.catalog
+    @Published var providerBundleInstallStatuses: [AgentProviderBundleID: AgentProviderBundleInstallStatus] =
         Dictionary(uniqueKeysWithValues: AgentProviderBundleID.allCases.map {
             ($0, .unknown($0))
         })
-    var credentialStatuses: [String: ProviderCredentialStatus] = [:]
-    var isReady = false
-    var isConfigured = false
+    @Published var credentialStatuses: [String: ProviderCredentialStatus] = [:]
+    @Published var isReady = false
+    @Published var isConfigured = false
     /// Monotonic invalidation token for the chat projection. Comparing the
     /// full message array on every SwiftUI update is quadratic in the number
     /// of retained messages during long sessions; the property observer also
     /// covers in-place element edits such as feedback changes.
-    var messages: [AgentMessage] = [] {
+    @Published var messages: [AgentMessage] = [] {
         didSet {
             messagesRevision &+= 1
         }
     }
-    private(set) var messagesRevision = 0
-    var selectedRunPresentation: SessionRunPresentation?
+    @Published private(set) var messagesRevision = 0
+    @Published var selectedRunPresentation: SessionRunPresentation?
     var streamingText: String { selectedRunPresentation?.streamingText ?? "" }
     var streamingReasoning: String { selectedRunPresentation?.streamingReasoning ?? "" }
     var streamingPresentationRevision: UInt64 {
         selectedRunPresentation?.streamingPresentationRevision ?? 0
     }
-    var isSubmitting = false
-    var submissionStatus: String?
+    @Published var isSubmitting = false
+    @Published var submissionStatus: String?
     var isRunning: Bool {
         guard let selectedRunPresentation else { return false }
         switch selectedRunPresentation.phase {
@@ -221,38 +220,38 @@ final class AppModel: ObservableObject, SessionControlling, SettingsControlling,
     var activeToolStatus: String? { selectedRunPresentation?.activeToolStatus }
     var activeToolEvents: [AgentToolEvent] { selectedRunPresentation?.activeToolEvents ?? [] }
     var pendingApproval: ToolApprovalRequest? { selectedRunPresentation?.pendingApproval }
-    var trustedToolApprovals: [ToolApprovalGrant] = []
+    @Published var trustedToolApprovals: [ToolApprovalGrant] = []
     var pendingUserQuestion: ContinuationUserQuestionProvider.Pending? {
         selectedRunPresentation?.pendingUserQuestion
     }
-    var errorMessage: String?
+    @Published var errorMessage: String?
     var latestUsage: ModelTokenUsage? { selectedRunPresentation?.latestUsage }
-    var workspaceFiles: [WorkspaceStore.FileEntry] = []
-    var workspaceMounts: [WorkspaceStore.MountSnapshot] = []
-    var hasStagedImage = false
-    private var stagedImageReference: AgentImageAttachmentRef?
-    var hasStagedFile = false
-    private var stagedFileReference: AgentFileAttachmentRef?
-    private var stagedUploadReceipts: [UUID: (sessionID: UUID, reference: AgentFileAttachmentRef)] = [:]
-    private var stagedRPCFileReferences: [AgentFileAttachmentRef] = []
-    private var stagedShareAdmission: WorkspaceShareAdmission?
-    var sessions: [ConversationSessionSummary] = []
-    var activeSessionID: UUID?
+    @Published var workspaceFiles: [WorkspaceStore.FileEntry] = []
+    @Published var workspaceMounts: [WorkspaceStore.MountSnapshot] = []
+    @Published var hasStagedImage = false
+    @Published private var stagedImageReference: AgentImageAttachmentRef?
+    @Published var hasStagedFile = false
+    @Published private var stagedFileReference: AgentFileAttachmentRef?
+    @Published private var stagedUploadReceipts: [UUID: (sessionID: UUID, reference: AgentFileAttachmentRef)] = [:]
+    @Published private var stagedRPCFileReferences: [AgentFileAttachmentRef] = []
+    @Published private var stagedShareAdmission: WorkspaceShareAdmission?
+    @Published var sessions: [ConversationSessionSummary] = []
+    @Published var activeSessionID: UUID?
     /// Read-only projection of every live root. Durable session summaries do
     /// not contain transient run state for non-selected sessions.
-    private(set) var sessionRunSnapshots: [UUID: SessionRunSnapshot] = [:]
-    var workState = ConversationWorkState()
-    var controlState = ConversationControlState()
-    var omittedContextMessages = 0
-    var hasResumableRun = false
+    @Published private(set) var sessionRunSnapshots: [UUID: SessionRunSnapshot] = [:]
+    @Published var workState = ConversationWorkState()
+    @Published var controlState = ConversationControlState()
+    @Published var omittedContextMessages = 0
+    @Published var hasResumableRun = false
     var continuedProcessingSubmission: ContinuedProcessingSubmission? {
         selectedRunPresentation?.continuedProcessingSubmission
     }
-    private var scheduleBackgroundEvent = "idle"
+    @Published private var scheduleBackgroundEvent = "idle"
     var lastBackgroundEvent: String {
         selectedRunPresentation?.lastBackgroundEvent ?? scheduleBackgroundEvent
     }
-    var pendingDraft: String?
+    @Published var pendingDraft: String?
     private var allStagedImageReferences: [AgentImageAttachmentRef] {
         (stagedImageReference.map { [$0] } ?? [])
             + (stagedShareAdmission?.imageAttachments ?? [])
@@ -269,29 +268,29 @@ final class AppModel: ObservableObject, SessionControlling, SettingsControlling,
     /// surfaces. It is refreshed from the durable run registry and the
     /// process-level keep-alive coordinator rather than from the selected UI
     /// session.
-    private(set) var backgroundSystemProjection = BackgroundSystemProjection.empty
-    var directCommandOutput: DirectCommandOutput?
-    var pendingSlashCommandInteraction: PendingSlashCommandInteraction?
-    var isSessionModelPickerRequested = false
-    var isSessionAgentPresetPickerRequested = false
-    var agentPresets = AgentPresetRegistry.systemPresets
-    var defaultAgentPresetID = AgentPresetRegistry.defaultID
-    var pluginSnapshots: [CordisPluginSnapshot] = []
-    var pluginToolContributions: [CordisToolContributionSnapshot] = []
-    var pluginPromptContributions: [CordisPromptContributionSnapshot] = []
-    var ishPluginHostState: ISHPluginHostRuntimeState = .stopped
-    var ishPluginHostInventory: [ISHPluginHostInventoryEntry] = []
-    var ishPluginHostPackages: [String: String] = [:]
-    var ishPluginHostDiagnostics: ISHPluginHostClient.Diagnostics?
-    var ishPluginSettingsSnapshot: ISHPluginSettingsSnapshot?
-    var ishPluginMarketplaceCatalog: ISHMarketplaceCatalog?
-    var ishMarketplacePlugins: [ISHMarketplacePlugin] = []
-    var ishNativeClientPlugins: [ISHNativeClientPlugin] = []
-    var ishNativeClientFailures: [ISHNativeClientSynchronizationFailure] = []
-    var nativeAgentPlugins: [NativeAgentCompiledPlugin] = []
-    var ishPluginMarketplaceOperation: ISHPluginMarketplaceOperation?
-    var ishPluginMarketplaceFailure: ISHPluginMarketplaceFailure?
-    var nativePluginCompilationTrace: NativePluginCompilationTrace?
+    @Published private(set) var backgroundSystemProjection = BackgroundSystemProjection.empty
+    @Published var directCommandOutput: DirectCommandOutput?
+    @Published var pendingSlashCommandInteraction: PendingSlashCommandInteraction?
+    @Published var isSessionModelPickerRequested = false
+    @Published var isSessionAgentPresetPickerRequested = false
+    @Published var agentPresets = AgentPresetRegistry.systemPresets
+    @Published var defaultAgentPresetID = AgentPresetRegistry.defaultID
+    @Published var pluginSnapshots: [CordisPluginSnapshot] = []
+    @Published var pluginToolContributions: [CordisToolContributionSnapshot] = []
+    @Published var pluginPromptContributions: [CordisPromptContributionSnapshot] = []
+    @Published var ishPluginHostState: ISHPluginHostRuntimeState = .stopped
+    @Published var ishPluginHostInventory: [ISHPluginHostInventoryEntry] = []
+    @Published var ishPluginHostPackages: [String: String] = [:]
+    @Published var ishPluginHostDiagnostics: ISHPluginHostClient.Diagnostics?
+    @Published var ishPluginSettingsSnapshot: ISHPluginSettingsSnapshot?
+    @Published var ishPluginMarketplaceCatalog: ISHMarketplaceCatalog?
+    @Published var ishMarketplacePlugins: [ISHMarketplacePlugin] = []
+    @Published var ishNativeClientPlugins: [ISHNativeClientPlugin] = []
+    @Published var ishNativeClientFailures: [ISHNativeClientSynchronizationFailure] = []
+    @Published var nativeAgentPlugins: [NativeAgentCompiledPlugin] = []
+    @Published var ishPluginMarketplaceOperation: ISHPluginMarketplaceOperation?
+    @Published var ishPluginMarketplaceFailure: ISHPluginMarketplaceFailure?
+    @Published var nativePluginCompilationTrace: NativePluginCompilationTrace?
     var isISHPluginMarketplaceWorking: Bool {
         ishPluginMarketplaceOperation != nil
     }
@@ -299,34 +298,34 @@ final class AppModel: ObservableObject, SessionControlling, SettingsControlling,
     /// small raw tail in observable state because retaining every token-sized
     /// delta here caused memory spikes and expensive SwiftUI invalidations on
     /// long conversations.
-    var trajectoryEvents: [SessionEvent] = []
-    var trajectoryVisibleEvents: [SessionEvent] = []
+    @Published var trajectoryEvents: [SessionEvent] = []
+    @Published var trajectoryVisibleEvents: [SessionEvent] = []
     /// Whole-log turn outline used by the trajectory rail. Unlike the bounded
     /// event window above, this projection is folded from the durable stream
     /// on session load and then advanced incrementally as new events arrive.
-    var trajectoryOutline: SessionTurnOutlineState = .empty
-    var trajectoryEventCount = 0
-    var isLoadingOlderTrajectory = false
+    @Published var trajectoryOutline: SessionTurnOutlineState = .empty
+    @Published var trajectoryEventCount = 0
+    @Published var isLoadingOlderTrajectory = false
     var canLoadOlderTrajectory: Bool {
         guard trajectoryEventCount > 0 else { return false }
         return (trajectoryLoadedFromSequence ?? UInt64(trajectoryEventCount)) > 0
     }
-    var trajectoryMetrics: SessionTrajectoryMetrics?
-    var trajectoryRecoveredTornTail = false
-    var harnessTraceEvents: [HarnessTraceEvent] = []
-    var harnessTraceSummary: HarnessTraceSummary?
+    @Published var trajectoryMetrics: SessionTrajectoryMetrics?
+    @Published var trajectoryRecoveredTornTail = false
+    @Published var harnessTraceEvents: [HarnessTraceEvent] = []
+    @Published var harnessTraceSummary: HarnessTraceSummary?
     /// Observable projection for the native Jobs panel. The registry remains
     /// the durable source of truth; this is only the current-session snapshot.
-    var visibleJobs: [HarnessJobSnapshot] = []
+    @Published var visibleJobs: [HarnessJobSnapshot] = []
     /// Child Agent tree rooted at the active conversation. This projection is
     /// intentionally separate from jobs because one child can have many
     /// sequential activations.
-    var visibleSubagents: [HarnessSubagentSnapshot] = []
+    @Published var visibleSubagents: [HarnessSubagentSnapshot] = []
     /// Root-to-current address path for the active conversation. Unlike the
     /// flattened child tree this remains useful after navigating into a child.
-    var visibleSessionPath: [HarnessSessionPathNode] = []
-    var memoryRecords: [MemoryRecord] = []
-    var isMemoryEnabledForActiveSession = true
+    @Published var visibleSessionPath: [HarnessSessionPathNode] = []
+    @Published var memoryRecords: [MemoryRecord] = []
+    @Published var isMemoryEnabledForActiveSession = true
 
     let workspaceStore: WorkspaceStore
     let workspaceRegistry: LocalWorkspaceRegistry
@@ -518,100 +517,100 @@ final class AppModel: ObservableObject, SessionControlling, SettingsControlling,
         await refreshVisibleJobs()
     }
 
-    @ObservationIgnored private let settingsStore: SettingsStore
+    private let settingsStore: SettingsStore
     // Internal only so `AppModel+ProviderBundles.swift` can own the provider
     // installation coordination without reopening the full composition root.
-    @ObservationIgnored let providerBundleStore: AgentProviderBundleStore
-    @ObservationIgnored let providerBundleInstaller: AgentProviderBundleInstaller
-    @ObservationIgnored private let agentPresetStore: AgentPresetRegistryStore
-    @ObservationIgnored private let credentialStore: CredentialStore
-    @ObservationIgnored private let oauthRefreshCoordinator = ProviderOAuthRefreshCoordinator()
-    @ObservationIgnored private let oauthRefreshClient = ProviderOAuthRefreshClient()
-    @ObservationIgnored private let sessionStore: SessionStore
-    @ObservationIgnored private let appIntentInboxStore: AppIntentInboxStore
-    @ObservationIgnored private let sessionQueryReadModel: SessionQueryReadModel
-    @ObservationIgnored private let feedbackSidecarStore: MessageFeedbackSidecarStore
+    let providerBundleStore: AgentProviderBundleStore
+    let providerBundleInstaller: AgentProviderBundleInstaller
+    private let agentPresetStore: AgentPresetRegistryStore
+    private let credentialStore: CredentialStore
+    private let oauthRefreshCoordinator = ProviderOAuthRefreshCoordinator()
+    private let oauthRefreshClient = ProviderOAuthRefreshClient()
+    private let sessionStore: SessionStore
+    private let appIntentInboxStore: AppIntentInboxStore
+    private let sessionQueryReadModel: SessionQueryReadModel
+    private let feedbackSidecarStore: MessageFeedbackSidecarStore
     // Narrow internal seams for the focused native-plugin and marketplace
     // extensions. The implementations remain AppModel-owned UI coordination.
-    @ObservationIgnored let modelClient: OpenAICompatibleClient
-    @ObservationIgnored let nativeAgentPluginCompiler: NativeAgentPluginCompiler
-    @ObservationIgnored let nativeAgentPluginStore: NativeAgentPluginStore
-    @ObservationIgnored let pluginInstallCoordinator: PluginInstallCoordinator
-    @ObservationIgnored let modelCatalogDiscoverer: any ModelCatalogDiscovering
-    @ObservationIgnored let providerCapabilityCache = ProviderCapabilityCache()
-    @ObservationIgnored let traceStore: HarnessTraceStore
-    @ObservationIgnored let trajectoryRepository: any SessionPersistence
-    @ObservationIgnored private let sessionTelemetrySink: SessionTelemetryOtelSink
-    @ObservationIgnored private let slashCommandRegistry: SlashCommandRegistry
-    @ObservationIgnored let skillRegistry: MobileSkillRegistry
-    @ObservationIgnored private let workspaceInstructionTransitions: WorkspaceInstructionTransitionEngine
-    @ObservationIgnored let jobRegistry = HarnessJobRegistry(
+    let modelClient: OpenAICompatibleClient
+    let nativeAgentPluginCompiler: NativeAgentPluginCompiler
+    let nativeAgentPluginStore: NativeAgentPluginStore
+    let pluginInstallCoordinator: PluginInstallCoordinator
+    let modelCatalogDiscoverer: any ModelCatalogDiscovering
+    let providerCapabilityCache = ProviderCapabilityCache()
+    let traceStore: HarnessTraceStore
+    let trajectoryRepository: any SessionPersistence
+    private let sessionTelemetrySink: SessionTelemetryOtelSink
+    private let slashCommandRegistry: SlashCommandRegistry
+    let skillRegistry: MobileSkillRegistry
+    private let workspaceInstructionTransitions: WorkspaceInstructionTransitionEngine
+    let jobRegistry = HarnessJobRegistry(
         persistenceURL: HarnessJobRegistry.applicationPersistenceURL()
     )
-    @ObservationIgnored let scheduleStore: any HarnessScheduleManaging = HarnessScheduleStore()
-    @ObservationIgnored let sessionRunRegistry = SessionRunRegistry()
-    @ObservationIgnored let runtimeInvariantRegistry = RuntimeInvariantRegistry()
-    @ObservationIgnored let runtimeTelemetryStore = RuntimeTelemetryStore()
-    @ObservationIgnored private let runtimeHangWatchdog: RuntimeHangWatchdog
-    @ObservationIgnored private let runtimeMetricKitSubscriber: RuntimeMetricKitSubscriber
-    @ObservationIgnored private let localStateSnapshotStore = LocalStateSnapshotStore()
-    @ObservationIgnored private let localStateRPCBridge = LocalStateRPCBridge()
-    @ObservationIgnored private let localWebhookDeduplicator = LocalWebhookDeduplicator(
+    let scheduleStore: any HarnessScheduleManaging = HarnessScheduleStore()
+    let sessionRunRegistry = SessionRunRegistry()
+    let runtimeInvariantRegistry = RuntimeInvariantRegistry()
+    let runtimeTelemetryStore = RuntimeTelemetryStore()
+    private let runtimeHangWatchdog: RuntimeHangWatchdog
+    private let runtimeMetricKitSubscriber: RuntimeMetricKitSubscriber
+    private let localStateSnapshotStore = LocalStateSnapshotStore()
+    private let localStateRPCBridge = LocalStateRPCBridge()
+    private let localWebhookDeduplicator = LocalWebhookDeduplicator(
         storageURL: FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask)[0]
             .appendingPathComponent("HarnessMobile/Webhooks/github-deliveries.json")
     )
-    @ObservationIgnored private let localWebhookRuleRegistry = LocalWebhookRuleRegistry(
+    private let localWebhookRuleRegistry = LocalWebhookRuleRegistry(
         storageURL: FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask)[0]
             .appendingPathComponent("HarnessMobile/Webhooks/rules.json")
     )
-    @ObservationIgnored private var loadedHookConfiguration: AgentHookConfiguration?
-    @ObservationIgnored private var localStateServer: LocalStateServer?
-    @ObservationIgnored private let backgroundResumeCoordinator = SessionBackgroundResumeCoordinator()
-    @ObservationIgnored let terminalProvider: any ISHTerminalProviding
-    @ObservationIgnored let mcpRegistry: MCPClientRegistry
-    @ObservationIgnored let mcpConfigurationStore: MCPConfigurationStore
-    @ObservationIgnored private let ishNativeClientRegistry: ISHNativeClientContributionRegistry
-    @ObservationIgnored private let ishNativeClientSlotRegistry: ISHNativeClientSlotRegistry
-    @ObservationIgnored private let ishNativeClientCoordinator: ISHNativeClientCordisCoordinator
-    @ObservationIgnored var ishPluginHostClient: ISHPluginHostClient?
-    @ObservationIgnored private var ishPluginHostLifecycleTask: Task<Bool, Never>?
-    @ObservationIgnored private var ishPluginHostRefreshTask: Task<Void, Never>?
-    @ObservationIgnored var activeISHPluginMarketplaceRetry: ISHPluginMarketplaceRetry?
-    @ObservationIgnored var pendingAgentPluginPreparation: PendingAgentPluginPreparation?
-    @ObservationIgnored private let fallbackUserQuestionProvider: ContinuationUserQuestionProvider
-    @ObservationIgnored let fallbackUserQuestionService: UserQuestionService
-    @ObservationIgnored let planModeState = PlanModeStateStore()
-    @ObservationIgnored let workStateCoordinator = WorkStateCoordinator()
-    @ObservationIgnored private let continuedProcessingController = try! ContinuedProcessingController(
+    private var loadedHookConfiguration: AgentHookConfiguration?
+    private var localStateServer: LocalStateServer?
+    private let backgroundResumeCoordinator = SessionBackgroundResumeCoordinator()
+    let terminalProvider: any ISHTerminalProviding
+    let mcpRegistry: MCPClientRegistry
+    let mcpConfigurationStore: MCPConfigurationStore
+    private let ishNativeClientRegistry: ISHNativeClientContributionRegistry
+    private let ishNativeClientSlotRegistry: ISHNativeClientSlotRegistry
+    private let ishNativeClientCoordinator: ISHNativeClientCordisCoordinator
+    var ishPluginHostClient: ISHPluginHostClient?
+    private var ishPluginHostLifecycleTask: Task<Bool, Never>?
+    private var ishPluginHostRefreshTask: Task<Void, Never>?
+    var activeISHPluginMarketplaceRetry: ISHPluginMarketplaceRetry?
+    var pendingAgentPluginPreparation: PendingAgentPluginPreparation?
+    private let fallbackUserQuestionProvider: ContinuationUserQuestionProvider
+    let fallbackUserQuestionService: UserQuestionService
+    let planModeState = PlanModeStateStore()
+    let workStateCoordinator = WorkStateCoordinator()
+    private let continuedProcessingController = try! ContinuedProcessingController(
         identifierPrefix: "com.llf.harnessmobile.continued-processing"
     )
-    @ObservationIgnored private let legacyBackgroundTaskLease = LegacyBackgroundTaskLease()
-    @ObservationIgnored private let backgroundKeepAliveCoordinator = BackgroundKeepAliveCoordinator()
-    @ObservationIgnored private let backgroundRunJournal: BackgroundRunJournal
-    @ObservationIgnored private var appIsBackgrounded = false
-    @ObservationIgnored private var appIsActive = true
-    @ObservationIgnored private var finiteBackgroundLeaseTokens: [RunIdentity: SessionRunBackgroundLeaseToken] = [:]
+    private let legacyBackgroundTaskLease = LegacyBackgroundTaskLease()
+    private let backgroundKeepAliveCoordinator = BackgroundKeepAliveCoordinator()
+    private let backgroundRunJournal: BackgroundRunJournal
+    private var appIsBackgrounded = false
+    private var appIsActive = true
+    private var finiteBackgroundLeaseTokens: [RunIdentity: SessionRunBackgroundLeaseToken] = [:]
 #if os(iOS) && canImport(BackgroundTasks)
-    @ObservationIgnored private let scheduleBackgroundController = ScheduleBackgroundController()
-    @ObservationIgnored private var scheduleMutationObserver: NSObjectProtocol?
-    @ObservationIgnored private var scheduleBackgroundTasksRegistered = false
+    private let scheduleBackgroundController = ScheduleBackgroundController()
+    private var scheduleMutationObserver: NSObjectProtocol?
+    private var scheduleBackgroundTasksRegistered = false
 #endif
-    @ObservationIgnored private let completionNotifier = BackgroundCompletionNotifier()
+    private let completionNotifier = BackgroundCompletionNotifier()
     var activeRunID: UUID? { selectedRunPresentation?.identity.runID }
-    @ObservationIgnored private var pendingLegacyConfiguration: AgentConfiguration?
+    private var pendingLegacyConfiguration: AgentConfiguration?
     /// In-memory routing revisions distinguish requests made before and after
     /// an accepted profile change without persisting any secret.
-    @ObservationIgnored private var providerRouteGenerations: [String: UInt64] = [:]
-    @ObservationIgnored private var trajectorySessionID: UUID?
-    @ObservationIgnored private var trajectoryCursor: SessionTrajectoryCursor?
-    @ObservationIgnored private var trajectoryLoadedFromSequence: UInt64?
-    @ObservationIgnored private var trajectoryRefreshTask: Task<Void, Never>?
-    @ObservationIgnored private var inputSkillCatalogCache: (loadedAt: Date, skills: [MobileSkillSummary])?
-    @ObservationIgnored var providerBundleInstallTasks: [
+    private var providerRouteGenerations: [String: UInt64] = [:]
+    private var trajectorySessionID: UUID?
+    private var trajectoryCursor: SessionTrajectoryCursor?
+    private var trajectoryLoadedFromSequence: UInt64?
+    private var trajectoryRefreshTask: Task<Void, Never>?
+    private var inputSkillCatalogCache: (loadedAt: Date, skills: [MobileSkillSummary])?
+    var providerBundleInstallTasks: [
         AgentProviderBundleID: Task<Void, Never>
     ] = [:]
 #if DEBUG
-    @ObservationIgnored private var didResetPersistentStateForUITesting = false
+    private var didResetPersistentStateForUITesting = false
 #endif
 
     init(
@@ -2932,6 +2931,7 @@ final class AppModel: ObservableObject, SessionControlling, SettingsControlling,
         stagedShareAdmission = nil
         let shouldRename = messages.isEmpty
         messages.append(message)
+        messagesRevision &+= 1
         let history = messages
         let runWorkState = workState
         await startRun(
@@ -3414,6 +3414,7 @@ final class AppModel: ObservableObject, SessionControlling, SettingsControlling,
                 updatedAt: record.updatedAt
             )
         }
+        messagesRevision &+= 1
     }
 
     func resetConversation(preserveTrajectory: Bool = false) async {
@@ -7529,6 +7530,7 @@ final class AppModel: ObservableObject, SessionControlling, SettingsControlling,
         case let .messagesCommitted(committedMessages):
             if activeSessionID == sessionID {
                 messages.append(contentsOf: committedMessages)
+                messagesRevision &+= 1
                 workState = await workStateCoordinator.snapshot()
                 await persistRunInbox(state: state, identity: identity)
                 await persistSession()
@@ -9278,6 +9280,7 @@ final class AppModel: ObservableObject, SessionControlling, SettingsControlling,
                     ])
                 )
                 messages.append(message)
+                messagesRevision &+= 1
                 await startRun(
                     history: messages,
                     workState: workState,

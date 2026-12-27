@@ -1,7 +1,7 @@
 import SwiftUI
 
 struct NativeClientContributionsView: View {
-    @Environment(AppModel.self) private var model
+    @EnvironmentObject private var model: AppModel
     let pluginID: String
 
     var body: some View {
@@ -93,7 +93,7 @@ struct NativeClientContributionsView: View {
                 .harnessCompactListChrome()
                 .accessibilityIdentifier("native-client-plugin-\(plugin.pluginId)")
             } else {
-                ContentUnavailableView(
+                HarnessContentUnavailableView(
                     "原生扩展未运行",
                     systemImage: "puzzlepiece.extension",
                     description: Text("插件可能已停止、被替换，或其声明未通过校验。")
@@ -110,7 +110,7 @@ struct NativeClientContributionsView: View {
 }
 
 private struct NativeClientInspectorSection: View {
-    @Environment(AppModel.self) private var model
+    @EnvironmentObject private var model: AppModel
     let plugin: ISHNativeClientPlugin
     let inspector: ISHNativeClientInspectorContribution
     @State private var state = NativeClientInspectorLoadState.idle

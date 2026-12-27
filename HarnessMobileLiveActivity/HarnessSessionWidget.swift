@@ -7,7 +7,6 @@ struct HarnessSessionWidget: Widget {
     var body: some WidgetConfiguration {
         StaticConfiguration(kind: Self.kind, provider: HarnessSessionWidgetProvider()) { entry in
             HarnessSessionWidgetView(entry: entry)
-                .containerBackground(.background, for: .widget)
         }
         .configurationDisplayName("Harness 运行状态")
         .description("只读显示本机运行中的 Harness 会话。")

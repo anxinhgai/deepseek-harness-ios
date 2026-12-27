@@ -1,7 +1,7 @@
 import SwiftUI
 
 struct WorkStateView: View {
-    @Environment(AppModel.self) private var model
+    @EnvironmentObject private var model: AppModel
     @State private var goalEditor: GoalEditorRequest?
     @State private var isClearGoalConfirmationPresented = false
 
@@ -186,7 +186,7 @@ private struct GoalEditorRequest: Identifiable {
 
 @MainActor
 private struct GoalEditorSheet: View {
-    @Environment(AppModel.self) private var model
+    @EnvironmentObject private var model: AppModel
     @Environment(\.dismiss) private var dismiss
     @State private var title: String
     @State private var isSaving = false
@@ -251,7 +251,7 @@ private struct GoalEditorSheet: View {
 }
 
 private struct ResumeRunSection: View {
-    @Environment(AppModel.self) private var model
+    @EnvironmentObject private var model: AppModel
 
     var body: some View {
         Section {
@@ -324,7 +324,7 @@ private struct WorkStateItemRow: View {
 }
 
 private struct WorkStateErrorSection: View {
-    @Environment(AppModel.self) private var model
+    @EnvironmentObject private var model: AppModel
 
     let message: String
 

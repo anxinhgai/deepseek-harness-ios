@@ -2,7 +2,7 @@ name: HarnessMobile
 options:
   bundleIdPrefix: com.llf
   deploymentTarget:
-    iOS: "18.0"
+    iOS: "16.1"
   xcodeVersion: "27.0"
   createIntermediateGroups: true
 settings:

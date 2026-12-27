@@ -2,6 +2,42 @@ import Foundation
 import SwiftUI
 import UIKit
 
+private struct HarnessWidthPreferenceKey: PreferenceKey {
+    static var defaultValue: CGFloat = 0
+
+    static func reduce(value: inout CGFloat, nextValue: () -> CGFloat) {
+        value = nextValue()
+    }
+}
+
+private struct HarnessSizePreferenceKey: PreferenceKey {
+    static var defaultValue: CGSize = .zero
+
+    static func reduce(value: inout CGSize, nextValue: () -> CGSize) {
+        value = nextValue()
+    }
+}
+
+private extension View {
+    func harnessTrackWidth(_ action: @escaping (CGFloat) -> Void) -> some View {
+        background(
+            GeometryReader { proxy in
+                Color.clear.preference(key: HarnessWidthPreferenceKey.self, value: proxy.size.width)
+            }
+        )
+        .onPreferenceChange(HarnessWidthPreferenceKey.self, perform: action)
+    }
+
+    func harnessTrackSize(_ action: @escaping (CGSize) -> Void) -> some View {
+        background(
+            GeometryReader { proxy in
+                Color.clear.preference(key: HarnessSizePreferenceKey.self, value: proxy.size)
+            }
+        )
+        .onPreferenceChange(HarnessSizePreferenceKey.self, perform: action)
+    }
+}
+
 struct NativeMarkdownText: View {
     let source: String
     let documentID: String
@@ -95,9 +131,7 @@ struct NativeMarkdownText: View {
             }
         }
         .textSelection(.enabled)
-        .onGeometryChange(for: CGFloat.self) { proxy in
-            proxy.size.width
-        } action: { nextWidth in
+        .harnessTrackWidth { nextWidth in
             if abs(nextWidth - measuredWidth) >= 0.5 {
                 measuredWidth = nextWidth
             }
@@ -158,11 +192,7 @@ private struct NativeMarkdownSegmentView: View {
                 segmentPlaceholder
             }
         }
-        .onScrollVisibilityChange(threshold: 0.01) { visible in
-            if visible {
-                shouldRender = true
-            }
-        }
+        .onAppear { shouldRender = true }
         .task(id: rendersImmediately || shouldRender) {
             guard (rendersImmediately || shouldRender), blocks == nil else { return }
             let source = segment.source
@@ -324,12 +354,10 @@ struct ConversationMeasuredBlock<Content: View>: View {
     var body: some View {
         content
             .frame(minHeight: cachedMinimumHeight, alignment: .top)
-            .onGeometryChange(for: CGSize.self) { proxy in
-                proxy.size
-            } action: { size in
+            .harnessTrackSize { size in
                 updateMeasurement(size)
             }
-            .onChange(of: dynamicTypeSize) {
+            .onChange(of: dynamicTypeSize) { _ in
                 cachedMinimumHeight = nil
                 activeMeasurementKey = nil
             }
@@ -396,9 +424,7 @@ private struct NativeMarkdownTableView: View {
         .accessibilityElement(children: .contain)
         .accessibilityLabel("表格，\(table.rows.count + 1) 行，\(table.header.count) 列")
         .accessibilityIdentifier("markdown-table")
-        .onGeometryChange(for: CGFloat.self) { proxy in
-            proxy.size.width
-        } action: { nextWidth in
+        .harnessTrackWidth { nextWidth in
             if abs(nextWidth - measuredWidth) >= 0.5 {
                 measuredWidth = nextWidth
             }

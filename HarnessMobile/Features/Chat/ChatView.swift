@@ -4,10 +4,10 @@ import UIKit
 import UniformTypeIdentifiers
 
 struct ChatView: View {
-    @Environment(AppModel.self) private var model
+    @EnvironmentObject private var model: AppModel
 
     @State private var conversationMode = ConversationMode.chat
-    @State private var trajectoryState = TrajectoryViewState()
+    @StateObject private var trajectoryState = TrajectoryViewState()
     @State private var draft = ""
     @State private var selectedPhoto: PhotosPickerItem?
     @State private var isCameraPresented = false
@@ -99,10 +99,10 @@ struct ChatView: View {
             consumePendingDraft()
             await model.refreshVisibleJobs()
         }
-        .onChange(of: model.pendingDraft) {
+        .onChange(of: model.pendingDraft) { _ in
             consumePendingDraft()
         }
-        .onChange(of: model.activeSessionID) {
+        .onChange(of: model.activeSessionID) { _ in
             consumePendingDraft()
             Task { await model.refreshVisibleJobs() }
         }
@@ -847,11 +847,11 @@ private struct ConversationScroller: View {
                 refreshRenderedMessages()
                 scheduleAutomaticScroll(proxy)
             }
-            .onChange(of: model.messagesRevision) {
+            .onChange(of: model.messagesRevision) { _ in
                 refreshRenderedMessages()
                 scheduleAutomaticScroll(proxy)
             }
-            .onChange(of: model.streamingPresentationRevision) {
+            .onChange(of: model.streamingPresentationRevision) { _ in
                 scheduleAutomaticScroll(proxy)
             }
             .onDisappear {
@@ -1265,7 +1265,7 @@ private struct ConversationMetricsStrip: View {
 }
 
 private struct AgentPresetPickerView: View {
-    @Environment(AppModel.self) private var model
+    @EnvironmentObject private var model: AppModel
     @Environment(\.dismiss) private var dismiss
 
     var body: some View {
@@ -1351,7 +1351,7 @@ private struct AgentPresetPickerView: View {
 }
 
 private struct JobsPanelView: View {
-    @Environment(AppModel.self) private var model
+    @EnvironmentObject private var model: AppModel
     @Environment(\.dismiss) private var dismiss
     @State private var selectedJobID: String?
     @State private var isOutputPresented = false
@@ -1361,7 +1361,7 @@ private struct JobsPanelView: View {
         NavigationStack {
             Group {
                 if model.visibleJobs.isEmpty {
-                    ContentUnavailableView(
+                    HarnessContentUnavailableView(
                         "暂无后台任务",
                         systemImage: "checkmark.circle",
                         description: Text("后台工具和子 Agent 完成后会保留在这里。")
@@ -1618,7 +1618,7 @@ private struct JobPanelRow: View {
 }
 
 private struct JobOutputPanelView: View {
-    @Environment(AppModel.self) private var model
+    @EnvironmentObject private var model: AppModel
     @Environment(\.dismiss) private var dismiss
     let jobID: String
     @State private var read: HarnessJobRead?
@@ -1636,7 +1636,7 @@ private struct JobOutputPanelView: View {
                             .padding(16)
                     }
                 } else if let errorMessage {
-                    ContentUnavailableView("无法读取输出", systemImage: "exclamationmark.triangle", description: Text(errorMessage))
+                    HarnessContentUnavailableView("无法读取输出", systemImage: "exclamationmark.triangle", description: Text(errorMessage))
                 } else {
                     ProgressView("正在读取")
                 }

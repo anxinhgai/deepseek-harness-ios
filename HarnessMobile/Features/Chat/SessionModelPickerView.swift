@@ -3,7 +3,7 @@ import SwiftUI
 /// Selects a saved Provider Profile and model for the current conversation.
 /// Credentials remain write-only and are resolved by AppModel from Keychain.
 struct SessionModelPickerView: View {
-    @Environment(AppModel.self) private var model
+    @EnvironmentObject private var model: AppModel
     @Environment(\.dismiss) private var dismiss
 
     @State private var draft = AgentConfiguration()
@@ -121,7 +121,7 @@ struct SessionModelPickerView: View {
             .task {
                 await loadIfNeeded()
             }
-            .onChange(of: model.providerDirectory) { _, _ in
+            .onChange(of: model.providerDirectory) { _ in
                 reconcileSelectedProfile()
             }
             .alert("无法保存本会话模型", isPresented: saveErrorPresented) {
@@ -154,7 +154,7 @@ struct SessionModelPickerView: View {
     private var providerSection: some View {
         Section {
             if model.providerProfiles.isEmpty {
-                ContentUnavailableView(
+                HarnessContentUnavailableView(
                     "没有服务商配置",
                     systemImage: "server.rack",
                     description: Text("请先在模型与服务商中添加连接。")
@@ -243,7 +243,7 @@ struct SessionModelPickerView: View {
                 .font(.footnote)
                 .foregroundStyle(.secondary)
             } else if filteredModels.isEmpty {
-                ContentUnavailableView {
+                HarnessContentUnavailableView {
                     Label(
                         searchText.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
                             ? "没有可用模型"

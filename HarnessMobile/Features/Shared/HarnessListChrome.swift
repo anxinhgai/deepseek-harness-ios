@@ -60,7 +60,6 @@ struct HarnessStatusPill: View {
 extension View {
     func harnessCompactListChrome() -> some View {
         listStyle(.plain)
-            .listSectionSpacing(.compact)
             .environment(\.defaultMinListRowHeight, 44)
             .scrollContentBackground(.hidden)
             .background(HarnessTheme.pageBackground)
@@ -100,5 +99,75 @@ extension View {
         )
         .listRowBackground(Color.clear)
         .listRowSeparator(.hidden)
+    }
+}
+
+/// iOS 16 fallback for SwiftUI's iOS 17 `ContentUnavailableView`.
+struct HarnessContentUnavailableView<Label: View, Description: View, Actions: View>: View {
+    private let label: Label
+    private let description: Description
+    private let actions: Actions
+
+    init(
+        @ViewBuilder label: () -> Label,
+        @ViewBuilder description: () -> Description,
+        @ViewBuilder actions: () -> Actions
+    ) {
+        self.label = label()
+        self.description = description()
+        self.actions = actions()
+    }
+
+    var body: some View {
+        VStack(spacing: HarnessTheme.Spacing.medium) {
+            label
+                .font(.title3.weight(.semibold))
+                .multilineTextAlignment(.center)
+            description
+                .font(.subheadline)
+                .foregroundStyle(.secondary)
+                .multilineTextAlignment(.center)
+            actions
+                .font(.body)
+        }
+        .padding(HarnessTheme.Spacing.xLarge)
+        .frame(maxWidth: .infinity)
+    }
+}
+
+extension HarnessContentUnavailableView where Actions == EmptyView {
+    init(
+        @ViewBuilder label: () -> Label,
+        @ViewBuilder description: () -> Description
+    ) {
+        self.label = label()
+        self.description = description()
+        actions = EmptyView()
+    }
+}
+
+extension HarnessContentUnavailableView
+where Label == SwiftUI.Label<Text, String>, Description == Text, Actions == EmptyView {
+    init(_ title: String, systemImage: String, description: Text) {
+        label = SwiftUI.Label(title, systemImage: systemImage)
+        self.description = description
+        actions = EmptyView()
+    }
+
+    static func search(text: String) -> HarnessContentUnavailableView {
+        HarnessContentUnavailableView(
+            "没有结果",
+            systemImage: "magnifyingglass",
+            description: Text(text.isEmpty ? "没有符合条件的内容。" : "没有与“\(text)”匹配的结果。")
+        )
+    }
+}
+
+extension HarnessContentUnavailableView
+where Label == SwiftUI.Label<Text, String>, Description == EmptyView, Actions == EmptyView {
+    init(_ title: String, systemImage: String) {
+        label = SwiftUI.Label(title, systemImage: systemImage)
+        description = EmptyView()
+        actions = EmptyView()
     }
 }

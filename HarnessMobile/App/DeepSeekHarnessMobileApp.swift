@@ -26,8 +26,8 @@ struct DeepSeekHarnessMobileApp: App {
     var body: some Scene {
         WindowGroup {
             AppRootView()
-                .environment(model)
-                .environment(model.backgroundPreferences)
+                .environmentObject(model)
+                .environmentObject(model.backgroundPreferences)
                 .preferredColorScheme(uiTestingPreferredColorScheme)
                 .task {
                     ISHGuestNetworkMonitor.shared.start()

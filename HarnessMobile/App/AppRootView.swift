@@ -3,10 +3,10 @@ import Foundation
 import SwiftUI
 
 struct AppRootView: View {
-    @Environment(AppModel.self) private var model
+    @EnvironmentObject private var model: AppModel
     @Environment(\.scenePhase) private var scenePhase
     @State private var navigationPath: [AppRoute] = []
-    @State private var intentInboxNotifier = AppIntentInboxNotifier.shared
+    @StateObject private var intentInboxNotifier = AppIntentInboxNotifier.shared
     @State private var pendingWidgetSessionDeepLink: UUID?
 
     private var stateTransitionAnimation: Animation? {
@@ -48,22 +48,25 @@ struct AppRootView: View {
             pendingWidgetSessionDeepLink = HarnessWidgetProjectionStore.sessionID(from: url)
             handlePendingIntent()
         }
-        .onChange(of: intentInboxNotifier.revision) {
+        .onChange(of: intentInboxNotifier.revision) { _ in
             handlePendingIntent()
         }
-        .onChange(of: model.isReady) {
+        .onChange(of: model.isReady) { _ in
             handlePendingIntent()
         }
-        .onChange(of: model.isConfigured) {
+        .onChange(of: model.isConfigured) { _ in
             handlePendingIntent()
         }
-        .onChange(of: model.backgroundPreferences.isEnhancedBackgroundEnabled) {
+        .onChange(of: model.backgroundPreferences.isEnhancedBackgroundEnabled) { _ in
             model.refreshBackgroundAudioKeepAlive()
         }
-        .onChange(of: model.backgroundPreferences.isBackgroundLocationKeepAliveEnabled) {
+        .onChange(of: model.backgroundPreferences.isBackgroundLocationKeepAliveEnabled) { _ in
             model.refreshBackgroundLocationKeepAlive()
         }
-        .onChange(of: scenePhase, initial: true) { _, phase in
+        .onAppear {
+            handleScenePhase(scenePhase)
+        }
+        .onChange(of: scenePhase) { phase in
             handleScenePhase(phase)
         }
         .onReceive(

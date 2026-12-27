@@ -1,7 +1,7 @@
 import SwiftUI
 
 struct SessionsView: View {
-    @Environment(AppModel.self) private var model
+    @EnvironmentObject private var model: AppModel
 
     private let onConversationOpened: () -> Void
     private let onOpenSettings: () -> Void
@@ -210,15 +210,15 @@ struct SessionsView: View {
                 Spacer()
             }
         } else if !normalizedSearchText.isEmpty {
-            ContentUnavailableView.search(text: normalizedSearchText)
+            HarnessContentUnavailableView.search(text: normalizedSearchText)
         } else if collectionScope == .archived {
-            ContentUnavailableView(
+            HarnessContentUnavailableView(
                 "没有已归档项目",
                 systemImage: "archivebox",
                 description: Text("归档项目会保留消息和任务状态，并可随时恢复。")
             )
         } else {
-            ContentUnavailableView {
+            HarnessContentUnavailableView {
                 Label("还没有项目", systemImage: "folder")
             } description: {
                 Text("新建项目后，消息、任务状态与恢复检查点都会保存在本机。")
@@ -898,7 +898,7 @@ private struct SessionRow: View {
 }
 
 private struct SessionErrorSection: View {
-    @Environment(AppModel.self) private var model
+    @EnvironmentObject private var model: AppModel
 
     let message: String
 
@@ -918,7 +918,7 @@ private struct SessionErrorSection: View {
 }
 
 private struct RenameConversationSheet: View {
-    @Environment(AppModel.self) private var model
+    @EnvironmentObject private var model: AppModel
     @Environment(\.dismiss) private var dismiss
 
     let session: ConversationSessionSummary

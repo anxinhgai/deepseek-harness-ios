@@ -23,7 +23,7 @@ private enum CommunityPluginMarketSheet: String, Identifiable {
 }
 
 struct CommunityPluginMarketView: View {
-    @Environment(AppModel.self) private var model
+    @EnvironmentObject private var model: AppModel
     @State private var mode = CommunityPluginMarketMode.catalog
     @State private var query = ""
     @State private var presentedSheet: CommunityPluginMarketSheet?
@@ -261,7 +261,7 @@ struct CommunityPluginMarketView: View {
 }
 
 private struct CommunityPluginMarketplaceStateSections: View {
-    @Environment(AppModel.self) private var model
+    @EnvironmentObject private var model: AppModel
 
     var body: some View {
         if let operation = model.ishPluginMarketplaceOperation {
@@ -429,7 +429,7 @@ private struct CommunityPluginCompilationTraceSection: View {
                 .textSelection(.enabled)
                 .accessibilityIdentifier("community-plugin-compilation-source")
         }
-        .onChange(of: trace.id) {
+        .onChange(of: trace.id) { _ in
             isExpanded = true
             areLogsExpanded = false
         }
@@ -512,7 +512,7 @@ private extension NativePluginCompilationStageState {
 /// A compact, Minis-style summary sits above the catalog so the page remains
 /// useful while the Host is starting or the remote catalog is unavailable.
 private struct CommunityPluginMarketHeader: View {
-    @Environment(AppModel.self) private var model
+    @EnvironmentObject private var model: AppModel
 
     var body: some View {
         Section {
@@ -763,7 +763,7 @@ private struct CommunityInstalledPluginRow: View {
 }
 
 private struct CommunityPluginCatalogDetailView: View {
-    @Environment(AppModel.self) private var model
+    @EnvironmentObject private var model: AppModel
     let itemID: String
     @State private var isConfirmationPresented = false
 
@@ -853,7 +853,7 @@ private struct CommunityPluginCatalogDetailView: View {
                     Text("桌面对齐（D-010）：插件默认装载进本地运行时；标记为原生优先的条目走原生工具编译。插件不会获得模型密钥。")
                 }
             } else {
-                ContentUnavailableView("插件不可用", systemImage: "shippingbox")
+                HarnessContentUnavailableView("插件不可用", systemImage: "shippingbox")
             }
         }
         .navigationTitle(item?.name ?? "插件")
@@ -872,7 +872,7 @@ private enum CommunityInstalledPluginAction: String {
 }
 
 private struct CommunityInstalledPluginDetailView: View {
-    @Environment(AppModel.self) private var model
+    @EnvironmentObject private var model: AppModel
     let pluginID: String
     @State private var pendingAction: CommunityInstalledPluginAction?
 
@@ -1080,7 +1080,7 @@ private struct CommunityInstalledPluginDetailView: View {
                     }
                 }
             } else {
-                ContentUnavailableView("插件已卸载", systemImage: "shippingbox")
+                HarnessContentUnavailableView("插件已卸载", systemImage: "shippingbox")
             }
         }
         .navigationTitle(plugin?.name ?? pluginID)
@@ -1105,7 +1105,7 @@ private struct CommunityInstalledPluginDetailView: View {
 }
 
 private struct CommunityPluginGitHubInstallSheet: View {
-    @Environment(AppModel.self) private var model
+    @EnvironmentObject private var model: AppModel
     @Environment(\.dismiss) private var dismiss
     @State private var location = ""
     @State private var replaceExisting = false

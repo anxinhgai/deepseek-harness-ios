@@ -1,5 +1,4 @@
 import SwiftUI
-import Observation
 
 /// Mirrors the desktop `ui-schedule` surface (a read-only catalog of the
 /// session's Schedule reminders with cancel for pending rows) as a native
@@ -32,13 +31,13 @@ struct HarnessSchedulePanel: View {
         NavigationStack {
             Group {
                 if let loadError {
-                    ContentUnavailableView(
+                    HarnessContentUnavailableView(
                         "无法读取定时提醒",
                         systemImage: "exclamationmark.triangle",
                         description: Text(loadError)
                     )
                 } else if schedules.isEmpty {
-                    ContentUnavailableView(
+                    HarnessContentUnavailableView(
                         "暂无定时提醒",
                         systemImage: "clock.badge.checkmark",
                         description: Text("模型可通过 schedule 工具为本会话创建定时提醒。")

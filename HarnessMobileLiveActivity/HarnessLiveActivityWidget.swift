@@ -6,8 +6,6 @@ struct HarnessLiveActivityWidget: Widget {
     var body: some WidgetConfiguration {
         ActivityConfiguration(for: HarnessActivityAttributes.self) { context in
             HarnessLockScreenActivityView(context: context)
-                .activityBackgroundTint(Color.black.opacity(0.88))
-                .activitySystemActionForegroundColor(.white)
         } dynamicIsland: { context in
             DynamicIsland {
                 DynamicIslandExpandedRegion(.leading) {
@@ -50,7 +48,6 @@ struct HarnessLiveActivityWidget: Widget {
                 Image(systemName: context.state.phase.systemImage)
                     .foregroundStyle(context.state.phase.tint)
             }
-            .keylineTint(.cyan)
         }
     }
 }

@@ -1,5 +1,5 @@
 import Foundation
-import Observation
+import Combine
 
 struct BackgroundPreferences: Codable, Equatable, Sendable {
     var isEnhancedBackgroundEnabled: Bool
@@ -109,55 +109,53 @@ struct BackgroundPreferencesStore {
     }
 }
 
-@available(iOS 17.0, macOS 14.0, *)
 @MainActor
-@Observable
-final class BackgroundPreferencesModel {
-    var isEnhancedBackgroundEnabled: Bool {
+final class BackgroundPreferencesModel: ObservableObject {
+    @Published var isEnhancedBackgroundEnabled: Bool {
         didSet {
             guard isEnhancedBackgroundEnabled != oldValue else { return }
             persist()
         }
     }
 
-    var isBackgroundLocationKeepAliveEnabled: Bool {
+    @Published var isBackgroundLocationKeepAliveEnabled: Bool {
         didSet {
             guard isBackgroundLocationKeepAliveEnabled != oldValue else { return }
             persist()
         }
     }
 
-    var areTaskNotificationsEnabled: Bool {
+    @Published var areTaskNotificationsEnabled: Bool {
         didSet {
             guard areTaskNotificationsEnabled != oldValue else { return }
             persist()
         }
     }
 
-    var isLiveActivityEnabled: Bool {
+    @Published var isLiveActivityEnabled: Bool {
         didSet {
             guard isLiveActivityEnabled != oldValue else { return }
             persist()
         }
     }
 
-    var isPrivacyModeEnabled: Bool {
+    @Published var isPrivacyModeEnabled: Bool {
         didSet {
             guard isPrivacyModeEnabled != oldValue else { return }
             persist()
         }
     }
 
-    var isPerformanceResourceSamplingEnabled: Bool {
+    @Published var isPerformanceResourceSamplingEnabled: Bool {
         didSet {
             guard isPerformanceResourceSamplingEnabled != oldValue else { return }
             persist()
         }
     }
 
-    private(set) var persistenceErrorDescription: String?
+    @Published private(set) var persistenceErrorDescription: String?
 
-    @ObservationIgnored private let store: BackgroundPreferencesStore
+    private let store: BackgroundPreferencesStore
 
     init(store: BackgroundPreferencesStore = BackgroundPreferencesStore()) {
         self.store = store
