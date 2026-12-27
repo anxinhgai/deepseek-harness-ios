@@ -1,0 +1,14 @@
+name: Smoke test
+on:
+  workflow_dispatch:
+    inputs:
+      os:
+        type: choice
+        options: [ubuntu-latest, macos-latest, macos-15, macos-26]
+        default: ubuntu-latest
+        required: true
+jobs:
+  smoke:
+    runs-on: ${{ inputs.os }}
+    steps:
+      - run: echo "hello from runner"; uname -a; sw_vers 2>/dev/null || true; xcodebuild -version 2>/dev/null || true
