@@ -49,7 +49,11 @@ jobs:
 
       - name: Install tools (jq / meson / ninja / libarchive / ripgrep)
         run: |
-          brew install jq meson ninja libarchive ripgrep
+          brew install jq meson ninja libarchive ripgrep llvm
+          # build-ish-sandbox.sh bat buoc LLVM clang + ld.lld cua Homebrew cho ARM64 Linux VDSO
+          echo "$(brew --prefix llvm)/bin" >> "$GITHUB_PATH"
+          "$(brew --prefix llvm)/bin/clang" --version | head -1
+          ld.lld --version | head -1
           # Scripts/build-ish-sandbox.sh va Scripts/fetch-upstreams.sh goi cung /usr/bin/jq
           if [ ! -x /usr/bin/jq ]; then
             sudo ln -sf "$(brew --prefix jq)/bin/jq" /usr/bin/jq

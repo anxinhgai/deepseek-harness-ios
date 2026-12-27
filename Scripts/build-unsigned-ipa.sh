@@ -39,6 +39,22 @@ fi
 echo "==> Fetch upstream OpenMinis / ish-arm64 / deepseek-harness"
 ./Scripts/fetch-upstreams.sh
 
+# LLVM clang + ld.lld cua Homebrew la bat buoc cho ARM64 Linux VDSO trong build-ish-sandbox.sh
+if [ ! -x /opt/homebrew/opt/llvm/bin/clang ] && [ ! -x /usr/local/opt/llvm/bin/clang ] && [ ! -x /opt/local/bin/clang ]; then
+  if command -v brew >/dev/null 2>&1; then
+    echo "==> Cai LLVM (Homebrew) cho iSH VDSO"
+    brew install llvm
+  else
+    echo "error: thieu LLVM clang Homebrew (/opt/homebrew/opt/llvm/bin/clang). Hay chay: brew install llvm" >&2
+    exit 1
+  fi
+fi
+if [ -x /opt/homebrew/opt/llvm/bin/clang ]; then
+  export PATH="/opt/homebrew/opt/llvm/bin:$PATH"
+elif [ -x /usr/local/opt/llvm/bin/clang ]; then
+  export PATH="/usr/local/opt/llvm/bin:$PATH"
+fi
+
 echo "==> Build HarnessISH.xcframework + alpine rootfs (bat buoc, repo khong kem san)"
 ./Scripts/build-ish-sandbox.sh all
 
