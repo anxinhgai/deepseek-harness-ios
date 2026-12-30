@@ -75,7 +75,7 @@ struct ChatView: View {
                 }
                 .buttonStyle(.plain)
                 .disabled(model.isRunning)
-                .accessibilityLabel("选择模型，当前 \(model.effectiveConfiguration.model)")
+                .accessibilityLabel("Chọn mô hình, hiện tại \(model.effectiveConfiguration.model)")
             }
 
             ToolbarItem(placement: .topBarTrailing) {
@@ -121,7 +121,7 @@ struct ChatView: View {
         }
         .fileImporter(
             isPresented: $isFileImporterPresented,
-            allowedContentTypes: [.pdf, .audio, .movie],
+            allowedContentTypes: [.item],
             allowsMultipleSelection: false
         ) { result in
             switch result {
@@ -132,7 +132,7 @@ struct ChatView: View {
                             domain: "HarnessMobile",
                             code: 400,
                             userInfo: [
-                                NSLocalizedDescriptionKey: "没有可导入的文件。"
+                                NSLocalizedDescriptionKey: "Không có tệp nào để nhập."
                             ]
                         )
                     )
@@ -218,15 +218,15 @@ struct ChatView: View {
             )
         }
         .confirmationDialog(
-            "脱敏导出对话",
+            "Xuất hội thoại (đã lược bỏ dữ liệu nhạy cảm)",
             isPresented: $isExportFormatPresented,
             titleVisibility: .visible
         ) {
             Button("JSON") { prepareExport(.json) }
             Button("Markdown") { prepareExport(.markdown) }
-            Button("取消", role: .cancel) {}
+            Button("Hủy", role: .cancel) {}
         } message: {
-            Text("导出会移除工具原始参数并遮盖常见 API Token；文件只在你选择的位置生成。")
+            Text("Khi xuất sẽ loại bỏ tham số thô của công cụ và che các API token thường gặp; tệp chỉ được tạo tại vị trí bạn chọn.")
         }
         .fileExporter(
             isPresented: $isFileExporterPresented,
@@ -240,22 +240,22 @@ struct ChatView: View {
             }
         }
         .confirmationDialog(
-            "允许本地工具？",
+            "Cho phép công cụ trên máy này?",
             isPresented: approvalPresented,
             titleVisibility: .visible
         ) {
-            Button("拒绝", role: .cancel) {
+            Button("Từ chối", role: .cancel) {
                 model.resolveApproval(.deny)
             }
             if model.pendingApproval != nil {
-                Button("仅允许这一次") {
+                Button("Chỉ cho phép lần này") {
                     model.resolveApproval(.allowOnce)
                 }
-                Button("始终允许此范围") {
+                Button("Luôn cho phép phạm vi này") {
                     model.resolveApproval(.trustScope)
                 }
                 if model.pendingApproval?.risk != .destructive {
-                    Button("始终允许本机工具") {
+                    Button("Luôn cho phép công cụ trên máy") {
                         model.resolveApproval(.trustDevice)
                     }
                 }
@@ -263,7 +263,7 @@ struct ChatView: View {
         } message: {
             if let approval = model.pendingApproval {
                 Text(
-                    "\(approval.summary)\n\n当前范围：\(approval.scope.chatResourceSummary)\n\n工具只在本机执行；产生的文字结果将发送给 \(approval.modelHost) 继续推理。\(approval.risk == .destructive ? "危险操作只能永久允许当前精确范围，不能使用整机通配授权。" : "可永久允许当前范围或本机常规工具。")长期 Harness 授权可在设置中撤销，不会跳过 iOS 的照片、联系人、位置等系统权限。"
+                    "\(approval.summary)\n\nPhạm vi hiện tại: \(approval.scope.chatResourceSummary)\n\nCông cụ chỉ thực thi trên máy này; kết quả dạng văn bản sẽ được gửi tới \(approval.modelHost) để tiếp tục suy luận.\(approval.risk == .destructive ? "Thao tác nguy hiểm chỉ có thể luôn cho phép đúng phạm vi chính xác này, không thể dùng quyền mở toàn máy." : "Có thể luôn cho phép phạm vi này hoặc các công cụ thông thường trên máy.") Quyền Harness dài hạn có thể thu hồi trong Cài đặt, và không bỏ qua các quyền hệ thống iOS như Ảnh, Danh bạ, Vị trí."
                 )
             }
         }
@@ -277,17 +277,17 @@ struct ChatView: View {
                     conversationMode = .chat
                     isSessionOptionsPresented = false
                 } label: {
-                    optionLabel("对话", systemImage: "bubble.left.and.bubble.right", selected: conversationMode == .chat)
+                    optionLabel("Hội thoại", systemImage: "bubble.left.and.bubble.right", selected: conversationMode == .chat)
                 }
-                .accessibilityIdentifier("对话")
+                .accessibilityIdentifier("Hội thoại")
 
                 Button {
                     conversationMode = .trajectory
                     isSessionOptionsPresented = false
                 } label: {
-                    optionLabel("轨迹", systemImage: "point.3.connected.trianglepath.dotted", selected: conversationMode == .trajectory)
+                    optionLabel("Quỹ đạo", systemImage: "point.3.connected.trianglepath.dotted", selected: conversationMode == .trajectory)
                 }
-                .accessibilityIdentifier("轨迹")
+                .accessibilityIdentifier("Quỹ đạo")
 
                 Divider()
 
@@ -296,7 +296,7 @@ struct ChatView: View {
                     isSessionOptionsPresented = false
                 } label: {
                     Label(
-                        "Agent 预设：\(model.activeAgentPreset?.displayName ?? model.controlState.agentPresetID)",
+                        "Preset Agent: \(model.activeAgentPreset?.displayName ?? model.controlState.agentPresetID)",
                         systemImage: "switch.2"
                     )
                 }
@@ -304,7 +304,7 @@ struct ChatView: View {
 
                 Divider()
 
-                Picker("运行模式", selection: modeBinding) {
+                Picker("Chế độ chạy", selection: modeBinding) {
                     ForEach(ConversationInteractionMode.allCases) { mode in
                         Label(mode.title, systemImage: mode == .agent ? "sparkles" : "list.bullet.clipboard")
                             .tag(mode)
@@ -312,7 +312,7 @@ struct ChatView: View {
                 }
                 .disabled(model.isRunning)
 
-                Picker("工具权限", selection: permissionModeBinding) {
+                Picker("Quyền công cụ", selection: permissionModeBinding) {
                     ForEach(ToolPermissionMode.allCases) { permission in
                         Label(permission.title, systemImage: permission.systemImage)
                             .tag(permission)
@@ -326,7 +326,7 @@ struct ChatView: View {
                     model.isSessionModelPickerRequested = true
                     isSessionOptionsPresented = false
                 } label: {
-                    Label("切换模型", systemImage: "cpu")
+                    Label("Đổi mô hình", systemImage: "cpu")
                 }
                 .disabled(model.isRunning)
 
@@ -334,29 +334,29 @@ struct ChatView: View {
                     isSettingsPresented = true
                     isSessionOptionsPresented = false
                 } label: {
-                    Label("设置", systemImage: "gearshape")
+                    Label("Cài đặt", systemImage: "gearshape")
                 }
 
                 Button {
                     isJobsPresented = true
                     isSessionOptionsPresented = false
                 } label: {
-                    Label("后台任务", systemImage: "list.bullet.rectangle")
+                    Label("Tác vụ nền", systemImage: "list.bullet.rectangle")
                 }
 
                 Button {
                     isSessionOptionsPresented = false
                     isSchedulePanelPresented = true
                 } label: {
-                    Label("定时提醒", systemImage: "clock.badge.checkmark")
+                    Label("Nhắc hẹn giờ", systemImage: "clock.badge.checkmark")
                 }
-                .accessibilityIdentifier("定时提醒")
+                .accessibilityIdentifier("Nhắc hẹn giờ")
 
                 Button {
                     isExportFormatPresented = true
                     isSessionOptionsPresented = false
                 } label: {
-                    Label("导出对话", systemImage: "square.and.arrow.up")
+                    Label("Xuất hội thoại", systemImage: "square.and.arrow.up")
                 }
                 .disabled(model.messages.isEmpty)
             }
@@ -373,9 +373,9 @@ struct ChatView: View {
                 .imageScale(.large)
                 .frame(width: 44, height: 44)
         }
-        .accessibilityLabel("会话选项")
-        .accessibilityHint("打开对话、轨迹、模型和工具权限选项")
-        .accessibilityIdentifier("会话选项")
+        .accessibilityLabel("Tùy chọn phiên")
+        .accessibilityHint("Mở tùy chọn hội thoại, quỹ đạo, mô hình và quyền công cụ")
+        .accessibilityIdentifier("Tùy chọn phiên")
     }
 
     private func optionLabel(_ title: String, systemImage: String, selected: Bool) -> some View {
@@ -572,7 +572,7 @@ struct ChatView: View {
 
     private func prepareExport(_ format: ConversationExportFormat) {
         guard let sessionID = model.activeSessionID else {
-            model.errorMessage = "当前没有可导出的会话。"
+            model.errorMessage = "Hiện không có phiên nào để xuất."
             return
         }
         do {
@@ -625,7 +625,7 @@ private struct ChatErrorBanner: View {
                 .accessibilityHidden(true)
 
             VStack(alignment: .leading, spacing: HarnessTheme.Spacing.xSmall) {
-                Text("任务未完成")
+                Text("Tác vụ chưa hoàn thành")
                     .font(.subheadline.weight(.semibold))
                 Text(message)
                     .font(.caption)
@@ -641,7 +641,7 @@ private struct ChatErrorBanner: View {
             }
             .buttonStyle(.plain)
             .foregroundStyle(.secondary)
-            .accessibilityLabel("关闭错误提示")
+            .accessibilityLabel("Đóng thông báo lỗi")
         }
         .padding(.leading, HarnessTheme.Spacing.large)
         .padding(.trailing, HarnessTheme.Spacing.small)
@@ -691,8 +691,8 @@ private struct SessionBreadcrumbBar: View {
                     .disabled(node.isCurrent)
                     .accessibilityLabel(
                         node.isCurrent
-                            ? "当前子 Agent，\(node.label)，地址深度 \(node.depth)"
-                            : "返回 \(node.label)，地址深度 \(node.depth)"
+                            ? "Agent con hiện tại, \(node.label), độ sâu địa chỉ \(node.depth)"
+                            : "Quay lại \(node.label), độ sâu địa chỉ \(node.depth)"
                     )
                 }
             }
@@ -723,13 +723,13 @@ private extension ToolApprovalScope {
         resources.map { resource in
             switch resource {
             case "tool":
-                "整个 \(toolName) 工具"
+                "Toàn bộ công cụ \(toolName)"
             case "workspace:root":
-                "App 工作区"
+                "Không gian làm việc của App"
             case "ish-sandbox:/workspace":
-                "iSH /workspace 沙箱"
+                "Sandbox iSH /workspace"
             default:
-                resource.replacingOccurrences(of: "workspace:file:", with: "工作区文件：")
+                resource.replacingOccurrences(of: "workspace:file:", with: "Tệp trong không gian làm việc:")
             }
         }
         .joined(separator: "，")
@@ -928,7 +928,7 @@ private struct ConversationTimeline: View {
             if hiddenMessageCount > 0 {
                 Button(action: onLoadEarlierMessages) {
                     Label(
-                        "显示更早的 \(min(hiddenMessageCount, 80)) 条消息",
+                        "Hiển thị \(min(hiddenMessageCount, 80)) tin nhắn cũ hơn",
                         systemImage: "clock.arrow.circlepath"
                     )
                     .font(.footnote)
@@ -937,12 +937,12 @@ private struct ConversationTimeline: View {
                 .buttonStyle(.plain)
                 .foregroundStyle(.secondary)
                 .accessibilityIdentifier("load-earlier-messages")
-                .accessibilityValue("尚有 \(hiddenMessageCount) 条较早消息")
+                .accessibilityValue("Còn \(hiddenMessageCount) tin nhắn cũ hơn")
             }
 
             if hasResumableRun, !isRunning {
                 Button(action: onResume) {
-                    Label("继续上次未完成的任务", systemImage: "arrow.clockwise.circle")
+                    Label("Tiếp tục tác vụ chưa hoàn thành lần trước", systemImage: "arrow.clockwise.circle")
                         .frame(maxWidth: .infinity, alignment: .leading)
                 }
                 .buttonStyle(.borderedProminent)
@@ -951,7 +951,7 @@ private struct ConversationTimeline: View {
 
             if omittedContextMessages > 0 {
                 Label(
-                    "已在本机压缩较早上下文（省略 \(omittedContextMessages) 条）",
+                    "Đã nén ngữ cảnh cũ hơn trên máy này (bỏ \(omittedContextMessages) mục)",
                     systemImage: "archivebox"
                 )
                 .font(.caption)
@@ -963,7 +963,7 @@ private struct ConversationTimeline: View {
                 Button(action: onStartInput) {
                     VStack(spacing: 12) {
                         HarnessIconTile(systemImage: "sparkles", tint: .secondary, size: 40)
-                        Text("有什么要处理？")
+                        Text("Bạn muốn xử lý việc gì?")
                             .font(.title3.weight(.semibold))
                             .foregroundStyle(.primary)
                     }
@@ -1072,7 +1072,7 @@ private struct ContextInjectionList: View {
         }
         .frame(maxWidth: .infinity, alignment: .leading)
         .accessibilityElement(children: .contain)
-        .accessibilityLabel("已注入上下文")
+        .accessibilityLabel("Đã tiêm vào ngữ cảnh")
     }
 }
 
@@ -1110,8 +1110,8 @@ private struct ContextInjectionRow: View {
                 .contentShape(.rect)
             }
             .buttonStyle(.plain)
-            .accessibilityLabel("\(injection.sourceLabel) 上下文")
-            .accessibilityHint(isExpanded ? "折叠注入内容" : "展开注入内容")
+            .accessibilityLabel("Ngữ cảnh \(injection.sourceLabel)")
+            .accessibilityHint(isExpanded ? "Thu gọn nội dung đã tiêm" : "Mở rộng nội dung đã tiêm")
 
             if isExpanded {
                 ScrollView {
@@ -1146,7 +1146,7 @@ private struct PendingQuestionStatus: View {
         HStack(spacing: 9) {
             HarnessIconTile(systemImage: "questionmark.bubble.fill", tint: .orange, size: 28)
             VStack(alignment: .leading, spacing: 1) {
-                Text("等待你的回答")
+                Text("Đang chờ bạn trả lời")
                     .font(.caption.weight(.semibold))
                 if let title, !title.isEmpty {
                     Text(title)
@@ -1156,14 +1156,14 @@ private struct PendingQuestionStatus: View {
                 }
             }
             Spacer(minLength: 8)
-            Text("\(count) 题")
+            Text("\(count) câu hỏi")
                 .font(.caption2.monospacedDigit())
                 .foregroundStyle(.secondary)
         }
         .frame(maxWidth: .infinity, alignment: .leading)
         .padding(.vertical, 4)
         .accessibilityElement(children: .ignore)
-        .accessibilityLabel("等待你的回答，共 \(count) 个问题")
+        .accessibilityLabel("Đang chờ bạn trả lời, tổng cộng \(count) câu hỏi")
     }
 }
 
@@ -1178,7 +1178,7 @@ private struct HarnessRunStatus: View {
             HStack(spacing: 8) {
                 ProgressView()
                     .controlSize(.small)
-                Text("正在深入处理…")
+                Text("Đang xử lý chuyên sâu…")
                     .font(.caption.weight(.medium))
                 if elapsed >= 15 {
                     Text(Self.duration(elapsed))
@@ -1191,7 +1191,7 @@ private struct HarnessRunStatus: View {
             .frame(maxWidth: .infinity, alignment: .leading)
             .padding(.vertical, 4)
             .accessibilityElement(children: .ignore)
-            .accessibilityLabel("正在深入处理，已运行 \(Self.duration(elapsed))")
+            .accessibilityLabel("Đang xử lý chuyên sâu, đã chạy \(Self.duration(elapsed))")
         }
     }
 
@@ -1228,7 +1228,7 @@ private struct ConversationMetricsStrip: View {
         .frame(height: 38)
         .background(HarnessTheme.surface)
         .accessibilityElement(children: .contain)
-        .accessibilityLabel("对话运行统计")
+        .accessibilityLabel("Thống kê lần chạy hội thoại")
     }
 
     private func metric(_ title: String, _ value: String) -> some View {
@@ -1288,7 +1288,7 @@ private struct AgentPresetPickerView: View {
                                         .font(.body.weight(.semibold))
                                         .foregroundStyle(.primary)
                                     if preset.trust == .user {
-                                        Text("用户")
+                                        Text("Người dùng")
                                             .font(.caption2)
                                             .foregroundStyle(.secondary)
                                     }
@@ -1319,14 +1319,14 @@ private struct AgentPresetPickerView: View {
                     .buttonStyle(.plain)
                     .disabled(!preset.isMountable || model.isRunning)
                     .accessibilityLabel(preset.displayName)
-                    .accessibilityValue(preset.broken ?? (selectedPresetID == preset.id ? "已选择" : "可选择"))
+                    .accessibilityValue(preset.broken ?? (selectedPresetID == preset.id ? "Đã chọn" : "Có thể chọn"))
                 }
             }
-            .navigationTitle("Agent 预设")
+            .navigationTitle("Preset Agent")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .confirmationAction) {
-                    Button("完成") { dismiss() }
+                    Button("Hoàn thành") { dismiss() }
                 }
             }
         }
@@ -1362,9 +1362,9 @@ private struct JobsPanelView: View {
             Group {
                 if model.visibleJobs.isEmpty {
                     HarnessContentUnavailableView(
-                        "暂无后台任务",
+                        "Chưa có tác vụ nền nào",
                         systemImage: "checkmark.circle",
-                        description: Text("后台工具和子 Agent 完成后会保留在这里。")
+                        description: Text("Công cụ nền và Agent con khi hoàn thành sẽ được giữ tại đây.")
                     )
                     .frame(maxWidth: .infinity, maxHeight: .infinity)
                     .background(HarnessTheme.pageBackground)
@@ -1420,11 +1420,11 @@ private struct JobsPanelView: View {
                     .background(.bar)
                 }
             }
-            .navigationTitle("后台任务")
+            .navigationTitle("Tác vụ nền")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) {
-                    Button("完成") { dismiss() }
+                    Button("Hoàn thành") { dismiss() }
                 }
                 ToolbarItem(placement: .topBarTrailing) {
                     Button {
@@ -1433,7 +1433,7 @@ private struct JobsPanelView: View {
                         Image(systemName: isRefreshing ? "progress.indicator" : "arrow.clockwise")
                     }
                     .disabled(isRefreshing)
-                    .accessibilityLabel("刷新后台任务")
+                    .accessibilityLabel("Làm mới tác vụ nền")
                 }
             }
         }
@@ -1460,7 +1460,7 @@ private struct SubagentTreeSection: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 6) {
-            Label("子 Agent", systemImage: "point.3.connected.trianglepath.dotted")
+            Label("Agent con", systemImage: "point.3.connected.trianglepath.dotted")
                 .font(.subheadline.weight(.semibold))
             ForEach(subagents, id: \.id) { subagent in
                 SubagentTreeRow(
@@ -1485,7 +1485,7 @@ private struct SubagentTreeRow: View {
                 Text(subagent.label)
                     .font(.footnote.weight(.semibold))
                     .lineLimit(1)
-                Text("深度 \(subagent.delegationDepth) · \(statusTitle)")
+                Text("Độ sâu \(subagent.delegationDepth) · \(statusTitle)")
                     .font(.caption2)
                     .foregroundStyle(.secondary)
             }
@@ -1495,14 +1495,14 @@ private struct SubagentTreeRow: View {
                     .frame(width: 44, height: 44)
             }
             .buttonStyle(.borderless)
-            .accessibilityLabel("打开子 Agent")
+            .accessibilityLabel("Mở Agent con")
             if !subagent.status.isTerminal {
                 Button(role: .destructive, action: onStop) {
                     Image(systemName: "stop.circle")
                         .frame(width: 44, height: 44)
                 }
                 .buttonStyle(.borderless)
-                .accessibilityLabel("停止子 Agent")
+                .accessibilityLabel("Dừng Agent con")
             }
         }
         .padding(.leading, CGFloat(max(0, subagent.delegationDepth - 1)) * 16)
@@ -1510,11 +1510,11 @@ private struct SubagentTreeRow: View {
 
     private var statusTitle: String {
         switch subagent.status {
-        case .running: "运行中"
-        case .stopping: "停止中"
-        case .completed: "已完成"
-        case .killed: "已停止"
-        case .failed: "失败"
+        case .running: "Đang chạy"
+        case .stopping: "Đang dừng"
+        case .completed: "Đã xong"
+        case .killed: "Đã dừng"
+        case .failed: "Thất bại"
         }
     }
 
@@ -1571,12 +1571,12 @@ private struct JobPanelRow: View {
 
             HStack(spacing: 12) {
                 Button(action: onOutput) {
-                    Label("查看输出", systemImage: "doc.text.magnifyingglass")
+                    Label("Xem đầu ra", systemImage: "doc.text.magnifyingglass")
                 }
                 .buttonStyle(.borderless)
                 if !job.status.isTerminal {
                     Button(role: .destructive, action: onStop) {
-                        Label("停止", systemImage: "stop.circle")
+                        Label("Dừng", systemImage: "stop.circle")
                     }
                     .buttonStyle(.borderless)
                 }
@@ -1588,11 +1588,11 @@ private struct JobPanelRow: View {
 
     private var statusTitle: String {
         switch job.status {
-        case .running: "运行中"
-        case .stopping: "停止中"
-        case .completed: "已完成"
-        case .killed: "已停止"
-        case .failed: "失败"
+        case .running: "Đang chạy"
+        case .stopping: "Đang dừng"
+        case .completed: "Đã xong"
+        case .killed: "Đã dừng"
+        case .failed: "Thất bại"
         }
     }
 
@@ -1636,16 +1636,16 @@ private struct JobOutputPanelView: View {
                             .padding(16)
                     }
                 } else if let errorMessage {
-                    HarnessContentUnavailableView("无法读取输出", systemImage: "exclamationmark.triangle", description: Text(errorMessage))
+                    HarnessContentUnavailableView("Không đọc được đầu ra", systemImage: "exclamationmark.triangle", description: Text(errorMessage))
                 } else {
-                    ProgressView("正在读取")
+                    ProgressView("Đang đọc")
                 }
             }
-            .navigationTitle("任务输出")
+            .navigationTitle("Đầu ra tác vụ")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .confirmationAction) {
-                    Button("完成") { dismiss() }
+                    Button("Hoàn thành") { dismiss() }
                 }
             }
         }

@@ -45,9 +45,9 @@ enum MessageFeedbackSidecarError: LocalizedError, Sendable, Equatable {
     var errorDescription: String? {
         switch self {
         case let .revisionConflict(expected, actual):
-            return "反馈已在其他位置更新（期望 revision \(expected)，当前为 \(actual)）。请重新读取后再修改。"
+            return "Phản hồi đã được cập nhật ở nơi khác (kỳ vọng revision \(expected), hiện tại \(actual)). Hãy đọc lại rồi sửa."
         case .missingRating:
-            return "请先对该消息点赞或点踩，再添加反馈备注。"
+            return "Hãy thích hoặc không thích tin nhắn này trước, rồi mới thêm ghi chú phản hồi."
         }
     }
 }

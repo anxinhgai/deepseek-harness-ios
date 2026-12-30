@@ -2544,7 +2544,7 @@ actor AgentRuntime {
               request.name != "workflow" else {
             return CodeModeChildDispatchResult(
                 value: nil,
-                error: "Code Mode 不允许递归调用 run_code/code_execute/workflow"
+                error: "Code Mode không cho phép đệ quy gọi run_code/code_execute/workflow"
             )
         }
         let call = AgentToolCall(
@@ -2565,7 +2565,7 @@ actor AgentRuntime {
                 tool = registry.tool(named: request.name)
             }
             guard let tool else {
-                return CodeModeChildDispatchResult(value: nil, error: "未知本机工具：\(request.name)")
+                return CodeModeChildDispatchResult(value: nil, error: "Công cụ trên máy không rõ: \(request.name)")
             }
             finalizerTool = tool
             try tool.validate(arguments: request.arguments)
@@ -2605,7 +2605,7 @@ actor AgentRuntime {
             }
             let decision = Self.monotonicDecision(platform: platformDecision, plugin: checkpointDecision)
             if case let .deny(reason) = decision {
-                throw LocalToolError.pluginDenied(reason ?? "当前权限模式拒绝工具：\(request.name)")
+                throw LocalToolError.pluginDenied(reason ?? "Chế độ quyền hiện tại từ chối công cụ: \(request.name)")
             }
             child.status = decision == .ask ? .awaitingApproval : .pending
             await parentAccumulator.upsertChild(child)
@@ -2645,7 +2645,7 @@ actor AgentRuntime {
                 try Task.checkCancellation()
                 guard approvalOutcome == "allowed-once" else {
                     child.status = .denied
-                    child.errorMessage = "用户拒绝了 Code Mode 子工具调用。"
+                    child.errorMessage = "Người dùng đã từ chối lượt gọi công cụ con Code Mode."
                     child.finishedAt = .now
                     await parentAccumulator.upsertChild(child)
                     await eventHandler(.toolEventChanged(await parentAccumulator.snapshot()))
@@ -3064,7 +3064,7 @@ actor AgentRuntime {
             event
         }
         event.status = .interrupted
-        event.errorMessage = "工具调用已中断。"
+        event.errorMessage = "Lượt gọi công cụ đã bị gián đoạn."
         event.finishedAt = .now
         await eventHandler(.toolEventChanged(event))
         let result = LocalToolFinalizer.apply(
@@ -3169,7 +3169,7 @@ actor AgentRuntime {
         var event = event
         event.status = .interrupted
         event.result = "Error: tool call aborted before dispatch"
-        event.errorMessage = "工具调用在执行前被中断。"
+        event.errorMessage = "Lượt gọi công cụ bị gián đoạn trước khi thực thi."
         event.finishedAt = .now
         await eventHandler(.toolEventChanged(event))
         let result = CordisToolExecutionResult(
@@ -3658,7 +3658,7 @@ actor AgentRuntime {
         case .ask:
             return .ask
         case .deny:
-            return .deny(reason: "当前平台权限模式拒绝了这次工具调用。")
+            return .deny(reason: "Chế độ quyền nền tảng hiện tại đã từ chối lượt gọi công cụ này.")
         }
     }
 
@@ -3728,7 +3728,7 @@ actor AgentRuntime {
         guard let source = URLComponents(url: url, resolvingAgainstBaseURL: false),
               let scheme = source.scheme,
               let host = source.host else {
-            return url.host ?? "模型服务"
+            return url.host ?? "Dịch vụ mô hình"
         }
         var origin = URLComponents()
         origin.scheme = scheme.lowercased()
@@ -4589,51 +4589,51 @@ enum AgentRuntimeError: LocalizedError, Sendable {
     var errorDescription: String? {
         switch self {
         case .invalidStartingTurn:
-            return "Agent Turn 编号必须从 1 开始。"
+            return "Số thứ tự vòng Agent phải bắt đầu từ 1."
         case .invalidToolCallStream:
-            return "模型返回了不完整或冲突的工具调用。"
+            return "Mô hình trả về lượt gọi công cụ không đầy đủ hoặc xung đột."
         case .invalidFinishSequence:
-            return "模型响应缺少唯一的完成原因。"
+            return "Phản hồi mô hình thiếu lý do hoàn thành duy nhất."
         case let .unsafeFinishReason(reason):
-            return "模型以 \(reason.rawValue) 结束；为避免执行截断内容，本轮未提交。"
+            return "Mô hình kết thúc bằng \(reason.rawValue); để tránh thực thi nội dung bị cắt, vòng này chưa được nộp."
         case .duplicateQueuedInput:
-            return "排队输入已进入会话，拒绝重复注入。"
+            return "Đầu vào hàng đợi đã vào phiên, từ chối tiêm trùng lặp."
         case .injectedInstructionTooLarge:
-            return "注入的本机指令超过 256 KiB 上限。"
+            return "Chỉ dẫn trên máy tiêm vào vượt quá giới hạn 256 KiB."
         case .conflictingNormalizedUserContent:
-            return "多个上下文提供器返回了冲突的用户消息规范化结果。"
+            return "Nhiều nhà cung cấp ngữ cảnh trả về kết quả chuẩn hóa tin nhắn người dùng xung đột."
         case let .pluginRejected(checkpoint, reason):
-            return "Cordis 检查点 \(checkpoint) 拒绝继续执行：\(reason)"
+            return "Điểm kiểm tra Cordis \(checkpoint) từ chối tiếp tục thực thi: \(reason)"
         case let .pluginRewroteDurableHistory(checkpoint):
-            return "Cordis 检查点 \(checkpoint) 试图改写已持久化历史；只能追加可记录的上下文消息。"
+            return "Điểm kiểm tra Cordis \(checkpoint) cố gắng viết lại lịch sử đã lưu bền; chỉ được thêm tin nhắn ngữ cảnh ghi lại được."
         case let .pluginProducedInvalidContext(checkpoint):
-            return "Cordis 检查点 \(checkpoint) 返回了不可持久化的上下文消息。"
+            return "Điểm kiểm tra Cordis \(checkpoint) trả về tin nhắn ngữ cảnh không lưu bền được."
         case .credentialRouteChangedWithoutResolver:
-            return "模型路由已切换，但运行时没有可用于新服务商的凭据解析器。"
+            return "Định tuyến mô hình đã chuyển, nhưng runtime không có bộ phân giải thông tin đăng nhập cho nhà cung cấp mới."
         case let .sessionEventPersistenceFailed(message):
-            return "会话轨迹写入失败：\(message)"
+            return "Ghi quỹ đạo phiên thất bại: \(message)"
         case let .modelVisibleInvariantFailed(failure):
             return failure.localizedDescription
         case let .compactionDidNotShrink(summaryTokens, shadowedTokens):
-            return "上下文压缩摘要没有缩短被替换内容（摘要 \(summaryTokens) tokens，原文 \(shadowedTokens) tokens）。"
+            return "Tóm tắt nén ngữ cảnh không rút ngắn nội dung bị thay thế (tóm tắt \(summaryTokens) token, nguyên văn \(shadowedTokens) token)."
         case .compactionDidNotReduceRequest:
-            return "上下文压缩没有降低请求 token 压力。"
+            return "Nén ngữ cảnh không giảm áp lực token yêu cầu."
         case .compactionSurfaceChanged:
-            return "上下文压缩期间会话表面发生变化，已放弃陈旧替换。"
+            return "Trong khi nén ngữ cảnh bề mặt phiên đã thay đổi, đã bỏ thay thế cũ."
         case .compactionSummaryEmpty:
-            return "上下文压缩模型没有返回有效摘要。"
+            return "Mô hình nén ngữ cảnh không trả tóm tắt hợp lệ."
         case .compactionSummaryTruncated:
-            return "上下文压缩摘要达到输出上限，未提交不完整检查点。"
+            return "Tóm tắt nén ngữ cảnh đạt giới hạn đầu ra, chưa nộp điểm kiểm tra không đầy đủ."
         case .compactionProducedToolCall:
-            return "上下文压缩模型返回了工具调用；为避免执行摘要请求中的工具，已拒绝。"
+            return "Mô hình nén ngữ cảnh trả về lượt gọi công cụ; để tránh thực thi công cụ trong yêu cầu tóm tắt, đã từ chối."
         case let .compactionSummaryStreamFailedAfterPartialOutput(description):
-            return "上下文压缩模型已输出部分摘要后失败，未回退或提交不完整检查点：\(description)"
+            return "Mô hình nén ngữ cảnh xuất một phần tóm tắt rồi thất bại, không quay lui hay nộp điểm kiểm tra không đầy đủ: \(description)"
         case let .imageInputUnsupported(model):
-            return "当前会话包含图片输入（可能来自历史消息），但当前模型 \(model) 未声明图片输入能力。这不是模型输出图片错误；请切换到支持图片输入的模型，或新建纯文本会话后重试。"
+            return "Phiên hiện tại chứa đầu vào hình ảnh (có thể từ tin nhắn lịch sử), nhưng mô hình hiện tại \(model) chưa khai báo năng lực đầu vào hình ảnh. Đây không phải lỗi mô hình xuất ảnh; hãy đổi sang mô hình hỗ trợ đầu vào hình ảnh, hoặc tạo phiên văn bản thuần mới rồi thử lại."
         case .imageAttachmentUnavailable:
-            return "图片附件无法从本机工作区读取。请重新选择图片后再试。"
+            return "Không đọc được tệp hình đính kèm từ không gian làm việc trên máy. Hãy chọn lại ảnh rồi thử."
         case let .hookBlocked(point, reason):
-            return "\(point.rawValue) hook 拒绝了本次操作：\(reason)"
+            return "Hook \(point.rawValue) đã từ chối thao tác này: \(reason)"
         }
     }
 }

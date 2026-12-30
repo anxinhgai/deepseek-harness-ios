@@ -363,15 +363,15 @@ enum CredentialStoreError: LocalizedError, Sendable {
     var errorDescription: String? {
         switch self {
         case .emptyCredential:
-            return "API Key 不能为空。"
+            return "API Key không được trống."
         case .invalidOrigin:
-            return "模型 API origin 无效。"
+            return "Origin API mô hình không hợp lệ."
         case .keyRequiredForOriginChange:
-            return "模型 API 的域名或端口已改变，请为新地址重新输入 API Key。"
+            return "Tên miền hoặc cổng API mô hình đã đổi, hãy nhập lại API Key cho địa chỉ mới."
         case .credentialOriginMismatch:
-            return "该凭据绑定的模型 API 域名或端口与当前 Provider Profile 不一致，请重新输入 API Key。"
+            return "Tên miền hoặc cổng API mô hình thông tin đăng nhập này gắn không khớp Provider Profile hiện tại, hãy nhập lại API Key."
         case let .keychain(status):
-            return "Keychain 操作失败（\(status)）。"
+            return "Thao tác Keychain thất bại (\(status))."
         }
     }
 }

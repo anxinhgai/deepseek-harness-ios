@@ -118,25 +118,25 @@ enum ShareHandoffError: LocalizedError, Sendable, Equatable {
     var errorDescription: String? {
         switch self {
         case .appGroupUnavailable:
-            "共享扩展暂不可用：App Group 容器未配置。"
+            "Phần mở rộng chia sẻ tạm không khả dụng: container App Group chưa cấu hình."
         case .invalidEnvelope:
-            "共享内容信封无效，已安全丢弃。"
+            "Bì thư nội dung chia sẻ không hợp lệ, đã bỏ an toàn."
         case let .unsupportedType(type):
-            "共享内容类型不受支持：\(type)。"
+            "Loại nội dung chia sẻ không được hỗ trợ: \(type)."
         case .emptyShare:
-            "没有可接收的共享内容。"
+            "Không có nội dung chia sẻ nào nhận được."
         case let .tooManyItems(limit):
-            "共享内容最多支持 \(limit) 项。"
+            "Nội dung chia sẻ hỗ trợ tối đa \(limit) mục."
         case let .itemTooLarge(limit):
-            "共享单项超过 \(limit) 字节上限。"
+            "Mỗi mục chia sẻ vượt quá giới hạn \(limit) byte."
         case let .totalTooLarge(limit):
-            "共享内容总大小超过 \(limit) 字节上限。"
+            "Tổng kích thước nội dung chia sẻ vượt quá giới hạn \(limit) byte."
         case .queueFull:
-            "共享内容队列已满，请先打开 Harness 再继续分享。"
+            "Hàng đợi nội dung chia sẻ đã đầy, hãy mở Harness trước rồi chia sẻ tiếp."
         case .expired:
-            "共享内容已过期，请重新分享。"
+            "Nội dung chia sẻ đã hết hạn, hãy chia sẻ lại."
         case let .claimNotFound(id):
-            "找不到共享内容 \(id.uuidString)。"
+            "Không tìm thấy nội dung chia sẻ \(id.uuidString)."
         }
     }
 }

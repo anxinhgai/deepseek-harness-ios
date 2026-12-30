@@ -103,9 +103,9 @@ enum ConversationCompactionError: LocalizedError, Sendable {
     var errorDescription: String? {
         switch self {
         case .invalidMaximumUTF8Bytes:
-            return "模型上下文字节上限必须大于零。"
+            return "Giới hạn byte ngữ cảnh mô hình phải lớn hơn không."
         case let .recentBoundaryExceedsLimit(requiredBytes, limit):
-            return "最近完整事务需要 \(requiredBytes) 字节，超过 \(limit) 字节上限。"
+            return "Giao dịch đầy đủ gần nhất cần \(requiredBytes) byte, vượt giới hạn \(limit) byte."
         }
     }
 }

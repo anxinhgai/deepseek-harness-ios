@@ -9,13 +9,13 @@ enum HarnessReferenceError: Error, Sendable, Equatable, LocalizedError {
     var errorDescription: String? {
         switch self {
         case let .invalidSessionURI(uri):
-            "无效的会话引用：\(uri)"
+            "Tham chiếu phiên không hợp lệ: \(uri)"
         case let .selfReference(id):
-            "当前会话不能引用自己：\(id.uuidString.lowercased())"
+            "Phiên hiện tại không thể tự tham chiếu chính mình: \(id.uuidString.lowercased())"
         case let .tooManySessions(maximum):
-            "一条消息最多只能引用 \(maximum) 个历史会话。"
+            "Mỗi tin nhắn tham chiếu tối đa \(maximum) phiên cũ."
         case .snapshotBudgetExceeded:
-            "历史会话快照无法放入 64 KiB 引用预算。"
+            "Ảnh chụp phiên cũ không vừa ngân sách tham chiếu 64 KiB."
         }
     }
 }
@@ -52,11 +52,11 @@ enum HarnessReferenceSource: String, Codable, CaseIterable, Sendable, Equatable,
     /// values for localized UI only.
     var title: String {
         switch self {
-        case .file: "文件"
-        case .session: "历史会话"
-        case .subagent: "子 Agent"
+        case .file: "Tệp"
+        case .session: "Phiên cũ"
+        case .subagent: "Agent con"
         case .skill: "Skill"
-        case .plugin: "插件"
+        case .plugin: "Plugin"
         }
     }
 

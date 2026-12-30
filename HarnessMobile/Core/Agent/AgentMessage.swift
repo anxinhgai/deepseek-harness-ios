@@ -594,11 +594,11 @@ enum ConversationRerunError: LocalizedError, Sendable, Equatable {
     var errorDescription: String? {
         switch self {
         case .messageNotFound:
-            "找不到要重新运行的消息。"
+            "Không tìm thấy tin nhắn để chạy lại."
         case .notUserMessage:
-            "只能从用户消息重新运行。"
+            "Chỉ chạy lại được từ tin nhắn người dùng."
         case .emptyReplacement:
-            "编辑后的消息不能为空。"
+            "Tin nhắn sau sửa không được trống."
         }
     }
 }

@@ -360,6 +360,34 @@ actor SessionRunState {
         return true
     }
 
+    /// Resolves any pending approval/question waits as denied/cancelled so a
+    /// wedged wait cannot keep the run alive after the user pressed Stop.
+    /// The question provider and approval slot are also resolved by
+    /// finish(), but Stop must be able to unwedge them before terminality.
+    @discardableResult
+    func cancelAllWaits(for callbackIdentity: RunIdentity) async -> Bool {
+        guard await accept(callbackIdentity) else { return false }
+        var changed = false
+        if let slot = approvalSlot {
+            if slot.waiters.isEmpty {
+                completedApprovalDecisions[slot.request.id] = false
+            }
+            slot.waiters.forEach { $0.resume(returning: false) }
+            approvalSlot = nil
+            presentation.pendingApproval = nil
+            changed = true
+        }
+        if let pendingQuestionID = presentation.pendingUserQuestion?.id {
+            presentation.pendingUserQuestion = nil
+            try? await userQuestionProvider.cancel(requestID: pendingQuestionID)
+            changed = true
+        }
+        if changed {
+            await publishMutation()
+        }
+        return changed
+    }
+
     func awaitOwnedTask(for callbackIdentity: RunIdentity) async -> Bool {
         guard await accept(callbackIdentity) else { return false }
         let task = runTask
@@ -564,8 +592,8 @@ actor SessionRunState {
             presentation.currentStep = step
             resetStreamingState()
             if let status = try? ContinuedProcessingStatus(
-                title: "Harness 正在执行",
-                subtitle: "第 \(step) 步 · 持续执行",
+                title: "Harness đang thực thi",
+                subtitle: "Bước \(step) · đang thực thi liên tục",
                 completedUnitCount: Int64(clamping: max(0, step - 1)),
                 totalUnitCount: max(1, Int64(clamping: step))
             ) {

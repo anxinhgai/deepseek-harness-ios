@@ -17,7 +17,7 @@ struct DeviceTimeTool: LocalAgentTool {
     }
 
     func summary(arguments: [String: JSONValue]) -> String {
-        "读取本机当前时间"
+        "Đọc thời gian hiện tại trên máy"
     }
 
     func isConcurrencySafe(arguments: [String: JSONValue]) throws -> Bool {

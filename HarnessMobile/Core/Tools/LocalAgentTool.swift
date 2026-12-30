@@ -19,15 +19,15 @@ enum ToolRisk: String, Codable, Sendable {
     var title: String {
         switch self {
         case .pure:
-            "只读计算"
+            "Tính toán chỉ đọc"
         case .localState:
-            "本地状态"
+            "Trạng thái cục bộ"
         case .sensitiveRead:
-            "敏感读取"
+            "Đọc nhạy cảm"
         case .sideEffect:
-            "本机操作"
+            "Thao tác trên máy"
         case .destructive:
-            "危险操作"
+            "Thao tác nguy hiểm"
         }
     }
 }
@@ -160,15 +160,15 @@ enum ToolApprovalScopeError: LocalizedError, Sendable, Equatable {
     var errorDescription: String? {
         switch self {
         case .invalidToolName:
-            "工具授权包含无效的工具名称。"
+            "Ủy quyền công cụ chứa tên công cụ không hợp lệ."
         case .invalidModelDestination:
-            "工具授权包含无效的模型 API 来源。"
+            "Ủy quyền công cụ chứa nguồn API mô hình không hợp lệ."
         case .invalidResource:
-            "工具授权包含无效的资源范围。"
+            "Ủy quyền công cụ chứa phạm vi tài nguyên không hợp lệ."
         case .tooManyResources:
-            "单个工具授权的资源范围过多。"
+            "Ủy quyền công cụ đơn lẻ có quá nhiều phạm vi tài nguyên."
         case .tooManyGrants:
-            "已记住的工具授权数量超过上限。"
+            "Số ủy quyền công cụ đã nhớ vượt quá giới hạn."
         }
     }
 }
@@ -334,28 +334,28 @@ enum LocalToolError: LocalizedError, Sendable {
     var errorDescription: String? {
         switch self {
         case let .unknownTool(name):
-            return "未注册的本地工具：\(name)。"
+            return "Công cụ cục bộ chưa đăng ký: \(name)."
         case .invalidArguments:
-            return "工具参数不是有效的 JSON 对象。"
+            return "Tham số công cụ không phải đối tượng JSON hợp lệ."
         case let .invalidField(field, reason):
-            return "工具参数 \(field) 无效：\(reason)。"
+            return "Tham số công cụ \(field) không hợp lệ: \(reason)."
         case let .invalidEnumValue(field, value, allowed):
-            let renderedValue = value.map { "“\($0)”" } ?? "（非字符串）"
-            return "工具参数 \(field) 取值 \(renderedValue) 无效；允许：\(allowed.joined(separator: "、"))。"
+            let renderedValue = value.map { "“\($0)”" } ?? "（không phải chuỗi）"
+            return "Giá trị tham số công cụ \(field) \(renderedValue) không hợp lệ; cho phép: \(allowed.joined(separator: "、"))."
         case let .missingArgument(name):
-            return "缺少工具参数：\(name)。"
+            return "Thiếu tham số công cụ: \(name)."
         case .argumentsTooLarge:
-            return "工具参数超过 64 KiB 上限。"
+            return "Tham số công cụ vượt quá giới hạn 64 KiB."
         case .resultTooLarge:
-            return "工具结果超过 128 KiB 上限。"
+            return "Kết quả công cụ vượt quá giới hạn 128 KiB."
         case .userDenied:
-            return "用户拒绝了这次工具调用。"
+            return "Người dùng đã từ chối lượt gọi công cụ này."
         case let .permissionModeDenied(mode):
-            return "当前“\(mode.title)”权限模式不允许这次工具调用。"
+            return "Chế độ quyền “\(mode.title)” hiện tại không cho phép lượt gọi công cụ này."
         case let .pluginDenied(reason):
-            return "Cordis 插件拒绝了这次工具调用：\(reason)"
+            return "Plugin Cordis đã từ chối lượt gọi công cụ này: \(reason)"
         case let .pluginFailed(reason):
-            return "本机插件操作失败：\(reason)"
+            return "Thao tác plugin trên máy thất bại: \(reason)"
         case let .providerBundleFailed(facts):
             return facts.userMessage
         }

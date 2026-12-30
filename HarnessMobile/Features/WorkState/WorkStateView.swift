@@ -44,15 +44,15 @@ struct WorkStateView: View {
                             isClearGoalConfirmationPresented = true
                         }
                     )
-                } header: { Label("目标", systemImage: "scope") }
+                } header: { Label("Mục tiêu", systemImage: "scope") }
             } else {
                 Section {
                     Button {
                         goalEditor = GoalEditorRequest(mode: .create)
                     } label: {
-                        Label("创建会话目标", systemImage: "scope")
+                        Label("Tạo mục tiêu phiên", systemImage: "scope")
                     }
-                } header: { Label("目标", systemImage: "scope") }
+                } header: { Label("Mục tiêu", systemImage: "scope") }
             }
 
             if !model.workState.plan.isEmpty {
@@ -60,7 +60,7 @@ struct WorkStateView: View {
                     ForEach(model.workState.plan) { step in
                         WorkStateItemRow(title: step.title, status: step.status)
                     }
-                } header: { Label("计划", systemImage: "list.bullet.clipboard") }
+                } header: { Label("Kế hoạch", systemImage: "list.bullet.clipboard") }
             }
 
             if !model.workState.todos.isEmpty {
@@ -68,44 +68,44 @@ struct WorkStateView: View {
                     ForEach(model.workState.todos) { item in
                         WorkStateItemRow(title: item.title, status: item.status)
                     }
-                } header: { Label("待办", systemImage: "checklist") }
+                } header: { Label("Việc cần làm", systemImage: "checklist") }
             }
 
             if model.omittedContextMessages > 0 {
                 Section {
                     Label {
                         Text(
-                            "发送模型前已省略 \(model.omittedContextMessages) 条较早消息，并保留本地任务状态摘要。"
+                            "Đã lược \(model.omittedContextMessages) tin nhắn cũ hơn trước khi gửi mô hình, và giữ tóm tắt trạng thái tác vụ cục bộ."
                         )
                     } icon: {
                         Image(systemName: "internaldrive")
                     }
                     .font(.footnote)
                     .foregroundStyle(.secondary)
-                } header: { Label("上下文治理", systemImage: "internaldrive") }
+                } header: { Label("Quản trị ngữ cảnh", systemImage: "internaldrive") }
             }
         }
         .listStyle(.insetGrouped)
         .environment(\.defaultMinListRowHeight, 44)
         .scrollContentBackground(.hidden)
         .background(HarnessTheme.pageBackground)
-        .navigationTitle("任务状态")
+        .navigationTitle("Trạng thái tác vụ")
         .sheet(item: $goalEditor) { request in
             GoalEditorSheet(request: request)
         }
         .confirmationDialog(
-            "清空当前目标？",
+            "Xóa mục tiêu hiện tại?",
             isPresented: $isClearGoalConfirmationPresented,
             titleVisibility: .visible
         ) {
-            Button("清空目标", role: .destructive) {
+            Button("Xóa mục tiêu", role: .destructive) {
                 Task {
                     await model.applyGoalAction(.clear)
                 }
             }
-            Button("取消", role: .cancel) {}
+            Button("Hủy", role: .cancel) {}
         } message: {
-            Text("目标会从当前会话移除，聊天记录、计划和待办不会被删除。")
+            Text("Mục tiêu sẽ bị gỡ khỏi phiên hiện tại, lịch sử trò chuyện, kế hoạch và việc cần làm không bị xóa.")
         }
     }
 
@@ -135,7 +135,7 @@ private struct WorkStateGoalRow: View {
 
             Menu {
                 Button(action: onEdit) {
-                    Label("编辑目标", systemImage: "pencil")
+                    Label("Sửa mục tiêu", systemImage: "pencil")
                 }
 
                 ForEach(goal.status.allowedGoalTransitions, id: \.rawValue) { status in
@@ -148,20 +148,20 @@ private struct WorkStateGoalRow: View {
 
                 if goal.status == .completed {
                     Button(action: onCreateReplacement) {
-                        Label("创建新目标", systemImage: "plus")
+                        Label("Tạo mục tiêu mới", systemImage: "plus")
                     }
                 }
 
                 Divider()
 
                 Button(role: .destructive, action: onClear) {
-                    Label("清空目标", systemImage: "trash")
+                    Label("Xóa mục tiêu", systemImage: "trash")
                 }
             } label: {
                 Image(systemName: "ellipsis.circle")
                     .frame(width: 44, height: 44)
             }
-            .accessibilityLabel("目标操作")
+            .accessibilityLabel("Thao tác mục tiêu")
             .accessibilityIdentifier("work-state-goal-menu")
         }
         .accessibilityElement(children: .contain)
@@ -202,22 +202,22 @@ private struct GoalEditorSheet: View {
         NavigationStack {
             Form {
                 Section {
-                    TextField("希望完成的结果", text: $title, axis: .vertical)
+                    TextField("Kết quả mong muốn hoàn thành", text: $title, axis: .vertical)
                         .lineLimit(2...5)
                         .accessibilityIdentifier("goal-editor-field")
                 } header: {
-                    Label("目标", systemImage: "scope")
+                    Label("Mục tiêu", systemImage: "scope")
                 }
             }
-            .navigationTitle(request.mode == .create ? "创建目标" : "编辑目标")
+            .navigationTitle(request.mode == .create ? "Tạo mục tiêu" : "Sửa mục tiêu")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) {
-                    Button("取消") { dismiss() }
+                    Button("Hủy") { dismiss() }
                         .disabled(isSaving)
                 }
                 ToolbarItem(placement: .confirmationAction) {
-                    Button("保存") {
+                    Button("Lưu") {
                         save()
                     }
                     .disabled(
@@ -259,14 +259,14 @@ private struct ResumeRunSection: View {
                 model.errorMessage = nil
                 model.resumePendingRun()
             } label: {
-                Label("从本机检查点继续", systemImage: "arrow.clockwise.circle.fill")
+                Label("Tiếp tục từ điểm kiểm tra trên máy", systemImage: "arrow.clockwise.circle.fill")
                     .font(.headline)
             }
             .disabled(model.isRunning)
         } header: {
-            Text("可恢复任务")
+            Text("Tác vụ khôi phục được")
         } footer: {
-            Text("继续当前会话最后一个未完成回合。恢复与 Agent Loop 均在手机执行，不会启动服务器任务。")
+            Text("Tiếp tục vòng chưa hoàn thành cuối cùng của phiên hiện tại. Khôi phục và vòng Agent đều thực thi trên điện thoại, không khởi động tác vụ máy chủ.")
         }
     }
 }
@@ -280,13 +280,13 @@ private struct CurrentRunSection: View {
             HStack(spacing: 12) {
                 ProgressView()
                 VStack(alignment: .leading, spacing: 3) {
-                    Text("Agent 步骤")
-                    Text("第 \(step) 步")
+                    Text("Bước Agent")
+                    Text("Bước \(step)")
                         .font(.caption)
                         .foregroundStyle(.secondary)
                 }
                 Spacer(minLength: 8)
-                HarnessStatusPill(title: "运行中", systemImage: "bolt.fill", tint: .green)
+                HarnessStatusPill(title: "Đang chạy", systemImage: "bolt.fill", tint: .green)
             }
 
             if let activeToolStatus {
@@ -295,7 +295,7 @@ private struct CurrentRunSection: View {
                     .foregroundStyle(.secondary)
                     .fixedSize(horizontal: false, vertical: true)
             }
-        } header: { Label("当前执行", systemImage: "arrow.trianglehead.2.clockwise.rotate.90") }
+        } header: { Label("Lần chạy hiện tại", systemImage: "arrow.trianglehead.2.clockwise.rotate.90") }
     }
 }
 
@@ -334,11 +334,11 @@ private struct WorkStateErrorSection: View {
                 .foregroundStyle(.red)
                 .fixedSize(horizontal: false, vertical: true)
 
-            Button("关闭") {
+            Button("Đóng") {
                 model.errorMessage = nil
             }
         } header: {
-            Label("执行失败", systemImage: "exclamationmark.triangle")
+            Label("Thực thi thất bại", systemImage: "exclamationmark.triangle")
         }
     }
 }
@@ -347,30 +347,30 @@ extension ConversationItemStatus {
     var title: String {
         switch self {
         case .pending:
-            "待处理"
+            "Chờ xử lý"
         case .active:
-            "进行中"
+            "Đang tiến hành"
         case .paused:
-            "已暂停"
+            "Đã tạm dừng"
         case .completed:
-            "已完成"
+            "Đã xong"
         case .blocked:
-            "受阻"
+            "Bị tắc"
         }
     }
 
     var actionTitle: String {
         switch self {
         case .pending:
-            "标记为待处理"
+            "Đánh dấu chờ xử lý"
         case .active:
-            "开始或恢复"
+            "Bắt đầu hoặc khôi phục"
         case .paused:
-            "暂停目标"
+            "Tạm dừng mục tiêu"
         case .completed:
-            "标记为已完成"
+            "Đánh dấu đã hoàn thành"
         case .blocked:
-            "标记为受阻"
+            "Đánh dấu bị tắc"
         }
     }
 

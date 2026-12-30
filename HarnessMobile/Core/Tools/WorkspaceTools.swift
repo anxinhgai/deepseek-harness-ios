@@ -18,7 +18,7 @@ struct WorkspaceListTool: LocalAgentTool {
     }
 
     func summary(arguments: [String: JSONValue]) -> String {
-        "列出手机工作区和挂载目录中的文件"
+        "Liệt kê tệp trong không gian làm việc điện thoại và thư mục gắn kết"
     }
 
     func execute(arguments: [String: JSONValue]) async throws -> String {
@@ -55,7 +55,7 @@ struct WorkspaceReadTextTool: LocalAgentTool {
     }
 
     func summary(arguments: [String: JSONValue]) -> String {
-        "读取并发送文件：\(arguments["path"]?.stringValue ?? "未知路径")"
+        "Đọc và gửi tệp: \(arguments["path"]?.stringValue ?? "Đường dẫn không rõ")"
     }
 
     func approvalResources(arguments: [String: JSONValue]) throws -> Set<String> {
@@ -128,9 +128,9 @@ struct WorkspaceWriteTextTool: LocalAgentTool {
     }
 
     func summary(arguments: [String: JSONValue]) -> String {
-        let path = arguments["path"]?.stringValue ?? "未知路径"
+        let path = arguments["path"]?.stringValue ?? "Đường dẫn không rõ"
         let bytes = arguments["text"]?.stringValue?.utf8.count ?? 0
-        return "创建或覆盖本地文件：\(path)（\(bytes) 字节）"
+        return "Tạo hoặc ghi đè tệp cục bộ: \(path) (\(bytes) byte)"
     }
 
     func approvalResources(arguments: [String: JSONValue]) throws -> Set<String> {

@@ -83,13 +83,13 @@ enum NativePluginCompilationStage: String, CaseIterable, Identifiable, Sendable 
 
     var title: String {
         switch self {
-        case .sourceAcquisition: "下载源码"
-        case .sourceAnalysis: "分析源码"
-        case .adaptability: "判断原生适配"
-        case .modelCompilation: "Agent 编译"
-        case .validation: "Swift 校验"
-        case .nativeInstallation: "注册原生工具"
-        case .ishFallback: "iSH 回退安装"
+        case .sourceAcquisition: "Tải mã nguồn"
+        case .sourceAnalysis: "Phân tích mã nguồn"
+        case .adaptability: "Phán đoán chuyển đổi native"
+        case .modelCompilation: "Biên dịch Agent"
+        case .validation: "Kiểm tra Swift"
+        case .nativeInstallation: "Đăng ký công cụ native"
+        case .ishFallback: "Cài quay lui iSH"
         }
     }
 }
@@ -139,7 +139,7 @@ struct NativePluginCompilationTrace: Identifiable, Sendable, Equatable {
             NativePluginCompilationStep(
                 stage: $0,
                 state: .pending,
-                detail: "等待开始",
+                detail: "Chờ bắt đầu",
                 updatedAt: now
             )
         }
@@ -441,7 +441,7 @@ final class AppModel: ObservableObject, SessionControlling, SettingsControlling,
         activeAddress: String
     ) -> [HarnessSessionPathNode] {
         let rootUUID = UUID(uuidString: rootSession)
-        let rootTitle = sessions.first(where: { $0.id == rootUUID })?.title ?? "主会话"
+        let rootTitle = sessions.first(where: { $0.id == rootUUID })?.title ?? "Phiên chính"
         var path = [
             HarnessSessionPathNode(
                 id: rootSession,
@@ -1142,7 +1142,7 @@ final class AppModel: ObservableObject, SessionControlling, SettingsControlling,
                 "data": .string(data.base64EncodedString())
             ])
         case "session/create":
-            let title = fields["title"]?.stringValue ?? "新会话"
+            let title = fields["title"]?.stringValue ?? "Phiên mới"
             await createConversation(title: title)
             return try await currentProjection()
         case "session/select", "session/switch":
@@ -1761,7 +1761,7 @@ final class AppModel: ObservableObject, SessionControlling, SettingsControlling,
             var state = try await sessionStore.loadState()
             if state.activeSession == nil {
                 _ = try await sessionStore.createSession(
-                    title: "新会话",
+                    title: "Phiên mới",
                     controlState: defaultConversationControlState()
                 )
                 state = try await sessionStore.loadState()
@@ -2449,7 +2449,7 @@ final class AppModel: ObservableObject, SessionControlling, SettingsControlling,
                         name: skill.name,
                         description: skill.invocation.modelInvocable
                             ? skill.description
-                            : "仅用户调用 · \(skill.description)",
+                            : "Chỉ người dùng gọi · \(skill.description)",
                         systemImage: "wand.and.stars",
                         replacementText: "/\(skill.name) ",
                         kind: .skill(name: skill.name)
@@ -2601,13 +2601,13 @@ final class AppModel: ObservableObject, SessionControlling, SettingsControlling,
     ) async -> Bool {
         guard !isSubmitting else { return false }
         isSubmitting = true
-        submissionStatus = "正在解析命令与技能"
+        submissionStatus = "Đang phân tích lệnh & kỹ năng"
         defer {
             isSubmitting = false
             submissionStatus = nil
         }
         if let addressed = AddressedSubagentInputParser.parse(text) {
-            submissionStatus = "正在发送给子 Agent"
+            submissionStatus = "Đang gửi cho Agent con"
             return await sendAddressedInput(addressed)
         }
         let preparation = await slashCommandRegistry.prepare(
@@ -2616,11 +2616,11 @@ final class AppModel: ObservableObject, SessionControlling, SettingsControlling,
         )
         switch preparation {
         case .notACommand:
-            submissionStatus = isRunning ? "正在加入运行队列" : "正在启动 Agent"
+            submissionStatus = isRunning ? "Đang thêm vào hàng đợi chạy" : "Đang khởi động Agent"
             return await send(text, disposition: disposition)
         case let .invalidSyntax(error):
             presentCommandOutput(
-                title: "命令格式错误",
+                title: "Định dạng lệnh sai",
                 text: error.message,
                 isError: true
             )
@@ -2630,7 +2630,7 @@ final class AppModel: ObservableObject, SessionControlling, SettingsControlling,
                 // `/skill-name` is a user-owned gesture, not a direct command.
                 // It remains visible in the conversation while AgentRuntime
                 // adds the matching local instruction block at this turn.
-                submissionStatus = isRunning ? "正在加入运行队列" : "正在启动 Agent"
+                submissionStatus = isRunning ? "Đang thêm vào hàng đợi chạy" : "Đang khởi động Agent"
                 return await send(text, disposition: disposition)
             }
             let suggestions = await slashCommandRegistry.search(
@@ -2639,8 +2639,8 @@ final class AppModel: ObservableObject, SessionControlling, SettingsControlling,
             )
             let hint = suggestions.prefix(3).map { "/\($0.name)" }.joined(separator: "、")
             presentCommandOutput(
-                title: "未知命令 /\(command.name)",
-                text: hint.isEmpty ? "输入 /help 查看本机命令。" : "可能想用：\(hint)",
+                title: "Lệnh không rõ /\(command.name)",
+                text: hint.isEmpty ? "Gõ /help để xem lệnh trên máy." : "Có thể muốn dùng: \(hint)",
                 isError: true
             )
             return false
@@ -2648,7 +2648,7 @@ final class AppModel: ObservableObject, SessionControlling, SettingsControlling,
             guard let commandSessionID = activeSessionID else {
                 presentCommandOutput(
                     title: "/\(prepared.invocation.descriptor.name)",
-                    text: "当前没有可记录命令的会话。",
+                    text: "Hiện không có phiên để ghi lệnh.",
                     isError: true
                 )
                 return false
@@ -2662,7 +2662,7 @@ final class AppModel: ObservableObject, SessionControlling, SettingsControlling,
             } catch {
                 presentCommandOutput(
                     title: "/\(prepared.invocation.descriptor.name)",
-                    text: "命令未执行：无法写入 command/run。\n\(error.localizedDescription)",
+                    text: "Lệnh chưa thực thi: không ghi được command/run.\n\(error.localizedDescription)",
                     isError: true
                 )
                 return false
@@ -2691,7 +2691,7 @@ final class AppModel: ObservableObject, SessionControlling, SettingsControlling,
             ) else {
                 presentCommandOutput(
                     title: "/\(pending.commandName)",
-                    text: "命令交互已失效，请重新运行命令。",
+                    text: "Tương tác lệnh đã hết hạn, hãy chạy lại lệnh.",
                     isError: true
                 )
                 return
@@ -2725,7 +2725,7 @@ final class AppModel: ObservableObject, SessionControlling, SettingsControlling,
             )
             presentCommandOutput(
                 title: "/\(execution.descriptor.name)",
-                text: execution.result.text ?? "命令执行失败。",
+                text: execution.result.text ?? "Thực thi lệnh thất bại.",
                 isError: true
             )
             return true
@@ -2746,7 +2746,7 @@ final class AppModel: ObservableObject, SessionControlling, SettingsControlling,
             } catch {
                 presentCommandOutput(
                     title: "/\(execution.descriptor.name)",
-                    text: "命令已经执行，但 command/done 写入失败。\n\(error.localizedDescription)",
+                    text: "Lệnh đã thực thi, nhưng ghi command/done thất bại.\n\(error.localizedDescription)",
                     isError: true
                 )
                 return true
@@ -2793,8 +2793,8 @@ final class AppModel: ObservableObject, SessionControlling, SettingsControlling,
     private func sendAddressedInput(_ input: AddressedSubagentInput) async -> Bool {
         guard let parentSessionID = activeSessionID?.uuidString.lowercased() else {
             presentCommandOutput(
-                title: "子 Agent",
-                text: "当前没有可用于子 Agent 路由的会话。",
+                title: "Agent con",
+                text: "Hiện không có phiên khả dụng cho định tuyến Agent con.",
                 isError: true
             )
             return false
@@ -2846,13 +2846,13 @@ final class AppModel: ObservableObject, SessionControlling, SettingsControlling,
             }
             presentCommandOutput(
                 title: child.label,
-                text: "已发送给子 Agent。Job：\(jobID)",
+                text: "Đã gửi cho Agent con. Job: \(jobID)",
                 isError: false
             )
             return true
         } catch {
             presentCommandOutput(
-                title: "子 Agent",
+                title: "Agent con",
                 text: error.localizedDescription,
                 isError: true
             )
@@ -2889,7 +2889,7 @@ final class AppModel: ObservableObject, SessionControlling, SettingsControlling,
                     NSError(
                         domain: "HarnessMobile",
                         code: 409,
-                        userInfo: [NSLocalizedDescriptionKey: "当前任务仍在运行，请等待完成后再发送附件。"]
+                        userInfo: [NSLocalizedDescriptionKey: "Tác vụ hiện tại vẫn đang chạy, hãy chờ hoàn thành rồi mới gửi tệp đính kèm."]
                     )
                 )
                 return false
@@ -2937,7 +2937,7 @@ final class AppModel: ObservableObject, SessionControlling, SettingsControlling,
         await startRun(
             history: history,
             workState: runWorkState,
-            automaticTitle: shouldRename ? String((trimmed.isEmpty ? "附件" : trimmed).prefix(40)) : nil,
+            automaticTitle: shouldRename ? String((trimmed.isEmpty ? "Tệp đính kèm" : trimmed).prefix(40)) : nil,
             shouldCheckpointBeforeRun: true,
             initialUserMessage: message
         )
@@ -3061,7 +3061,7 @@ final class AppModel: ObservableObject, SessionControlling, SettingsControlling,
         guard preset.isMountable else {
             throw AgentPresetError.brokenPreset(
                 preset.id,
-                reason: preset.broken ?? "未知挂载错误"
+                reason: preset.broken ?? "Lỗi gắn kết không rõ"
             )
         }
         if preset.id == "cordis" {
@@ -3081,7 +3081,7 @@ final class AppModel: ObservableObject, SessionControlling, SettingsControlling,
             throw AgentPresetError.brokenPreset(
                 "cordis",
                 reason: ishPluginMarketplaceFailure?.message
-                    ?? "iSH Plugin Host 启动失败；请在诊断日志中查看 Host stderr。"
+                    ?? "Khởi động iSH Plugin Host thất bại; hãy xem Host stderr trong nhật ký chẩn đoán."
             )
         }
         let availableTools = Set(pluginToolContributions.map { $0.definition.name })
@@ -3089,7 +3089,7 @@ final class AppModel: ObservableObject, SessionControlling, SettingsControlling,
             let missing = Self.creativeModeLifecycleTools.subtracting(availableTools).sorted()
             throw AgentPresetError.brokenPreset(
                 "cordis",
-                reason: "Cordis Host 已运行，但生命周期工具未挂载：\(missing.joined(separator: ", "))。"
+                reason: "Cordis Host đã chạy, nhưng công cụ vòng đời chưa gắn: \(missing.joined(separator: ", "))."
             )
         }
     }
@@ -3184,7 +3184,31 @@ final class AppModel: ObservableObject, SessionControlling, SettingsControlling,
         let cancelledQuestion = presentation.pendingUserQuestion
         Task { @MainActor [weak self] in
             guard let self else { return }
-            _ = try? await self.sessionRunRegistry.cancel(identity)
+            var accepted = false
+            do {
+                accepted = try await self.sessionRunRegistry.cancel(identity)
+            } catch {
+                accepted = false
+            }
+            if !accepted {
+                // Cancellation was a no-op for this generation (idle handoff
+                // window or a stale projection). Force the terminal outcome
+                // so the composer stops presenting a run the user stopped.
+                // finish() is a CAS: a concurrently completed run keeps its
+                // own outcome.
+                _ = try? await self.sessionRunRegistry.finish(.cancelled, for: identity)
+            } else {
+                // Watchdog: if the run is still not terminal shortly after
+                // Stop, force the terminal outcome instead of spinning
+                // forever behind a wait that ignored cancellation.
+                Task { @MainActor [weak self] in
+                    try? await Task.sleep(nanoseconds: 2_500_000_000)
+                    guard let self else { return }
+                    guard let snapshot = await self.sessionRunRegistry.snapshot(for: identity) else { return }
+                    if case .terminal = snapshot.phase { return }
+                    _ = try? await self.sessionRunRegistry.finish(.cancelled, for: identity)
+                }
+            }
             if let cancelledQuestion {
                 await self.recordQuestionLifecycle(
                     .questionResolved(
@@ -3375,7 +3399,7 @@ final class AppModel: ObservableObject, SessionControlling, SettingsControlling,
         let normalizedNote = hasVisibleText ? note : nil
         if let normalizedNote,
            normalizedNote.utf8.count > MessageFeedback.maximumNoteUTF8Bytes {
-            errorMessage = "反馈备注不能超过 4 KiB。"
+            errorMessage = "Ghi chú phản hồi không được vượt quá 4 KiB."
             return
         }
 
@@ -3443,7 +3467,7 @@ final class AppModel: ObservableObject, SessionControlling, SettingsControlling,
         await persistSession()
     }
 
-    func createConversation(title: String = "新会话") async {
+    func createConversation(title: String = "Phiên mới") async {
         hasStagedImage = false
         stagedImageReference = nil
         hasStagedFile = false
@@ -3555,7 +3579,7 @@ final class AppModel: ObservableObject, SessionControlling, SettingsControlling,
             var state = try await sessionStore.loadState()
             if state.activeSession == nil {
                 _ = try await sessionStore.createSession(
-                    title: "新会话",
+                    title: "Phiên mới",
                     controlState: defaultConversationControlState()
                 )
                 state = try await sessionStore.loadState()
@@ -3671,7 +3695,7 @@ final class AppModel: ObservableObject, SessionControlling, SettingsControlling,
             var state = try await sessionStore.loadState()
             if state.activeSession == nil {
                 _ = try await sessionStore.createSession(
-                    title: "新会话",
+                    title: "Phiên mới",
                     controlState: defaultConversationControlState()
                 )
                 state = try await sessionStore.loadState()
@@ -3854,10 +3878,10 @@ final class AppModel: ObservableObject, SessionControlling, SettingsControlling,
         _ authorization: BackgroundNotificationAuthorization
     ) -> String {
         switch authorization {
-        case .notDetermined: "尚未请求"
-        case .denied: "已拒绝"
-        case .authorized: "已允许"
-        case .unavailable: "不可用"
+        case .notDetermined: "Chưa yêu cầu"
+        case .denied: "Đã từ chối"
+        case .authorized: "Đã cho phép"
+        case .unavailable: "Không khả dụng"
         }
     }
 
@@ -3865,12 +3889,12 @@ final class AppModel: ObservableObject, SessionControlling, SettingsControlling,
         _ authorization: BackgroundLocationAuthorization
     ) -> String {
         switch authorization {
-        case .notDetermined: "尚未请求"
-        case .whenInUse: "仅使用期间"
-        case .always: "始终允许"
-        case .denied: "已拒绝"
-        case .restricted: "受系统限制"
-        case .unavailable: "不可用"
+        case .notDetermined: "Chưa yêu cầu"
+        case .whenInUse: "Chỉ khi đang dùng"
+        case .always: "Luôn cho phép"
+        case .denied: "Đã từ chối"
+        case .restricted: "Bị hệ thống hạn chế"
+        case .unavailable: "Không khả dụng"
         }
     }
 
@@ -3959,7 +3983,7 @@ final class AppModel: ObservableObject, SessionControlling, SettingsControlling,
                 NSError(
                     domain: "HarnessMobile",
                     code: 409,
-                    userInfo: [NSLocalizedDescriptionKey: "当前任务仍在运行，请等待完成后再添加附件。"]
+                    userInfo: [NSLocalizedDescriptionKey: "Tác vụ hiện tại vẫn đang chạy, hãy chờ hoàn thành rồi mới thêm tệp đính kèm."]
                 )
             )
             return
@@ -3978,7 +4002,7 @@ final class AppModel: ObservableObject, SessionControlling, SettingsControlling,
                 NSError(
                     domain: "HarnessMobile",
                     code: 409,
-                    userInfo: [NSLocalizedDescriptionKey: "当前任务仍在运行，请等待完成后再添加附件。"]
+                    userInfo: [NSLocalizedDescriptionKey: "Tác vụ hiện tại vẫn đang chạy, hãy chờ hoàn thành rồi mới thêm tệp đính kèm."]
                 )
             )
             return
@@ -4162,7 +4186,7 @@ final class AppModel: ObservableObject, SessionControlling, SettingsControlling,
             if let expectedProtocolVersion,
                ping.protocolVersion != expectedProtocolVersion {
                 throw ISHPluginHostError.invalidProtocol(
-                    "iSH 插件 Host 协议版本不匹配：期望 \(expectedProtocolVersion)，实际 \(ping.protocolVersion)。"
+                    "Phiên bản giao thức Host plugin iSH không khớp: kỳ vọng \(expectedProtocolVersion), thực tế \(ping.protocolVersion)."
                 )
             }
             ishPluginHostPackages = ping.packages
@@ -4256,14 +4280,14 @@ final class AppModel: ObservableObject, SessionControlling, SettingsControlling,
         inspectorID: String
     ) async throws -> JSONValue {
         guard let client = ishPluginHostClient else {
-            throw ISHPluginHostError.invalidState("iSH 插件 Host 尚未运行。")
+            throw ISHPluginHostError.invalidState("Host plugin iSH chưa chạy.")
         }
         guard let plugin = await ishNativeClientRegistry.plugin(id: pluginID),
               let inspector = plugin.contributions.inspectors.first(where: { $0.id == inspectorID }),
               plugin.endpoints.contains(where: { $0.id == inspector.endpoint }) else {
             throw ISHNativeClientError.endpointFailed(
                 code: "contribution-not-active",
-                message: "原生 Inspector 已停止或被替换。"
+                message: "Inspector native đã dừng hoặc bị thay thế."
             )
         }
         return try await client.invokeNativeClientEndpoint(
@@ -4278,7 +4302,7 @@ final class AppModel: ObservableObject, SessionControlling, SettingsControlling,
     @discardableResult
     func refreshISHPluginSettings() async -> Bool {
         guard let client = ishPluginHostClient else {
-            errorMessage = "iSH 插件 Host 尚未运行。"
+            errorMessage = "Host plugin iSH chưa chạy."
             return false
         }
         do {
@@ -4296,7 +4320,7 @@ final class AppModel: ObservableObject, SessionControlling, SettingsControlling,
         expectedRevision: Int
     ) async throws -> ISHPluginSettingsNamespace {
         guard let client = ishPluginHostClient else {
-            throw ISHPluginHostError.invalidState("iSH 插件 Host 尚未运行。")
+            throw ISHPluginHostError.invalidState("Host plugin iSH chưa chạy.")
         }
         return try await performISHPluginSettingsWrite(
             client: client,
@@ -4320,7 +4344,7 @@ final class AppModel: ObservableObject, SessionControlling, SettingsControlling,
         expectedRevision: Int
     ) async throws -> ISHPluginSettingsNamespace {
         guard let client = ishPluginHostClient else {
-            throw ISHPluginHostError.invalidState("iSH 插件 Host 尚未运行。")
+            throw ISHPluginHostError.invalidState("Host plugin iSH chưa chạy.")
         }
         return try await performISHPluginSettingsWrite(
             client: client,
@@ -4344,7 +4368,7 @@ final class AppModel: ObservableObject, SessionControlling, SettingsControlling,
         expectedRevision: Int
     ) async throws -> ISHPluginSettingsNamespace {
         guard let client = ishPluginHostClient else {
-            throw ISHPluginHostError.invalidState("iSH 插件 Host 尚未运行。")
+            throw ISHPluginHostError.invalidState("Host plugin iSH chưa chạy.")
         }
         return try await performISHPluginSettingsWrite(
             client: client,
@@ -4376,7 +4400,7 @@ final class AppModel: ObservableObject, SessionControlling, SettingsControlling,
               normalizedPurpose.utf8.count <= 2_048,
               !normalizedCode.isEmpty,
               normalizedCode.utf8.count <= 240 * 1_024 else {
-            errorMessage = "插件名称、用途或 Host 代码无效。"
+            errorMessage = "Tên plugin, mục đích hoặc mã Host không hợp lệ."
             return false
         }
         guard await startISHPluginHost(),
@@ -4416,7 +4440,7 @@ final class AppModel: ObservableObject, SessionControlling, SettingsControlling,
     ) async {
         guard let client = ishPluginHostClient,
               let sessionID = activeSessionID?.uuidString else {
-            errorMessage = "iSH 插件 Host 尚未运行。"
+            errorMessage = "Host plugin iSH chưa chạy."
             return
         }
         do {
@@ -4441,7 +4465,7 @@ final class AppModel: ObservableObject, SessionControlling, SettingsControlling,
             )
             guard response.ok else {
                 throw ISHPluginHostError.invalidState(
-                    response.message ?? response.reason ?? "iSH 插件未能停止。"
+                    response.message ?? response.reason ?? "Không dừng được plugin iSH."
                 )
             }
             try await synchronizeISHPluginHost(client: client)
@@ -4459,7 +4483,7 @@ final class AppModel: ObservableObject, SessionControlling, SettingsControlling,
             )
             guard response.ok else {
                 throw ISHPluginHostError.invalidState(
-                    response.message ?? response.reason ?? "iSH 插件未能卸载。"
+                    response.message ?? response.reason ?? "Không gỡ được plugin iSH."
                 )
             }
             try await synchronizeISHPluginHost(client: client)
@@ -4489,7 +4513,7 @@ final class AppModel: ObservableObject, SessionControlling, SettingsControlling,
         try await synchronizeISHPluginHost(client: client)
         guard response.ok else {
             throw ISHPluginHostError.invalidState(
-                response.message ?? response.reason ?? "iSH 插件未能启动。"
+                response.message ?? response.reason ?? "Không khởi động được plugin iSH."
             )
         }
         return response
@@ -4859,7 +4883,7 @@ final class AppModel: ObservableObject, SessionControlling, SettingsControlling,
                 operation: { @MainActor [weak self] in
                     guard let self else {
                         throw PluginInstallCoordinatorError.operationFailed(
-                            "AppModel 已结束。"
+                            "AppModel đã kết thúc."
                         )
                     }
                     guard let plugin = await self.installISHMarketplacePluginResultUncoordinated(
@@ -4870,7 +4894,7 @@ final class AppModel: ObservableObject, SessionControlling, SettingsControlling,
                     ) else {
                         throw PluginInstallCoordinatorError.operationFailed(
                             self.ishPluginMarketplaceFailure?.message
-                                ?? "插件 Host 未返回已提交记录。"
+                                ?? "Plugin Host không trả về bản ghi đã nộp."
                         )
                     }
                     return self.pluginInstallResult(for: plugin, scope: .global)
@@ -4903,7 +4927,7 @@ final class AppModel: ObservableObject, SessionControlling, SettingsControlling,
         beginNativePluginCompilationTrace(source: source)
         guard await startISHPluginHost(reportErrorsGlobally: false),
               let client = ishPluginHostClient else {
-            failNativePluginCompilationTrace("iSH 插件 Host 未能启动，尚未下载源码。")
+            failNativePluginCompilationTrace("Không khởi động được Host plugin iSH, chưa tải mã nguồn.")
             return nil
         }
 
@@ -4911,7 +4935,7 @@ final class AppModel: ObservableObject, SessionControlling, SettingsControlling,
         updateNativePluginCompilationStage(
             .sourceAcquisition,
             state: .running,
-            detail: "正在手机内下载并准备受限源码快照。"
+            detail: "Đang tải và chuẩn bị ảnh chụp mã nguồn bị giới hạn trong điện thoại."
         )
         do {
             let prepared = try await withTemporaryISHGuestNetwork {
@@ -4925,7 +4949,7 @@ final class AppModel: ObservableObject, SessionControlling, SettingsControlling,
             updateNativePluginCompilationStage(
                 .sourceAcquisition,
                 state: .succeeded,
-                detail: "源码已下载到手机隔离缓存，未发送 API 密钥。"
+                detail: "Mã nguồn đã tải vào bộ đệm cách ly trên điện thoại, không gửi khóa API."
             )
 
             // Desktop parity (D-010): installs default to loading the package
@@ -4938,12 +4962,12 @@ final class AppModel: ObservableObject, SessionControlling, SettingsControlling,
                 updateNativePluginCompilationStage(
                     .sourceAnalysis,
                     state: .succeeded,
-                    detail: "已分析 \(candidate.files.count) 个源码文件（\(sourceBytes) 字节）。"
+                    detail: "Đã phân tích \(candidate.files.count) tệp mã nguồn (\(sourceBytes) byte)."
                 )
                 updateNativePluginCompilationStage(
                     .adaptability,
                     state: .running,
-                    detail: "正在判断核心行为能否映射到手机原生工具。"
+                    detail: "Đang phán đoán hành vi cốt lõi có ánh xạ được vào công cụ native điện thoại hay không."
                 )
                 advanceISHPluginMarketplaceOperation(to: .compilingNativePlugin)
                 do {
@@ -4977,7 +5001,7 @@ final class AppModel: ObservableObject, SessionControlling, SettingsControlling,
                         updateNativePluginCompilationStage(
                             .validation,
                             state: .skipped,
-                            detail: "适配判断未通过，没有原生清单需要校验。"
+                            detail: "Phán đoán chuyển đổi chưa đạt, không có manifest native cần kiểm tra."
                         )
                     case .invalidCompiledPlugin:
                         updateNativePluginCompilationStage(
@@ -4992,7 +5016,7 @@ final class AppModel: ObservableObject, SessionControlling, SettingsControlling,
                     updateNativePluginCompilationStage(
                         .nativeInstallation,
                         state: .skipped,
-                        detail: "原生方案未注册，保留源码并切换到 iSH。"
+                        detail: "Phương án native chưa đăng ký, giữ mã nguồn và chuyển sang iSH."
                     )
                     updateNativePluginCompilationStage(
                         .ishFallback,
@@ -5004,32 +5028,32 @@ final class AppModel: ObservableObject, SessionControlling, SettingsControlling,
                 updateNativePluginCompilationStage(
                     .sourceAnalysis,
                     state: .succeeded,
-                    detail: "Host 已完成源码分析，但没有生成可交给 Agent 的受限快照。"
+                    detail: "Host đã phân tích xong mã nguồn, nhưng không tạo được ảnh chụp giới hạn giao cho Agent."
                 )
                 updateNativePluginCompilationStage(
                     .adaptability,
                     state: .skipped,
-                    detail: "缺少可安全编译的源码入口，直接使用 iSH 兼容路径。"
+                    detail: "Thiếu điểm vào mã nguồn biên dịch an toàn được, dùng thẳng đường tương thích iSH."
                 )
                 updateNativePluginCompilationStage(
                     .modelCompilation,
                     state: .skipped,
-                    detail: "未调用模型编译。"
+                    detail: "Chưa gọi mô hình biên dịch."
                 )
                 updateNativePluginCompilationStage(
                     .validation,
                     state: .skipped,
-                    detail: "没有原生清单需要校验。"
+                    detail: "Không có manifest native cần kiểm tra."
                 )
                 updateNativePluginCompilationStage(
                     .nativeInstallation,
                     state: .skipped,
-                    detail: "没有注册原生工具。"
+                    detail: "Không có công cụ native được đăng ký."
                 )
                 updateNativePluginCompilationStage(
                     .ishFallback,
                     state: .running,
-                    detail: "正在手机 iSH 沙箱中安装原插件。"
+                    detail: "Đang cài plugin gốc trong sandbox iSH trên điện thoại."
                 )
             }
 
@@ -5045,12 +5069,12 @@ final class AppModel: ObservableObject, SessionControlling, SettingsControlling,
             updateNativePluginCompilationStage(
                 .ishFallback,
                 state: .succeeded,
-                detail: "iSH 插件已安装；可在启用后加载 Host 贡献。"
+                detail: "Plugin iSH đã cài; có thể nạp đóng góp Host sau khi bật."
             )
-            completeNativePluginCompilationTrace("已通过 iSH 兼容路径安装。")
+            completeNativePluginCompilationTrace("Đã cài qua đường tương thích iSH.")
             return plugin
         } catch where ISHPluginMarketplaceErrorPolicy.isCancellation(error) {
-            failNativePluginCompilationTrace("操作已取消。")
+            failNativePluginCompilationTrace("Thao tác đã bị hủy.")
             return nil
         } catch {
             failNativePluginCompilationTrace(error)
@@ -5224,7 +5248,7 @@ final class AppModel: ObservableObject, SessionControlling, SettingsControlling,
             try await withTemporaryISHGuestNetwork {
                 let response = try await client.uninstallMarketplacePlugin(id: id)
                 guard response.ok else {
-                    throw ISHPluginHostError.invalidState("社区插件未能卸载。")
+                    throw ISHPluginHostError.invalidState("Không gỡ được plugin cộng đồng.")
                 }
             }
             ishMarketplacePlugins.removeAll { $0.id == id }
@@ -5390,7 +5414,7 @@ final class AppModel: ObservableObject, SessionControlling, SettingsControlling,
         guard !normalizedID.isEmpty,
               !normalizedInstruction.isEmpty,
               normalizedInstruction.utf8.count <= 16 * 1_024 else {
-            errorMessage = "实验插件需要有效名称，Prompt 内容不能超过 16 KiB。"
+            errorMessage = "Plugin thử nghiệm cần tên hợp lệ, nội dung Prompt không vượt quá 16 KiB."
             return false
         }
         let pluginID = CordisPluginID(rawValue: "memory.\(normalizedID)")
@@ -5419,7 +5443,7 @@ final class AppModel: ObservableObject, SessionControlling, SettingsControlling,
 
     func uninstallPlugin(id: CordisPluginID) async {
         guard id.rawValue.hasPrefix("memory.") || id.rawValue.hasPrefix("ish.") else {
-            errorMessage = "内置插件可以停用或替换，但不能从运行时库存中删除。"
+            errorMessage = "Plugin tích hợp có thể tắt hoặc thay thế, nhưng không xóa khỏi kho runtime được."
             return
         }
         do {
@@ -5547,7 +5571,7 @@ final class AppModel: ObservableObject, SessionControlling, SettingsControlling,
     ) async throws {
         let subagentRunner: LocalSubagentRunner = { [weak self] request, emit in
             guard let self else {
-                throw LocalToolError.pluginDenied("手机子 Agent 宿主已退出。")
+                throw LocalToolError.pluginDenied("Host Agent con trên điện thoại đã thoát.")
             }
             return try await self.executeLocalSubagent(
                 request,
@@ -5564,7 +5588,7 @@ final class AppModel: ObservableObject, SessionControlling, SettingsControlling,
             planModeState: planModeState,
             pluginMarketplaceExecutor: { [weak self] request in
                 guard let self else {
-                    throw LocalToolError.pluginDenied("本机插件管理器已退出。")
+                    throw LocalToolError.pluginDenied("Trình quản lý plugin trên máy đã thoát.")
                 }
                 return try await self.executePluginMarketplaceTool(request)
             },
@@ -5625,8 +5649,8 @@ final class AppModel: ObservableObject, SessionControlling, SettingsControlling,
         guard !trimmed.isEmpty else { throw LocalToolError.invalidArguments }
         let messageID = UUID()
         let framed = sourceKind == "subagent-report"
-            ? "后台子 Agent \(childAddress) 报告：\n\(trimmed)"
-            : "后台子 Agent \(childAddress) 已结束：\n\(trimmed)"
+            ? "Agent con nền \(childAddress) báo cáo:\n\(trimmed)"
+            : "Agent con nền \(childAddress) đã kết thúc:\n\(trimmed)"
 
         if activeSessionID == parentID,
            let identity = selectedRunPresentation?.identity,
@@ -5695,7 +5719,7 @@ final class AppModel: ObservableObject, SessionControlling, SettingsControlling,
         ) { [weak self] notice, delivery in
             guard notice.kind != "subagent" else { return }
             guard let self else {
-                throw LocalToolError.pluginFailed("主 Agent 尚未恢复，后台任务结果稍后重试。")
+                throw LocalToolError.pluginFailed("Agent chính chưa khôi phục, kết quả tác vụ nền thử lại sau.")
             }
             try await self.deliverJobCompletionNotice(notice, delivery: delivery)
         }
@@ -5709,7 +5733,7 @@ final class AppModel: ObservableObject, SessionControlling, SettingsControlling,
             throw LocalToolError.invalidArguments
         }
         let messageID = UUID()
-        let content = "后台任务完成：\n\(notice.text)"
+        let content = "Tác vụ nền hoàn thành:\n\(notice.text)"
         let message = AgentMessage(
             id: messageID,
             role: .user,
@@ -5868,7 +5892,7 @@ final class AppModel: ObservableObject, SessionControlling, SettingsControlling,
         if let bundleID = request.providerBundleID {
             guard let bundle = providerBundle(bundleID), bundle.enabled else {
                 await stopHook("failed")
-                throw LocalToolError.pluginDenied("Profile Bundle " + bundleID.rawValue + " 尚未启用，请先在设置中安装。")
+                throw LocalToolError.pluginDenied("Profile Bundle " + bundleID.rawValue + " chưa bật, hãy cài trong Cài đặt trước.")
             }
             do {
                 if let capabilityFailure = bundle.capabilityFailureMessage(
@@ -5915,7 +5939,7 @@ final class AppModel: ObservableObject, SessionControlling, SettingsControlling,
             }
             guard let descriptor = await ACPSubagentProviderCatalog.shared.descriptor(id: acpProviderID) else {
                 await stopHook("failed")
-                throw LocalToolError.pluginDenied("ACP provider (acpProviderID) 尚未注册。")
+                throw LocalToolError.pluginDenied("Provider ACP (acpProviderID) chưa đăng ký.")
             }
             do {
                 let workspaceURL = try await workspaceStore.rootURL()
@@ -5966,7 +5990,7 @@ final class AppModel: ObservableObject, SessionControlling, SettingsControlling,
 
         let childSubagentRunner: LocalSubagentRunner = { [weak self] nestedRequest, nestedEmit in
             guard let self else {
-                throw LocalToolError.pluginDenied("手机子 Agent 宿主已退出。")
+                throw LocalToolError.pluginDenied("Host Agent con trên điện thoại đã thoát.")
             }
             return try await self.executeLocalSubagent(
                 nestedRequest,
@@ -6013,7 +6037,7 @@ final class AppModel: ObservableObject, SessionControlling, SettingsControlling,
             parentSession: parentSessionID,
             delivery: { [weak self] childAddress, parentSession, output, delivery in
                 guard let self else {
-                    throw LocalToolError.pluginDenied("父 Agent 宿主已退出，报告未送达。")
+                    throw LocalToolError.pluginDenied("Host Agent cha đã thoát, báo cáo chưa được chuyển tới.")
                 }
                 return try await self.deliverSubagentMessage(
                     childAddress: childAddress,
@@ -6127,11 +6151,11 @@ final class AppModel: ObservableObject, SessionControlling, SettingsControlling,
                     )
                 case let .reasoningDelta(delta):
                     await onOutput(
-                        AgentToolOutputChunk(channel: .system, text: "[子 Agent 推理] \(String(delta.prefix(2_000)))\n")
+                        AgentToolOutputChunk(channel: .system, text: "[Suy luận Agent con] \(String(delta.prefix(2_000)))\n")
                     )
                 case let .toolStarted(call, summary):
                     await onOutput(
-                        AgentToolOutputChunk(channel: .progress, text: "子 Agent 调用 \(call.name)：\(summary)\n")
+                        AgentToolOutputChunk(channel: .progress, text: "Agent con gọi \(call.name): \(summary)\n")
                     )
                 case let .toolOutput(_, chunk):
                     await onOutput(chunk)
@@ -6139,7 +6163,7 @@ final class AppModel: ObservableObject, SessionControlling, SettingsControlling,
                     await onOutput(
                         AgentToolOutputChunk(
                             channel: isError ? .stderr : .progress,
-                            text: "子 Agent \(call.name)：\(isError ? "失败" : "完成")\n"
+                            text: "Agent con \(call.name): \(isError ? "Thất bại" : "Hoàn thành")\n"
                         )
                     )
                 case .stepStarted, .contextInjected, .toolEventChanged, .usage:
@@ -6181,7 +6205,7 @@ final class AppModel: ObservableObject, SessionControlling, SettingsControlling,
         await onOutput(
             AgentToolOutputChunk(
                 channel: .system,
-                text: "已启动本机子 Agent \(childSessionID)（父地址 \(parentSessionID)，activation \(activationID.uuidString.lowercased())）。\n"
+                text: "Đã khởi động Agent con trên máy \(childSessionID) (địa chỉ cha \(parentSessionID), activation \(activationID.uuidString.lowercased())).\n"
             )
         )
         do {
@@ -6200,7 +6224,7 @@ final class AppModel: ObservableObject, SessionControlling, SettingsControlling,
                 checkpoint: ConversationCheckpoint(messages: committedMessages)
             )
             guard let result = await collector.result(), !result.isEmpty else {
-                throw LocalToolError.pluginFailed("子 Agent 未返回最终结果。")
+                throw LocalToolError.pluginFailed("Agent con không trả kết quả cuối.")
             }
             do {
                 try LocalSubagentStructuredOutput.validate(
@@ -6251,7 +6275,7 @@ final class AppModel: ObservableObject, SessionControlling, SettingsControlling,
             _ = try? await deliverSubagentMessage(
                 childAddress: childSessionID,
                 parentSession: parentSessionID,
-                output: "子 Agent 未能完成任务：\(error.localizedDescription)",
+                output: "Agent con không hoàn thành được tác vụ: \(error.localizedDescription)",
                 sourceKind: "subagent-settled",
                 delivery: request.reportDelivery
             )
@@ -6834,7 +6858,7 @@ final class AppModel: ObservableObject, SessionControlling, SettingsControlling,
                 let legacyFallback = session.messages.first(where: {
                     $0.role == .user && !$0.isHiddenContextMessage
                 }).map { String($0.content.trimmingCharacters(in: .whitespacesAndNewlines).prefix(40)) }
-                guard session.title == "新会话" || session.title == legacyFallback else { return }
+                guard session.title == "Phiên mới" || session.title == legacyFallback else { return }
             }
             if sessionTitleSettings.automaticMode == .firstPrompt,
                case .provider? = session.titleSource {
@@ -7185,13 +7209,13 @@ final class AppModel: ObservableObject, SessionControlling, SettingsControlling,
                 scope: activeSessionID?.uuidString
             )
         case let .newSession(title):
-            await createConversation(title: title ?? "新会话")
-            return "已创建新会话。"
+            await createConversation(title: title ?? "Phiên mới")
+            return "Đã tạo phiên mới."
         case .clear:
             // Keep the log-only command lifecycle and audit trajectory while
             // clearing the model-visible conversation state.
             await resetConversation(preserveTrajectory: true)
-            return "当前会话已清空，工作区文件保留。"
+            return "Đã xóa phiên hiện tại, tệp không gian làm việc được giữ lại."
         case let .goal(message):
             let goalText = message?.trimmingCharacters(in: .whitespacesAndNewlines)
             if let goalText, !goalText.isEmpty {
@@ -7203,19 +7227,19 @@ final class AppModel: ObservableObject, SessionControlling, SettingsControlling,
             }
             if hasStagedImage {
                 let prompt = goalText.map {
-                    "请结合附图完善当前目标：\($0)"
-                } ?? "请结合附图确定当前会话目标，并说明目标与依据。"
+                    "Hãy kết hợp hình đính kèm để hoàn thiện mục tiêu hiện tại: \($0)"
+                } ?? "Hãy kết hợp hình đính kèm để xác định mục tiêu phiên hiện tại, và giải thích mục tiêu cùng căn cứ."
                 guard await send(prompt, disposition: .queued) else {
-                    throw AppCommandError.invalidState("附图目标请求未能加入 Agent 队列。")
+                    throw AppCommandError.invalidState("Yêu cầu mục tiêu kèm hình không thêm được vào hàng đợi Agent.")
                 }
             }
-            return goalText == nil && !hasStagedImage ? "当前目标：\(workState.goal?.title ?? "未设置")" : nil
+            return goalText == nil && !hasStagedImage ? "Mục tiêu hiện tại: \(workState.goal?.title ?? "Chưa đặt")" : nil
         case let .goalCommand(operation, message):
             let action: ConversationGoalAction
             switch operation {
             case .edit:
                 guard let message, !message.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty else {
-                    throw AppCommandError.invalidState("编辑目标需要提供新的目标内容。")
+                    throw AppCommandError.invalidState("Sửa mục tiêu cần cung cấp nội dung mục tiêu mới.")
                 }
                 action = .edit(title: message)
             case .pause:
@@ -7232,23 +7256,23 @@ final class AppModel: ObservableObject, SessionControlling, SettingsControlling,
             workState = try await workStateCoordinator.applyGoalAction(action)
             await persistSession()
             switch operation {
-            case .edit: return "已编辑当前目标。"
-            case .pause: return "当前目标已暂停。"
-            case .resume: return "当前目标已恢复。"
-            case .complete: return "当前目标已完成。"
-            case .block: return "当前目标已标记为阻塞。"
-            case .clear: return "当前目标已清空。"
+            case .edit: return "Đã sửa mục tiêu hiện tại."
+            case .pause: return "Mục tiêu hiện tại đã tạm dừng."
+            case .resume: return "Mục tiêu hiện tại đã khôi phục."
+            case .complete: return "Mục tiêu hiện tại đã hoàn thành."
+            case .block: return "Mục tiêu hiện tại đã đánh dấu bị tắc."
+            case .clear: return "Mục tiêu hiện tại đã xóa sạch."
             }
         case let .feedback(messageID, operation):
             guard let sessionID = activeSessionID else {
-                throw AppCommandError.invalidState("当前没有可记录反馈的会话。")
+                throw AppCommandError.invalidState("Hiện không có phiên để ghi phản hồi.")
             }
             let targetID = messageID
                 ?? messages.reversed().first(where: { $0.role == .assistant })?.id
             guard let targetID,
                   let target = messages.first(where: { $0.id == targetID }),
                   target.role == .assistant else {
-                throw AppCommandError.invalidState("当前会话没有可反馈的助手消息。")
+                throw AppCommandError.invalidState("Phiên hiện tại không có tin nhắn trợ lý để phản hồi.")
             }
             let current = try await feedbackSidecarStore.record(
                 sessionID: sessionID,
@@ -7257,11 +7281,11 @@ final class AppModel: ObservableObject, SessionControlling, SettingsControlling,
             switch operation {
             case .show:
                 guard let current, let rating = current.rating else {
-                    return "该消息暂无反馈。"
+                    return "Tin nhắn này chưa có phản hồi."
                 }
-                let label = rating == .positive ? "点赞" : "点踩"
-                let note = current.note.map { "\n备注：\($0)" } ?? ""
-                return "该消息反馈：\(label)（revision \(current.revision)）\(note)"
+                let label = rating == .positive ? "Thích" : "Không thích"
+                let note = current.note.map { "\nGhi chú: \($0)" } ?? ""
+                return "Phản hồi tin nhắn này: \(label) (revision \(current.revision))\(note)"
             case let .setRating(rating):
                 let record = try await feedbackSidecarStore.setRating(
                     sessionID: sessionID,
@@ -7271,7 +7295,7 @@ final class AppModel: ObservableObject, SessionControlling, SettingsControlling,
                 )
                 applyFeedbackSidecarRecord(record, messageID: targetID)
                 await persistSession()
-                return rating == .positive ? "已点赞该助手消息。" : "已点踩该助手消息。"
+                return rating == .positive ? "Đã thích tin nhắn trợ lý này." : "Đã không thích tin nhắn trợ lý này."
             case let .note(note):
                 let record = try await feedbackSidecarStore.updateNote(
                     sessionID: sessionID,
@@ -7281,7 +7305,7 @@ final class AppModel: ObservableObject, SessionControlling, SettingsControlling,
                 )
                 applyFeedbackSidecarRecord(record, messageID: targetID)
                 await persistSession()
-                return note.isEmpty ? "已清除反馈备注。" : "已保存反馈备注。"
+                return note.isEmpty ? "Đã xóa ghi chú phản hồi." : "Đã lưu ghi chú phản hồi."
             case .clear:
                 let record = try await feedbackSidecarStore.clear(
                     sessionID: sessionID,
@@ -7290,15 +7314,15 @@ final class AppModel: ObservableObject, SessionControlling, SettingsControlling,
                 )
                 applyFeedbackSidecarRecord(record, messageID: targetID)
                 await persistSession()
-                return "已清除该消息的反馈。"
+                return "Đã xóa phản hồi của tin nhắn này."
             }
         case let .plan(mode, message):
             setInteractionMode(mode == .on ? .plan : .agent)
             if let message, !message.isEmpty {
                 _ = await send(message, disposition: .steer)
             } else if mode == .on, hasStagedImage {
-                guard await send("请结合附图制定当前任务计划。", disposition: .steer) else {
-                    throw AppCommandError.invalidState("附图计划请求未能加入 Agent 队列。")
+                guard await send("Hãy kết hợp hình đính kèm để lập kế hoạch tác vụ hiện tại.", disposition: .steer) else {
+                    throw AppCommandError.invalidState("Yêu cầu kế hoạch kèm hình không thêm được vào hàng đợi Agent.")
                 }
             }
             return nil
@@ -7314,16 +7338,16 @@ final class AppModel: ObservableObject, SessionControlling, SettingsControlling,
                 "mobile": AgentPresetRegistry.defaultID,
                 "create": "cordis",
                 "creative": "cordis",
-                "创造": "cordis",
-                "创造模式": "cordis"
+                "Sáng tạo": "cordis",
+                "Chế độ Sáng tạo": "cordis"
             ]
             let id = aliases[normalized] ?? normalized
             guard agentPresets.contains(where: { $0.id == id }) else {
                 throw AppCommandError.unsupportedAgentPreset(preset)
             }
             let selected = try await selectAgentPreset(id: id)
-            let modeName = selected.id == "cordis" ? "Cordis 创造模式" : "Agent"
-            return "已选择 \(selected.displayName)（\(selected.id)）；下一轮将使用本机 \(modeName)。"
+            let modeName = selected.id == "cordis" ? "Chế độ Sáng tạo Cordis" : "Agent"
+            return "Đã chọn \(selected.displayName) (\(selected.id)); vòng tiếp theo sẽ dùng \(modeName) trên máy."
         case let .model(selection):
             guard let selection else {
                 isSessionModelPickerRequested = true
@@ -7356,7 +7380,7 @@ final class AppModel: ObservableObject, SessionControlling, SettingsControlling,
             let profile = providerDirectory.profile(matching: draft)
             let providerName = profile?.displayName
                 ?? ModelProviderCatalog.descriptor(for: draft.providerID).displayName
-            return "本会话模型：\(providerName) / \(draft.model)"
+            return "Mô hình phiên này: \(providerName) / \(draft.model)"
         case .compact:
             let compactLimit = 128 * 1_024
             let projection = try ConversationCompactor.project(
@@ -7368,9 +7392,9 @@ final class AppModel: ObservableObject, SessionControlling, SettingsControlling,
             omittedContextMessages = projection.omittedMessageCount
             await persistSession()
             if projection.omittedMessageCount == 0 {
-                return "当前上下文低于本机压缩阈值；已为后续请求启用 128 KiB 上限。"
+                return "Ngữ cảnh hiện tại thấp hơn ngưỡng nén trên máy; đã bật giới hạn 128 KiB cho các yêu cầu sau."
             }
-            return "后续请求将省略较早的 \(projection.omittedMessageCount) 条消息，并保留完整的最近工具事务。"
+            return "Các yêu cầu sau sẽ lược \(projection.omittedMessageCount) tin nhắn cũ hơn, và giữ nguyên vẹn giao dịch công cụ gần nhất."
         case .status:
             return statusCommandText()
         }
@@ -7452,18 +7476,18 @@ final class AppModel: ObservableObject, SessionControlling, SettingsControlling,
         let providerName = profile?.displayName
             ?? ModelProviderCatalog.descriptor(for: effectiveConfiguration.providerID).displayName
         let mode = interactionMode == .plan ? "Plan" : "Agent"
-        let running = isRunning ? "运行中（步骤 \(currentStep)）" : "空闲"
-        let queued = queuedInputs.isEmpty ? "无" : "\(queuedInputs.count) 条"
+        let running = isRunning ? "Đang chạy (bước \(currentStep))" : "Trống"
+        let queued = queuedInputs.isEmpty ? "Không" : "\(queuedInputs.count) mục"
         let compact = controlState.contextLimitUTF8Bytes.map { "\($0 / 1_024) KiB" }
-            ?? "自动 384 KiB"
+            ?? "Tự động 384 KiB"
         return """
-        状态：\(running)
-        模式：\(mode)
-        权限：\(permissionMode.title)
-        模型：\(providerName) / \(effectiveConfiguration.model)
-        队列：\(queued)
-        消息：\(messages.count) 条
-        上下文：\(compact)
+        Trạng thái: \(running)
+        Chế độ: \(mode)
+        Quyền: \(permissionMode.title)
+        Mô hình: \(providerName) / \(effectiveConfiguration.model)
+        Hàng đợi: \(queued)
+        Tin nhắn: \(messages.count) mục
+        Ngữ cảnh: \(compact)
         """
     }
 
@@ -7506,8 +7530,8 @@ final class AppModel: ObservableObject, SessionControlling, SettingsControlling,
         switch event {
         case let .stepStarted(step):
             if let status = try? ContinuedProcessingStatus(
-                title: "Harness 正在执行",
-                subtitle: "第 \(step) 步 · 持续执行",
+                title: "Harness đang thực thi",
+                subtitle: "Bước \(step) · đang thực thi liên tục",
                 completedUnitCount: Int64(clamping: max(0, step - 1)),
                 totalUnitCount: max(1, Int64(clamping: step))
             ) {
@@ -7517,7 +7541,7 @@ final class AppModel: ObservableObject, SessionControlling, SettingsControlling,
                     runID: runID,
                     sessionID: sessionID,
                     sessionTitle: sessions.first(where: { $0.id == sessionID })?.title
-                        ?? "Harness 任务",
+                        ?? "Tác vụ Harness",
                     phase: .working,
                     status: status,
                     privacyModeEnabled: backgroundPreferences.isPrivacyModeEnabled,
@@ -7543,8 +7567,8 @@ final class AppModel: ObservableObject, SessionControlling, SettingsControlling,
         case let .toolStarted(call, summary):
 #if os(iOS)
             if let status = try? ContinuedProcessingStatus(
-                title: "Harness 正在执行",
-                subtitle: "正在使用本机工具",
+                title: "Harness đang thực thi",
+                subtitle: "Đang dùng công cụ trên máy",
                 completedUnitCount: Int64(clamping: max(0, snapshot.currentStep - 1)),
                 totalUnitCount: max(1, Int64(clamping: snapshot.currentStep))
             ) {
@@ -7552,7 +7576,7 @@ final class AppModel: ObservableObject, SessionControlling, SettingsControlling,
                     runID: runID,
                     sessionID: sessionID,
                     sessionTitle: sessions.first(where: { $0.id == sessionID })?.title
-                        ?? "Harness 任务",
+                        ?? "Tác vụ Harness",
                     phase: .usingTool,
                     status: status,
                     toolName: call.name,
@@ -7579,8 +7603,8 @@ final class AppModel: ObservableObject, SessionControlling, SettingsControlling,
             }
 #if os(iOS)
             if let status = try? ContinuedProcessingStatus(
-                title: "Harness 正在执行",
-                subtitle: "继续模型步骤",
+                title: "Harness đang thực thi",
+                subtitle: "Tiếp tục bước mô hình",
                 completedUnitCount: Int64(clamping: max(0, snapshot.currentStep - 1)),
                 totalUnitCount: max(1, Int64(clamping: snapshot.currentStep))
             ) {
@@ -7588,7 +7612,7 @@ final class AppModel: ObservableObject, SessionControlling, SettingsControlling,
                     runID: runID,
                     sessionID: sessionID,
                     sessionTitle: sessions.first(where: { $0.id == sessionID })?.title
-                        ?? "Harness 任务",
+                        ?? "Tác vụ Harness",
                     phase: .working,
                     status: status,
                     privacyModeEnabled: backgroundPreferences.isPrivacyModeEnabled,
@@ -7644,15 +7668,15 @@ final class AppModel: ObservableObject, SessionControlling, SettingsControlling,
     var diagnosticHostStateDescription: String {
         switch ishPluginHostState {
         case .stopped:
-            return "已停止"
+            return "Đã dừng"
         case .installing:
-            return "正在安装"
+            return "Đang cài đặt"
         case .starting:
-            return "正在启动"
+            return "Đang khởi động"
         case let .running(hostVersion, processID):
-            return "运行中 · v\(hostVersion) · pid \(processID.map(String.init) ?? "-")"
+            return "Đang chạy · v\(hostVersion) · pid \(processID.map(String.init) ?? "-")"
         case let .failed(message):
-            return "失败 · \(message)"
+            return "Thất bại · \(message)"
         }
     }
 
@@ -8029,7 +8053,7 @@ final class AppModel: ObservableObject, SessionControlling, SettingsControlling,
             "available": .bool(true),
             "truncated": .bool(true),
             "summary": summary,
-            "message": .string("诊断结果过大，已保留摘要；请缩小 limit 后按 errors、plugin_host、trace 分段读取。")
+            "message": .string("Kết quả chẩn đoán quá lớn, đã giữ bản tóm tắt; hãy thu nhỏ limit rồi đọc theo đoạn errors, plugin_host, trace.")
         ])
     }
 
@@ -8362,7 +8386,7 @@ final class AppModel: ObservableObject, SessionControlling, SettingsControlling,
     }
 
     private var activeSessionTitle: String {
-        sessions.first(where: { $0.id == activeSessionID })?.title ?? "Harness 任务"
+        sessions.first(where: { $0.id == activeSessionID })?.title ?? "Tác vụ Harness"
     }
 
     private func beginQuestionMonitoring(
@@ -8558,13 +8582,13 @@ final class AppModel: ObservableObject, SessionControlling, SettingsControlling,
         guard await sessionRunRegistry.snapshot(for: identity) != nil else { return }
 
         guard let initialStatus = try? ContinuedProcessingStatus(
-            title: "Harness 正在执行",
-            subtitle: "准备模型与本机工具",
+            title: "Harness đang thực thi",
+            subtitle: "Chuẩn bị mô hình & công cụ trên máy",
             completedUnitCount: 0,
             totalUnitCount: 1
         ) else {
             if selectedRunPresentation?.identity == identity {
-                errorMessage = "无法创建后台任务进度。"
+                errorMessage = "Không tạo được tiến độ tác vụ nền."
             }
             _ = try? await sessionRunRegistry.finish(.failed, for: identity)
             return
@@ -8582,7 +8606,7 @@ final class AppModel: ObservableObject, SessionControlling, SettingsControlling,
             runID: runID,
             sessionID: identity.sessionID,
             sessionTitle: sessions.first(where: { $0.id == identity.sessionID })?.title
-                ?? "Harness 任务",
+                ?? "Tác vụ Harness",
             status: initialStatus,
             privacyModeEnabled: backgroundPreferences.isPrivacyModeEnabled,
             isEnabled: backgroundPreferences.isLiveActivityEnabled
@@ -9647,9 +9671,9 @@ private enum AppCommandError: LocalizedError {
     var errorDescription: String? {
         switch self {
         case let .unknownProvider(provider):
-            return "未知模型服务商：\(provider)。"
+            return "Nhà cung cấp mô hình không rõ: \(provider)."
         case let .unsupportedAgentPreset(preset):
-            return "当前移动版没有名为 \(preset) 的 Agent 预设。"
+            return "Bản di động hiện tại không có preset Agent tên \(preset)."
         case let .invalidState(message):
             return message
         }

@@ -89,12 +89,12 @@ enum ProviderOAuthCredentialError: LocalizedError, Sendable, Equatable {
 
     var errorDescription: String? {
         switch self {
-        case .invalidAccessToken: "OAuth access token 无效。"
-        case .invalidRefreshToken: "OAuth refresh token 无效。"
-        case .invalidTokenType: "OAuth token type 无效。"
-        case .invalidTokenEndpoint: "OAuth token endpoint 必须是无凭据的 HTTPS URL。"
-        case .invalidClientID: "OAuth client ID 无效。"
-        case .missingRefreshToken: "OAuth 凭据没有 refresh token。"
+        case .invalidAccessToken: "Access token OAuth không hợp lệ."
+        case .invalidRefreshToken: "Refresh token OAuth không hợp lệ."
+        case .invalidTokenType: "Token type OAuth không hợp lệ."
+        case .invalidTokenEndpoint: "Endpoint token OAuth phải là URL HTTPS không thông tin đăng nhập."
+        case .invalidClientID: "Client ID OAuth không hợp lệ."
+        case .missingRefreshToken: "Thông tin đăng nhập OAuth không có refresh token."
         }
     }
 }
@@ -133,7 +133,7 @@ enum ProviderRequestRouteError: LocalizedError, Sendable, Equatable {
     var errorDescription: String? {
         switch self {
         case .changedRoute:
-            "服务商请求路由在发送前发生变化；已取消请求，未使用备用路由。"
+            "Định tuyến yêu cầu nhà cung cấp đổi trước khi gửi; đã hủy yêu cầu, không dùng định tuyến dự phòng."
         }
     }
 }
@@ -237,13 +237,13 @@ enum ProviderQuickTestError: LocalizedError, Sendable, Equatable {
     var errorDescription: String? {
         switch self {
         case .unexpectedToolCall:
-            "快速测试收到工具调用，已停止。"
+            "Kiểm tra nhanh nhận lượt gọi công cụ, đã dừng."
         case .incompleteFinish:
-            "快速测试未正常完成。"
+            "Kiểm tra nhanh chưa hoàn thành bình thường."
         case .emptyOutput:
-            "快速测试未返回文本。"
+            "Kiểm tra nhanh không trả về văn bản."
         case .outputTooLarge:
-            "快速测试输出超过限制。"
+            "Đầu ra kiểm tra nhanh vượt quá giới hạn."
         }
     }
 }
@@ -379,11 +379,11 @@ enum ProviderOAuthRefreshError: LocalizedError, Sendable, Equatable {
     var errorDescription: String? {
         switch self {
         case .missingConfiguration:
-            return "OAuth refresh 缺少 token endpoint、client ID 或 refresh token。"
+            return "OAuth refresh thiếu token endpoint, client ID hoặc refresh token."
         case .invalidResponse:
-            return "OAuth refresh 服务返回了无效响应。"
+            return "Dịch vụ OAuth refresh trả về phản hồi không hợp lệ."
         case let .httpFailure(status, message):
-            return "OAuth refresh 失败（" + String(status) + "）：" + message
+            return "OAuth refresh thất bại (" + String(status) + "）：" + message
         }
     }
 }

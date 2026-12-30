@@ -61,11 +61,11 @@ struct PerplexitySearchProvider: WebSearchProvider {
     var errorDescription: String? {
         switch self {
         case .missingCredential:
-            "Perplexity 搜索需要 Perplexity API key；当前配置缺失。"
+            "Tìm kiếm Perplexity cần API key Perplexity; cấu hình hiện tại thiếu."
         case let .transport(detail):
             detail
         case let .endpoint(status, detail):
-            "Perplexity 搜索端点返回 \(status)。\(detail)"
+            "Endpoint tìm kiếm Perplexity trả về \(status). \(detail)"
         }
     }
 }

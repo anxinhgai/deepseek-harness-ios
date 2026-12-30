@@ -12,13 +12,13 @@ struct PluginManagementView: View {
                     installedCount: model.pluginSnapshots.count,
                     activeCount: activePluginCount,
                     hostCount: model.ishPluginHostInventory.count,
-                    contributionSummary: "工具 \(model.pluginToolContributions.count) · 提示词 \(model.pluginPromptContributions.count) · 客户端 \(model.ishNativeClientPlugins.count)"
+                    contributionSummary: "Công cụ \(model.pluginToolContributions.count) · Prompt \(model.pluginPromptContributions.count) · Client \(model.ishNativeClientPlugins.count)"
                 )
                 .accessibilityIdentifier("plugin-runtime-summary")
             } header: {
-                Label("Cordis 运行时", systemImage: "cpu")
+                Label("Runtime Cordis", systemImage: "cpu")
             } footer: {
-                Text("原生插件可热启停和回滚；社区 JavaScript 插件由手机内 iSH Host 承载。")
+                Text("Plugin native có thể bật/tắt nóng và hoàn tác; plugin JavaScript cộng đồng do Host iSH trên điện thoại đảm nhiệm.")
             }
 
             ISHPluginHostSection()
@@ -51,7 +51,7 @@ struct PluginManagementView: View {
                                     Button {
                                         Task { await model.stopISHPlugin(pluginID: entry.pluginId) }
                                     } label: {
-                                        Label("停止", systemImage: "stop.fill")
+                                        Label("Dừng", systemImage: "stop.fill")
                                     }
                                     .tint(.orange)
                                 }
@@ -59,12 +59,12 @@ struct PluginManagementView: View {
                                 Button(role: .destructive) {
                                     Task { await model.undefineISHPlugin(pluginID: entry.pluginId) }
                                 } label: {
-                                    Label("卸载", systemImage: "trash")
+                                    Label("Gỡ", systemImage: "trash")
                                 }
                             }
                             .harnessCardListRow()
                     }
-                } header: { Label("iSH 动态插件", systemImage: "terminal") }
+                } header: { Label("Plugin động iSH", systemImage: "terminal") }
             }
 
             if filteredSnapshots.isEmpty {
@@ -81,40 +81,40 @@ struct PluginManagementView: View {
                             Button {
                                 Task { await model.restartPlugin(id: snapshot.id) }
                             } label: {
-                                Label("重启", systemImage: "arrow.clockwise")
+                                Label("Khởi động lại", systemImage: "arrow.clockwise")
                             }
                             .tint(.blue)
                         }
                         .harnessCardListRow()
                     }
-                } header: { Label("插件", systemImage: "puzzlepiece.extension") }
+                } header: { Label("Plugin", systemImage: "puzzlepiece.extension") }
             }
         }
         .listStyle(.insetGrouped)
         .environment(\.defaultMinListRowHeight, 44)
         .scrollContentBackground(.hidden)
         .background(HarnessTheme.pageBackground)
-        .navigationTitle("插件")
-        .searchable(text: $query, prompt: "搜索插件、依赖或服务")
+        .navigationTitle("Plugin")
+        .searchable(text: $query, prompt: "Tìm plugin, phụ thuộc hoặc dịch vụ")
         .toolbar {
             ToolbarItem(placement: .topBarTrailing) {
                 Menu {
                     Button {
                         presentedSheet = .experimentalPrompt
                     } label: {
-                        Label("提示词插件", systemImage: "text.badge.plus")
+                        Label("Plugin prompt", systemImage: "text.badge.plus")
                     }
                     Button {
                         presentedSheet = .ishHostPlugin
                     } label: {
-                        Label("iSH JavaScript 插件", systemImage: "terminal")
+                        Label("Plugin JavaScript iSH", systemImage: "terminal")
                     }
                 } label: {
                     Image(systemName: "plus")
                 }
-                .accessibilityLabel("添加插件")
+                .accessibilityLabel("Thêm plugin")
                 .accessibilityIdentifier("add-plugin-menu")
-                .help("添加插件")
+                .help("Thêm plugin")
             }
         }
         .sheet(item: $presentedSheet) { sheet in
@@ -181,17 +181,17 @@ private struct PluginRuntimeSummary: View {
         VStack(alignment: .leading, spacing: HarnessTheme.Spacing.medium) {
             ViewThatFits(in: .horizontal) {
                 HStack(spacing: HarnessTheme.Spacing.small) {
-                    summaryItem("已安装", value: installedCount, icon: "puzzlepiece.extension", tint: .accentColor)
-                    summaryItem("运行中", value: activeCount, icon: "bolt.fill", tint: .green)
-                    summaryItem("Host 插件", value: hostCount, icon: "terminal.fill", tint: .orange)
+                    summaryItem("Đã cài đặt", value: installedCount, icon: "puzzlepiece.extension", tint: .accentColor)
+                    summaryItem("Đang chạy", value: activeCount, icon: "bolt.fill", tint: .green)
+                    summaryItem("Plugin Host", value: hostCount, icon: "terminal.fill", tint: .orange)
                 }
 
                 VStack(alignment: .leading, spacing: HarnessTheme.Spacing.small) {
                     HStack(spacing: HarnessTheme.Spacing.small) {
-                        summaryItem("已安装", value: installedCount, icon: "puzzlepiece.extension", tint: .accentColor)
-                        summaryItem("运行中", value: activeCount, icon: "bolt.fill", tint: .green)
+                        summaryItem("Đã cài đặt", value: installedCount, icon: "puzzlepiece.extension", tint: .accentColor)
+                        summaryItem("Đang chạy", value: activeCount, icon: "bolt.fill", tint: .green)
                     }
-                    summaryItem("Host 插件", value: hostCount, icon: "terminal.fill", tint: .orange)
+                    summaryItem("Plugin Host", value: hostCount, icon: "terminal.fill", tint: .orange)
                 }
             }
             Text(contributionSummary)
@@ -200,7 +200,7 @@ private struct PluginRuntimeSummary: View {
         }
         .padding(.vertical, HarnessTheme.Spacing.xSmall)
         .accessibilityElement(children: .combine)
-        .accessibilityLabel("插件运行时摘要：已安装 \(installedCount) 个，运行中 \(activeCount) 个，Host 插件 \(hostCount) 个。\(contributionSummary)")
+        .accessibilityLabel("Tóm tắt runtime plugin: đã cài \(installedCount), đang chạy \(activeCount), plugin Host \(hostCount).\(contributionSummary)")
     }
 
     private func summaryItem(_ title: String, value: Int, icon: String, tint: Color) -> some View {
@@ -256,7 +256,7 @@ private struct ISHPluginHostSection: View {
                 Button {
                     runHostAction(.start)
                 } label: {
-                    Label("启动", systemImage: "play.fill")
+                    Label("Khởi động", systemImage: "play.fill")
                 }
                 .disabled(isWorking || model.ishPluginHostState.isRunning)
                 .accessibilityIdentifier("ish-plugin-host-start")
@@ -264,7 +264,7 @@ private struct ISHPluginHostSection: View {
                 Button {
                     runHostAction(.refresh)
                 } label: {
-                    Label("刷新", systemImage: "arrow.clockwise")
+                    Label("Làm mới", systemImage: "arrow.clockwise")
                 }
                 .disabled(isWorking || !model.ishPluginHostState.isRunning)
                 .accessibilityIdentifier("ish-plugin-host-refresh")
@@ -272,7 +272,7 @@ private struct ISHPluginHostSection: View {
                 Button(role: .destructive) {
                     runHostAction(.stop)
                 } label: {
-                    Label("停止", systemImage: "stop.fill")
+                    Label("Dừng", systemImage: "stop.fill")
                 }
                 .disabled(isWorking || !model.ishPluginHostState.isRunning)
                 .accessibilityIdentifier("ish-plugin-host-stop")
@@ -294,7 +294,7 @@ private struct ISHPluginHostSection: View {
             } label: {
                 Label {
                     HStack {
-                        Text("社区插件市场")
+                        Text("Chợ plugin cộng đồng")
                         Spacer()
                         if !model.ishMarketplacePlugins.isEmpty {
                             Text("\(model.ishMarketplacePlugins.count)")
@@ -313,7 +313,7 @@ private struct ISHPluginHostSection: View {
             } label: {
                 Label {
                     HStack {
-                        Text("插件设置")
+                        Text("Cài đặt plugin")
                         Spacer()
                         if let count = model.ishPluginSettingsSnapshot?.namespaces.count,
                            count > 0 {
@@ -343,7 +343,7 @@ private struct ISHPluginHostSection: View {
         } header: {
             Text("iSH Host")
         } footer: {
-            Text("动态定义随 Host 停止释放；从社区市场安装的 Host 插件会持久保存在手机 iSH 工作区。")
+            Text("Định nghĩa động được giải phóng khi Host dừng; plugin Host cài từ chợ cộng đồng sẽ lưu bền trong không gian làm việc iSH trên điện thoại.")
         }
     }
 
@@ -389,19 +389,19 @@ private struct ISHPluginInventoryRow: View {
                     .foregroundStyle(.secondary)
                     .lineLimit(1)
                 if let activeRun = entry.activeRun {
-                    Text("运行中 · \(activeRun.packageId)")
+                    Text("Đang chạy · \(activeRun.packageId)")
                         .font(.caption2)
                         .foregroundStyle(.green)
                 } else if let currentPackageID = entry.currentPackageId {
-                    Text("已定义 · \(currentPackageID)")
+                    Text("Đã định nghĩa · \(currentPackageID)")
                         .font(.caption2)
                         .foregroundStyle(.secondary)
                 }
             }
             Spacer(minLength: 8)
             if entry.nextPackageId != nil {
-                HarnessStatusPill(title: "待切换", systemImage: "arrow.triangle.2.circlepath", tint: .orange)
-                    .accessibilityLabel("有待切换版本")
+                HarnessStatusPill(title: "Chờ chuyển đổi", systemImage: "arrow.triangle.2.circlepath", tint: .orange)
+                    .accessibilityLabel("Có phiên bản chờ chuyển")
             }
         }
         .padding(.vertical, 2)
@@ -418,23 +418,23 @@ private struct ISHPluginDetailView: View {
             if let entry {
                 Form {
                     Section {
-                        LabeledContent("插件", value: entry.pluginId)
-                        LabeledContent("会话 Agent", value: entry.agentId)
+                        LabeledContent("Plugin", value: entry.pluginId)
+                        LabeledContent("Agent phiên", value: entry.agentId)
                         HStack {
-                            Text("状态")
+                            Text("Trạng thái")
                             Spacer(minLength: 8)
                             HarnessStatusPill(
-                                title: entry.activeRun == nil ? "已停止" : "运行中",
+                                title: entry.activeRun == nil ? "Đã dừng" : "Đang chạy",
                                 systemImage: entry.activeRun == nil ? "pause.circle" : "bolt.fill",
                                 tint: entry.activeRun == nil ? .secondary : .green
                             )
                         }
                         if let packageID = entry.currentPackageId {
-                            LabeledContent("当前版本", value: packageID)
+                            LabeledContent("Phiên bản hiện tại", value: packageID)
                         }
                         if let packageID = entry.nextPackageId,
                            packageID != entry.currentPackageId {
-                            LabeledContent("待切换版本", value: packageID)
+                            LabeledContent("Phiên bản chờ chuyển", value: packageID)
                         }
                         if let activeRun = entry.activeRun {
                             LabeledContent("Run ID", value: activeRun.pluginRunId)
@@ -453,7 +453,7 @@ private struct ISHPluginDetailView: View {
                             Button {
                                 run(.stop)
                             } label: {
-                                Label("停止", systemImage: "stop.fill")
+                                Label("Dừng", systemImage: "stop.fill")
                             }
                             .disabled(isWorking)
                         }
@@ -461,9 +461,9 @@ private struct ISHPluginDetailView: View {
                         NavigationLink {
                             PluginSettingsView()
                         } label: {
-                            Label("Host 设置命名空间", systemImage: "slider.horizontal.3")
+                            Label("Không gian tên cài đặt Host", systemImage: "slider.horizontal.3")
                         }
-                    } header: { Label("生命周期", systemImage: "arrow.clockwise") }
+                    } header: { Label("Vòng đời", systemImage: "arrow.clockwise") }
 
                     Section {
                         ForEach(entry.packages, id: \.packageId) { package in
@@ -509,23 +509,23 @@ private struct ISHPluginDetailView: View {
                             Text(latestRun.displayText)
                                 .font(.caption.monospaced())
                                 .textSelection(.enabled)
-                        } header: { Label("最近一次运行", systemImage: "clock.arrow.circlepath") }
+                        } header: { Label("Lần chạy gần nhất", systemImage: "clock.arrow.circlepath") }
                     }
 
                     Section {
-                        Button("卸载插件", role: .destructive) {
+                        Button("Gỡ plugin", role: .destructive) {
                             run(.undefine)
                         }
                         .disabled(isWorking)
                     } footer: {
-                        Text("卸载会移除该插件的全部内存 Package；iSH Host 重启后动态定义也会消失。")
+                        Text("Gỡ sẽ loại bỏ toàn bộ Package trong bộ nhớ của plugin này; định nghĩa động cũng biến mất sau khi Host iSH khởi động lại.")
                     }
                 }
             } else {
                 HarnessContentUnavailableView(
-                    "插件不可用",
+                    "Plugin không khả dụng",
                     systemImage: "shippingbox",
-                    description: Text("它可能已卸载，或 iSH Host 已经重启。")
+                    description: Text("Nó có thể đã bị gỡ, hoặc Host iSH đã khởi động lại.")
                 )
             }
         }
@@ -571,11 +571,11 @@ private struct ISHPluginDetailView: View {
         for package: ISHPluginHostPackageSummary
     ) -> some View {
         Label(
-            package.hasHostHalf ? "Host" : "无 Host",
+            package.hasHostHalf ? "Host" : "Không Host",
             systemImage: package.hasHostHalf ? "terminal.fill" : "terminal"
         )
         Label(
-            package.hasClientHalf ? "Client" : "无 Client",
+            package.hasClientHalf ? "Client" : "Không Client",
             systemImage: package.hasClientHalf ? "rectangle.on.rectangle" : "iphone"
         )
     }
@@ -607,9 +607,9 @@ private struct PluginInventoryRow: View {
             Spacer(minLength: 8)
 
             if !snapshot.isEnabled {
-                HarnessStatusPill(title: "已停用", systemImage: "pause.circle.fill", tint: .secondary)
+                HarnessStatusPill(title: "Đã tắt", systemImage: "pause.circle.fill", tint: .secondary)
             } else if !snapshot.missingDependencies.isEmpty {
-                HarnessStatusPill(title: "等待依赖", systemImage: "link.badge.plus", tint: .orange)
+                HarnessStatusPill(title: "Chờ phụ thuộc", systemImage: "link.badge.plus", tint: .orange)
             }
         }
         .padding(.vertical, 2)
@@ -625,11 +625,11 @@ private struct PluginDetailView: View {
             if let snapshot {
                 Form {
                     Section {
-                        LabeledContent("状态", value: snapshot.state.title)
-                        LabeledContent("版本", value: snapshot.version)
-                        LabeledContent("代次", value: "\(snapshot.generation)")
+                        LabeledContent("Trạng thái", value: snapshot.state.title)
+                        LabeledContent("Phiên bản", value: snapshot.version)
+                        LabeledContent("Thế hệ", value: "\(snapshot.generation)")
                         Toggle(
-                            "启用插件",
+                            "Bật plugin",
                             isOn: Binding(
                                 get: { snapshot.isEnabled },
                                 set: { enabled in
@@ -642,19 +642,19 @@ private struct PluginDetailView: View {
                         Button {
                             Task { await model.restartPlugin(id: pluginID) }
                         } label: {
-                            Label("重启 Fiber", systemImage: "arrow.clockwise")
+                            Label("Khởi động lại Fiber", systemImage: "arrow.clockwise")
                         }
-                    } header: { Label("生命周期", systemImage: "arrow.clockwise") }
+                    } header: { Label("Vòng đời", systemImage: "arrow.clockwise") }
 
                     if !snapshot.dependencies.isEmpty {
-                        StringListSection(title: "依赖", values: snapshot.dependencies)
+                        StringListSection(title: "Phụ thuộc", values: snapshot.dependencies)
                     }
                     if !snapshot.provides.isEmpty {
-                        StringListSection(title: "提供服务", values: snapshot.provides)
+                        StringListSection(title: "Cung cấp dịch vụ", values: snapshot.provides)
                     }
                     if !snapshot.missingDependencies.isEmpty {
                         StringListSection(
-                            title: "等待重连",
+                            title: "Chờ kết nối lại",
                             values: snapshot.missingDependencies,
                             tint: .orange
                         )
@@ -669,7 +669,7 @@ private struct PluginDetailView: View {
                                     value: contribution.risk.rawValue
                                 )
                             }
-                        } header: { Label("工具", systemImage: "wrench.and.screwdriver") }
+                        } header: { Label("Công cụ", systemImage: "wrench.and.screwdriver") }
                     }
 
                     let prompts = model.pluginPromptContributions.filter { $0.pluginID == pluginID }
@@ -681,7 +681,7 @@ private struct PluginDetailView: View {
                                     value: contribution.kind.rawValue
                                 )
                             }
-                        } header: { Label("提示词", systemImage: "text.quote") }
+                        } header: { Label("Prompt", systemImage: "text.quote") }
                     }
 
                     if let error = snapshot.error {
@@ -690,12 +690,12 @@ private struct PluginDetailView: View {
                                 .font(.footnote.monospaced())
                                 .foregroundStyle(.red)
                                 .textSelection(.enabled)
-                        } header: { Label("故障隔离", systemImage: "exclamationmark.triangle") }
+                        } header: { Label("Cách ly sự cố", systemImage: "exclamationmark.triangle") }
                     }
 
                     if pluginID.rawValue.hasPrefix("memory.") || pluginID.rawValue.hasPrefix("ish.") {
                         Section {
-                            Button("卸载插件", role: .destructive) {
+                            Button("Gỡ plugin", role: .destructive) {
                                 Task { await model.uninstallPlugin(id: pluginID) }
                             }
                         }
@@ -703,9 +703,9 @@ private struct PluginDetailView: View {
                 }
             } else {
                 HarnessContentUnavailableView(
-                    "插件已卸载",
+                    "Đã gỡ plugin",
                     systemImage: "shippingbox",
-                    description: Text("返回插件列表查看当前运行时库存。")
+                    description: Text("Quay lại danh sách plugin để xem kho runtime hiện tại.")
                 )
             }
         }
@@ -748,25 +748,25 @@ private struct ExperimentalPromptPluginSheet: View {
         NavigationStack {
             Form {
                 Section {
-                    TextField("名称", text: $pluginName)
+                    TextField("Tên", text: $pluginName)
                         .textInputAutocapitalization(.never)
                         .autocorrectionDisabled()
                     TextEditor(text: $instruction)
                         .frame(minHeight: 160)
                 } header: {
-                    Label("内存插件", systemImage: "text.badge.plus")
+                    Label("Plugin trong bộ nhớ", systemImage: "text.badge.plus")
                 } footer: {
-                    Text("插件只存在于当前 App 进程，重启后消失；启用后会在下一步请求中加入提示词。")
+                    Text("Plugin chỉ tồn tại trong tiến trình App hiện tại, biến mất sau khi khởi động lại; sau khi bật sẽ được thêm vào prompt ở yêu cầu bước tiếp theo.")
                 }
             }
-            .navigationTitle("实验插件")
+            .navigationTitle("Plugin thử nghiệm")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) {
-                    Button("取消") { dismiss() }
+                    Button("Hủy") { dismiss() }
                 }
                 ToolbarItem(placement: .confirmationAction) {
-                    Button("安装") {
+                    Button("Cài đặt") {
                         isInstalling = true
                         Task {
                             let installed = await model.installExperimentalPromptPlugin(
@@ -800,11 +800,11 @@ private struct ISHHostPluginSheet: View {
         NavigationStack {
             Form {
                 Section {
-                    TextField("名称", text: $pluginName)
+                    TextField("Tên", text: $pluginName)
                         .accessibilityIdentifier("ish-plugin-name")
                         .textInputAutocapitalization(.never)
                         .autocorrectionDisabled()
-                    TextField("用途", text: $purpose, axis: .vertical)
+                    TextField("Mục đích", text: $purpose, axis: .vertical)
                         .accessibilityIdentifier("ish-plugin-purpose")
                         .lineLimit(2...4)
                     TextEditor(text: $hostCode)
@@ -816,17 +816,17 @@ private struct ISHHostPluginSheet: View {
                 } header: {
                     Label("Host-half JavaScript", systemImage: "terminal")
                 } footer: {
-                    Text("代码只在本机 iSH Cordis Host 的内存中定义和运行。")
+                    Text("Mã chỉ được định nghĩa và chạy trong bộ nhớ của Host Cordis iSH trên máy này.")
                 }
             }
-            .navigationTitle("iSH 插件")
+            .navigationTitle("Plugin iSH")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) {
-                    Button("取消") { dismiss() }
+                    Button("Hủy") { dismiss() }
                 }
                 ToolbarItem(placement: .confirmationAction) {
-                    Button("定义并运行") {
+                    Button("Định nghĩa và chạy") {
                         isInstalling = true
                         Task { @MainActor in
                             let installed = await model.defineAndRunISHPlugin(
@@ -874,8 +874,8 @@ private struct ISHHostPluginSheet: View {
 private extension ISHPluginHostActivationPlan {
     var title: String {
         switch mode {
-        case .run: "运行"
-        case .update: "更新"
+        case .run: "Chạy"
+        case .update: "Cập nhật"
         }
     }
 
@@ -897,12 +897,12 @@ private extension ISHPluginHostActivationPlan {
 private extension CordisPluginState {
     var title: String {
         switch self {
-        case .pending: "等待"
-        case .loading: "加载中"
-        case .active: "运行中"
-        case .failed: "失败"
-        case .unloading: "卸载中"
-        case .disposed: "已释放"
+        case .pending: "Đang chờ"
+        case .loading: "Đang tải"
+        case .active: "Đang chạy"
+        case .failed: "Thất bại"
+        case .unloading: "Đang gỡ"
+        case .disposed: "Đã giải phóng"
         }
     }
 
@@ -930,11 +930,11 @@ private extension CordisPluginState {
 private extension ISHPluginHostRuntimeState {
     var title: String {
         switch self {
-        case .stopped: "未启动"
-        case .installing: "安装依赖中"
-        case .starting: "启动中"
-        case .running: "运行中"
-        case .failed: "故障隔离"
+        case .stopped: "Chưa khởi động"
+        case .installing: "Đang cài phụ thuộc"
+        case .starting: "Đang khởi động"
+        case .running: "Đang chạy"
+        case .failed: "Cách ly sự cố"
         }
     }
 

@@ -9,20 +9,20 @@ struct NativeClientContributionsView: View {
             if let plugin {
                 List {
                     Section {
-                        LabeledContent("作用域", value: plugin.scope.rawValue)
+                        LabeledContent("Phạm vi", value: plugin.scope.rawValue)
                         LabeledContent(
-                            "激活代次",
+                            "Thế hệ kích hoạt",
                             value: plugin.activationGeneration.formatted()
                         )
-                        LabeledContent("源码摘要", value: String(plugin.sourceDigest.prefix(12)))
+                        LabeledContent("Tóm tắt mã nguồn", value: String(plugin.sourceDigest.prefix(12)))
                             .font(.body.monospaced())
                         HarnessStatusPill(
-                            title: "第 \(plugin.activationGeneration.formatted()) 代",
+                            title: "Thế hệ \(plugin.activationGeneration.formatted())",
                             systemImage: "arrow.triangle.2.circlepath",
                             tint: .accentColor
                         )
                     } header: {
-                        Label("原生客户端", systemImage: "puzzlepiece.extension")
+                        Label("Client native", systemImage: "puzzlepiece.extension")
                     }
 
                     ForEach(plugin.contributions.inspectors) { inspector in
@@ -56,7 +56,7 @@ struct NativeClientContributionsView: View {
                                 )
                             }
                         } header: {
-                            Label("设置", systemImage: "slider.horizontal.3")
+                            Label("Cài đặt", systemImage: "slider.horizontal.3")
                         }
                     }
 
@@ -86,7 +86,7 @@ struct NativeClientContributionsView: View {
                                 )
                             }
                         } header: {
-                            Label("命令", systemImage: "terminal")
+                            Label("Lệnh", systemImage: "terminal")
                         }
                     }
                 }
@@ -94,9 +94,9 @@ struct NativeClientContributionsView: View {
                 .accessibilityIdentifier("native-client-plugin-\(plugin.pluginId)")
             } else {
                 HarnessContentUnavailableView(
-                    "原生扩展未运行",
+                    "Phần mở rộng native chưa chạy",
                     systemImage: "puzzlepiece.extension",
-                    description: Text("插件可能已停止、被替换，或其声明未通过校验。")
+                    description: Text("Plugin có thể đã dừng, bị thay thế, hoặc khai báo không qua kiểm tra.")
                 )
             }
         }
@@ -128,7 +128,7 @@ private struct NativeClientInspectorSection: View {
                     Image(systemName: "arrow.clockwise")
                         .frame(width: 44, height: 44)
                 }
-                .accessibilityLabel("刷新 \(inspector.title)")
+                .accessibilityLabel("Làm mới \(inspector.title)")
                 .accessibilityIdentifier(
                     "native-client-inspector-refresh-\(plugin.pluginId)-\(inspector.id)"
                 )
@@ -156,9 +156,9 @@ private struct NativeClientInspectorSection: View {
             HStack(spacing: 10) {
                 HarnessIconTile(systemImage: "arrow.triangle.2.circlepath", tint: .accentColor, size: 28)
                 VStack(alignment: .leading, spacing: 2) {
-                    Text("正在读取")
+                    Text("Đang đọc")
                         .foregroundStyle(.secondary)
-                    Text("从本机插件贡献读取最新值")
+                    Text("Đọc giá trị mới nhất từ đóng góp plugin trên máy")
                         .font(.caption)
                         .foregroundStyle(.tertiary)
                 }

@@ -121,7 +121,7 @@ struct NativeAgentPluginCompiler: Sendable {
             await onEvent(.adaptabilityAccepted(name: draft.name))
         } else {
             let reason = draft.reason?.trimmingCharacters(in: .whitespacesAndNewlines)
-                ?? "源码依赖无法映射到当前原生能力。"
+                ?? "Phụ thuộc mã nguồn không ánh xạ được vào năng lực native hiện tại."
             await onEvent(.adaptabilityRejected(reason: reason))
         }
         await onEvent(.validationStarted)
@@ -151,7 +151,7 @@ struct NativeAgentPluginCompiler: Sendable {
         let source = try source.validated()
         guard draft.adaptable else {
             let reason = draft.reason?.trimmingCharacters(in: .whitespacesAndNewlines)
-                ?? "源码依赖无法映射到当前原生能力。"
+                ?? "Phụ thuộc mã nguồn không ánh xạ được vào năng lực native hiện tại."
             throw NativeAgentPluginError.sourceNotAdaptable(reason)
         }
         let plugin = NativeAgentCompiledPlugin(

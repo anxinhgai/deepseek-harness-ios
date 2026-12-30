@@ -23,8 +23,8 @@ struct ToolResultOutputPolicyError: LocalizedError, Sendable, Equatable {
     let spillFailure: String
 
     var errorDescription: String? {
-        let kind = originalWasError ? "工具原始错误" : "工具结果"
-        return "\(kind)过长且无法保存完整内容：\(spillFailure) 原始内容开头：\(originalPreview)"
+        let kind = originalWasError ? "Lỗi gốc của công cụ" : "Kết quả công cụ"
+        return "\(kind) quá dài và không lưu được nội dung đầy đủ: \(spillFailure) Đầu nội dung gốc: \(originalPreview)"
     }
 }
 

@@ -592,26 +592,26 @@ enum ISHPluginMarketplaceErrorPolicy {
                 || normalized.contains("enotfound")
                 || normalized.contains("eai_again")
                 || normalized.contains("network is unreachable") {
-                return "插件目录暂时无法连接，已自动刷新 iSH DNS；请确认 iSH 网络已开启后重试。"
+                return "Tạm không kết nối được danh mục plugin, đã tự làm mới DNS iSH; hãy xác nhận mạng iSH đã bật rồi thử lại."
             }
             let detail = HarnessTraceRedactor.string(message, maximumUTF8Bytes: 800)
                 .trimmingCharacters(in: .whitespacesAndNewlines)
             switch reason {
             case "missing-entrypoint":
-                return "插件包不完整，缺少发布时声明的构建文件：\(detail)"
+                return "Gói plugin không đầy đủ, thiếu tệp dựng đã khai báo lúc phát hành: \(detail)"
             case "npm-install-failed":
-                return "插件依赖安装失败：\(detail)"
+                return "Cài phụ thuộc plugin thất bại: \(detail)"
             case "startup-failed":
-                return "插件 Host 初始化失败：\(detail)"
+                return "Khởi tạo Host plugin thất bại: \(detail)"
             case "invalid-manifest", "invalid-patch", "unsupported-patch", "missing-package":
-                return "插件兼容性校验未通过：\(detail)"
+                return "Kiểm tra tương thích plugin chưa đạt: \(detail)"
             default:
-                return detail.isEmpty ? "插件操作未完成，请导出诊断日志。" : "插件操作失败：\(detail)"
+                return detail.isEmpty ? "Thao tác plugin chưa hoàn thành, hãy xuất nhật ký chẩn đoán." : "Thao tác plugin thất bại: \(detail)"
             }
         }
 
         let message = error.localizedDescription.trimmingCharacters(in: .whitespacesAndNewlines)
-        return message.isEmpty ? "社区插件操作未完成，请稍后重试。" : message
+        return message.isEmpty ? "Thao tác plugin cộng đồng chưa hoàn thành, hãy thử lại sau." : message
     }
 
     static func shouldRefreshGuestDNSAndRetry(_ error: Error) -> Bool {
@@ -656,8 +656,8 @@ enum ISHMarketplaceInstallPreference: String, Codable, Sendable, Equatable {
 
     var label: String {
         switch self {
-        case .hostLoad: "装载到本地运行时"
-        case .nativeCompile: "原生优先"
+        case .hostLoad: "Nạp vào runtime cục bộ"
+        case .nativeCompile: "Ưu tiên gốc (native)"
         }
     }
 }
@@ -673,10 +673,10 @@ enum ISHMarketplaceNativeInstallStrategy: String, Codable, Sendable, Equatable {
 
     var title: String {
         switch self {
-        case .nativeFirst: "原生优先"
-        case .nativeInstalled: "已原生安装"
-        case .ishFallback: "iSH 回退"
-        case .ishRequired: "仅 iSH"
+        case .nativeFirst: "Ưu tiên gốc (native)"
+        case .nativeInstalled: "Đã cài native"
+        case .ishFallback: "Quay lui iSH"
+        case .ishRequired: "Chỉ iSH"
         }
     }
 

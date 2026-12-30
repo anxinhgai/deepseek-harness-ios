@@ -38,7 +38,7 @@ struct BackgroundCompletionNotifier: Sendable {
         }
 
         let content = UNMutableNotificationContent()
-        content.title = succeeded ? "后台任务已完成" : "后台任务未完成"
+        content.title = succeeded ? "Tác vụ nền đã hoàn thành" : "Tác vụ nền chưa hoàn thành"
         content.body = Self.body(
             succeeded: succeeded,
             taskTitle: taskTitle,
@@ -79,10 +79,10 @@ struct BackgroundCompletionNotifier: Sendable {
         guard !privacyModeEnabled,
               let taskTitle,
               !taskTitle.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty else {
-            return "打开 App 查看任务状态。"
+            return "Mở App để xem trạng thái tác vụ."
         }
         return succeeded
-            ? "“\(taskTitle)”已完成。"
-            : "“\(taskTitle)”已停止，请打开 App 查看。"
+            ? "“\(taskTitle)” đã hoàn thành."
+            : "“\(taskTitle)” đã dừng, hãy mở App để xem."
     }
 }

@@ -174,9 +174,9 @@ enum ModelDiscoveryCacheError: LocalizedError, Sendable {
     var errorDescription: String? {
         switch self {
         case .invalidModels:
-            return "模型发现缓存包含无效模型数据。"
+            return "Bộ đệm khám phá mô hình chứa dữ liệu mô hình không hợp lệ."
         case .cacheTooLarge:
-            return "模型发现缓存超过 4 MiB 上限。"
+            return "Bộ đệm khám phá mô hình vượt quá giới hạn 4 MiB."
         }
     }
 }

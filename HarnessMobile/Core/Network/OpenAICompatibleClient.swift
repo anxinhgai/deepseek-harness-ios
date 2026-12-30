@@ -760,7 +760,7 @@ final class OpenAICompatibleClient: NSObject, LLMStreamingClient, ModelCatalogDi
         let envelope = try? JSONDecoder().decode(ChatAPIErrorEnvelope.self, from: body)
         let message = envelope?.error.message
             ?? String(data: body.prefix(2_048), encoding: .utf8)
-            ?? "请求失败"
+            ?? "Yêu cầu thất bại"
         let metadata = Self.providerFailureMetadata(
             response: response,
             code: adapter.httpFailureCode(
@@ -892,11 +892,11 @@ enum ModelClientError: LocalizedError, Sendable {
     var errorDescription: String? {
         switch self {
         case .emptyResponse:
-            return "模型返回了没有文本、思考内容或工具调用的空响应。"
+            return "Mô hình trả về phản hồi trống không có văn bản, nội dung suy luận hay lượt gọi công cụ."
         case .invalidResponse:
-            return "模型服务返回了无效响应。"
+            return "Dịch vụ mô hình trả về phản hồi không hợp lệ."
         case let .httpFailure(metadata, message):
-            var description = "模型服务错误 \(metadata.status)：\(message)"
+            var description = "Lỗi dịch vụ mô hình \(metadata.status): \(message)"
             if let code = metadata.code, !code.isEmpty {
                 description += " [code=\(code)]"
             }
@@ -908,30 +908,30 @@ enum ModelClientError: LocalizedError, Sendable {
             }
             return description
         case .requestTooLarge:
-            return "模型请求超过 24 MiB 上限，请移除较早图片或开始新会话。"
+            return "Yêu cầu mô hình vượt quá giới hạn 24 MiB, hãy gỡ ảnh cũ hơn hoặc bắt đầu phiên mới."
         case .eventTooLarge:
-            return "模型流式事件超过 1 MiB 上限。"
+            return "Sự kiện stream mô hình vượt quá giới hạn 1 MiB."
         case .unexpectedContentType:
-            return "模型服务未返回 text/event-stream。"
+            return "Dịch vụ mô hình không trả về text/event-stream."
         case .unexpectedChoice:
-            return "模型服务返回了未请求的多候选响应。"
+            return "Dịch vụ mô hình trả về phản hồi đa ứng viên không yêu cầu."
         case .malformedEvent:
-            return "模型服务返回了无法解析的流式事件。"
+            return "Dịch vụ mô hình trả về sự kiện stream không phân tích được."
         case .invalidUsage:
-            return "模型服务返回了无效的 Token 用量。"
+            return "Dịch vụ mô hình trả về mức dùng Token không hợp lệ."
         case .incompleteStream:
-            return "模型响应在完成前中断。"
+            return "Phản hồi mô hình bị gián đoạn trước khi hoàn thành."
         case let .networkPathChanged(reason):
-            return "网络路径已变化，当前模型流已终止：\(reason)"
+            return "Đường mạng đã đổi, luồng mô hình hiện tại đã kết thúc: \(reason)"
         case let .streamError(message):
-            return "模型流式响应失败：\(message)"
+            return "Phản hồi stream mô hình thất bại: \(message)"
         case let .providerStreamFailure(code, message):
             if let code, !code.isEmpty {
-                return "模型流式响应失败：\(message) [code=\(code)]"
+                return "Phản hồi stream mô hình thất bại: \(message) [code=\(code)]"
             }
-            return "模型流式响应失败：\(message)"
+            return "Phản hồi stream mô hình thất bại: \(message)"
         case let .invalidToolTranscript(message):
-            return "工具调用历史无效：\(message)"
+            return "Lịch sử gọi công cụ không hợp lệ: \(message)"
         }
     }
 
@@ -964,17 +964,17 @@ enum ModelDiscoveryError: LocalizedError, Sendable, Equatable {
         switch self {
         case let .unsupportedProvider(providerID):
             let provider = ModelProviderCatalog.descriptor(for: providerID)
-            return "当前版本不能从 \(provider.displayName) 远端获取模型列表。"
+            return "Phiên bản hiện tại không lấy danh sách mô hình từ xa của \(provider.displayName) được."
         case .untrustedOrigin:
-            return "模型发现只能访问当前 API 密钥已绑定的 HTTPS origin。"
+            return "Khám phá mô hình chỉ truy cập được origin HTTPS khóa API hiện tại đã gắn."
         case .invalidCredential:
-            return "API 密钥包含不能用于 HTTP Authorization 标头的字符。"
+            return "Khóa API chứa ký tự không dùng được trong header HTTP Authorization."
         case .responseTooLarge:
-            return "模型列表响应超过 4 MiB 上限。"
+            return "Phản hồi danh sách mô hình vượt quá giới hạn 4 MiB."
         case .malformedResponse:
-            return "模型服务返回的模型列表缺少有效 data 数组。"
+            return "Danh sách mô hình dịch vụ mô hình trả về thiếu mảng data hợp lệ."
         case .tooManyModels:
-            return "模型服务返回的模型数量超过 10000 个上限。"
+            return "Số mô hình dịch vụ mô hình trả về vượt quá giới hạn 10000."
         }
     }
 }

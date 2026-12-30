@@ -13,9 +13,9 @@ struct ProviderProfilesView: View {
             Section {
                 if model.providerProfiles.isEmpty {
                     HarnessContentUnavailableView(
-                        "没有服务商",
+                        "Không có nhà cung cấp",
                         systemImage: "server.rack",
-                        description: Text("添加目录服务商或自定义 OpenAI-compatible 服务商。")
+                        description: Text("Thêm nhà cung cấp từ danh mục hoặc nhà cung cấp OpenAI-compatible tùy chỉnh.")
                     )
                     .listRowBackground(Color.clear)
                 } else {
@@ -33,7 +33,7 @@ struct ProviderProfilesView: View {
                                 Button {
                                     activate(profile)
                                 } label: {
-                                    Label("设为默认", systemImage: "checkmark.circle")
+                                    Label("Đặt làm mặc định", systemImage: "checkmark.circle")
                                 }
                                 .tint(.green)
                                 .disabled(!canActivate(profile))
@@ -43,40 +43,40 @@ struct ProviderProfilesView: View {
                             Button(role: .destructive) {
                                 pendingDeletion = profile
                             } label: {
-                                Label("删除", systemImage: "trash")
+                                Label("Xóa", systemImage: "trash")
                             }
 
                             Button {
                                 presentedEditor = .edit(profile.id)
                             } label: {
-                                Label("编辑", systemImage: "pencil")
+                                Label("Sửa", systemImage: "pencil")
                             }
                             .tint(.blue)
                         }
                         .contextMenu {
                             if model.providerDirectory.activeProfileID != profile.id {
-                                Button("设为默认", systemImage: "checkmark.circle") {
+                                Button("Đặt làm mặc định", systemImage: "checkmark.circle") {
                                     activate(profile)
                                 }
                                 .disabled(!canActivate(profile))
                             }
-                            Button("编辑", systemImage: "pencil") {
+                            Button("Sửa", systemImage: "pencil") {
                                 presentedEditor = .edit(profile.id)
                             }
-                            Button("快速测试", systemImage: "bolt.horizontal.circle") {
+                            Button("Kiểm tra nhanh", systemImage: "bolt.horizontal.circle") {
                                 quickTest(profile)
                             }
                             .disabled(!canActivate(profile))
-                            Button("删除", systemImage: "trash", role: .destructive) {
+                            Button("Xóa", systemImage: "trash", role: .destructive) {
                                 pendingDeletion = profile
                             }
                         }
                     }
                 }
             } header: {
-                Label("服务商配置", systemImage: "server.rack")
+                Label("Cấu hình nhà cung cấp", systemImage: "server.rack")
             } footer: {
-                Text("默认 Profile 用于新请求；当前正在运行的请求不会在中途切换。API Key 只保存在各自的本机 Keychain 项中。")
+                Text("Profile mặc định dùng cho yêu cầu mới; yêu cầu đang chạy sẽ không chuyển giữa chừng. API Key chỉ lưu trong mục Keychain riêng trên máy.")
             }
 
             Section {
@@ -84,18 +84,18 @@ struct ProviderProfilesView: View {
                     List {
                         providerBehaviorSections
                     }
-                    .navigationTitle("模型行为")
+                    .navigationTitle("Hành vi mô hình")
                     .navigationBarTitleDisplayMode(.inline)
                 } label: {
                     LabeledContent {
-                        Text("压缩、时间、标题")
+                        Text("Nén, thời gian, tiêu đề")
                             .foregroundStyle(.secondary)
                     } label: {
-                        Label("模型行为", systemImage: "slider.horizontal.3")
+                        Label("Hành vi mô hình", systemImage: "slider.horizontal.3")
                     }
                 }
                 .accessibilityIdentifier("provider-behavior-settings")
-            } header: { Label("请求行为", systemImage: "slider.horizontal.3") }
+            } header: { Label("Hành vi yêu cầu", systemImage: "slider.horizontal.3") }
 
             Section {
                 ForEach(catalogProviders) { descriptor in
@@ -104,10 +104,10 @@ struct ProviderProfilesView: View {
                     } label: {
                         LabeledContent {
                             if hasCatalogProfile(descriptor.id) {
-                                Text("已添加")
+                                Text("Đã thêm")
                                     .foregroundStyle(.secondary)
                             } else if !descriptor.supportsCurrentInferenceWire {
-                                Text("协议待接入")
+                                Text("Giao thức chờ nối")
                                     .foregroundStyle(.orange)
                             }
                         } label: {
@@ -123,15 +123,15 @@ struct ProviderProfilesView: View {
                 Button {
                     presentedEditor = .addCustom
                 } label: {
-                    Label("自定义 OpenAI-compatible", systemImage: "plus.rectangle.on.rectangle")
+                    Label("OpenAI-compatible tùy chỉnh", systemImage: "plus.rectangle.on.rectangle")
                 }
-            } header: { Label("添加", systemImage: "plus.circle") }
+            } header: { Label("Thêm", systemImage: "plus.circle") }
         }
         .listStyle(.insetGrouped)
         .environment(\.defaultMinListRowHeight, 44)
         .scrollContentBackground(.hidden)
         .background(HarnessTheme.pageBackground)
-        .navigationTitle("模型与服务商")
+        .navigationTitle("Mô hình & Nhà cung cấp")
         .task {
             await model.refreshProviderCredentialStatuses()
         }
@@ -143,17 +143,17 @@ struct ProviderProfilesView: View {
             isPresented: deletionPresented,
             titleVisibility: .visible
         ) {
-            Button("删除 Profile 与 API Key", role: .destructive) {
+            Button("Xóa Profile & API Key", role: .destructive) {
                 deletePendingProfile()
             }
-            Button("取消", role: .cancel) {
+            Button("Hủy", role: .cancel) {
                 pendingDeletion = nil
             }
         } message: {
-            Text("本地会话和工作区文件会保留。引用该 Profile 的旧会话需要重新选择模型后才能继续请求。")
+            Text("Phiên cục bộ và tệp không gian làm việc sẽ được giữ. Phiên cũ tham chiếu Profile này cần chọn lại mô hình mới tiếp tục yêu cầu được.")
         }
-        .alert("服务商操作失败", isPresented: operationErrorPresented) {
-            Button("好") {
+        .alert("Thao tác nhà cung cấp thất bại", isPresented: operationErrorPresented) {
+            Button("OK") {
                 operationError = nil
             }
         } message: {
@@ -164,8 +164,8 @@ struct ProviderProfilesView: View {
     @ViewBuilder
     private var providerBehaviorSections: some View {
         Section {
-            Picker("摘要模型", selection: compactionSummaryRouteBinding) {
-                Text("跟随当前会话")
+            Picker("Mô hình tóm tắt", selection: compactionSummaryRouteBinding) {
+                Text("Theo phiên hiện tại")
                     .tag(nil as CompactionSummaryRoute?)
                 ForEach(compactionSummaryRouteOptions) { option in
                     Text("\(option.profileName) / \(option.route.model)")
@@ -174,44 +174,44 @@ struct ProviderProfilesView: View {
             }
             .disabled(model.isRunning)
         } header: {
-            Text("上下文压缩")
+            Text("Nén ngữ cảnh")
         } footer: {
-            Text("独立摘要路由只会在尚未输出内容时回退；半截输出、取消、截断或工具调用不会静默重试。")
+            Text("Định tuyến tóm tắt độc lập chỉ quay lui khi chưa đầu ra nội dung; đầu ra nửa chừng, hủy, cắt ngắn hoặc gọi công cụ sẽ không âm thầm thử lại.")
         }
 
         Section {
-            Toggle("向 Agent 提供当前时间", isOn: timeContextEnabledBinding)
+            Toggle("Cung cấp thời gian hiện tại cho Agent", isOn: timeContextEnabledBinding)
                 .disabled(model.isRunning)
             if model.timeContextSettings.isEnabled {
-                Picker("显示时区", selection: timeContextTimeZoneBinding) {
-                    Text("跟随 iPhone（\(TimeZone.current.identifier)）")
+                Picker("Hiển thị múi giờ", selection: timeContextTimeZoneBinding) {
+                    Text("Theo iPhone (\(TimeZone.current.identifier))")
                         .tag(nil as String?)
                     Text("UTC")
                         .tag(Optional("UTC"))
                 }
-                Picker("刷新间隔", selection: timeContextRefreshBinding) {
-                    Text("每个模型步骤").tag(0)
-                    Text("1 分钟").tag(60_000)
-                    Text("5 分钟").tag(300_000)
-                    Text("15 分钟").tag(900_000)
+                Picker("Khoảng làm mới", selection: timeContextRefreshBinding) {
+                    Text("Mỗi bước mô hình").tag(0)
+                    Text("1 phút").tag(60_000)
+                    Text("5 phút").tag(300_000)
+                    Text("15 phút").tag(900_000)
                 }
             }
         } header: {
-            Text("时间上下文")
+            Text("Ngữ cảnh thời gian")
         } footer: {
-            Text("时间以持久快照追加到消息尾部；刷新间隔内不会重复注入。")
+            Text("Thời gian được thêm vào cuối tin nhắn dưới dạng ảnh chụp bền; trong khoảng làm mới không tiêm trùng lặp.")
         }
 
         Section {
-            Picker("自动标题", selection: sessionTitleModeBinding) {
+            Picker("Tiêu đề tự động", selection: sessionTitleModeBinding) {
                 ForEach(SessionTitleAutomaticMode.allCases) { mode in
                     Text(mode.title).tag(mode)
                 }
             }
             .disabled(model.isRunning)
             if model.sessionTitleSettings.automaticMode != .disabled {
-                Picker("标题模型", selection: sessionTitleRouteBinding) {
-                    Text("跟随会话模型")
+                Picker("Mô hình tiêu đề", selection: sessionTitleRouteBinding) {
+                    Text("Theo mô hình phiên")
                         .tag(nil as CompactionSummaryRoute?)
                     ForEach(compactionSummaryRouteOptions) { option in
                         Text("\(option.profileName) / \(option.route.model)")
@@ -221,9 +221,9 @@ struct ProviderProfilesView: View {
                 .disabled(model.isRunning)
             }
         } header: {
-            Text("会话标题")
+            Text("Tiêu đề phiên")
         } footer: {
-            Text("标题请求不带工具；失败时保留首条提问生成的本机标题。")
+            Text("Yêu cầu tiêu đề không kèm công cụ; thất bại sẽ giữ tiêu đề trên máy tạo từ câu hỏi đầu.")
         }
     }
 
@@ -232,8 +232,8 @@ struct ProviderProfilesView: View {
     }
 
     private var deletionTitle: String {
-        guard let pendingDeletion else { return "删除 Provider Profile？" }
-        return "删除“\(pendingDeletion.displayName)”？"
+        guard let pendingDeletion else { return "Xóa Provider Profile?" }
+        return "Xóa “\(pendingDeletion.displayName)”?"
     }
 
     private var deletionPresented: Binding<Bool> {
@@ -471,7 +471,7 @@ private struct ProviderProfileListRow: View {
                             Text(profile.displayName)
                                 .font(.body.weight(.medium))
                             if profile.isCustom {
-                                Text("自定义")
+                                Text("Tùy chỉnh")
                                     .font(.caption2)
                                     .foregroundStyle(.secondary)
                             }
@@ -504,11 +504,11 @@ private struct ProviderProfileListRow: View {
                         .controlSize(.small)
                 } else if isActive {
                     HarnessStatusPill(
-                        title: "默认",
+                        title: "Mặc định",
                         systemImage: "checkmark.circle.fill",
                         tint: .green
                     )
-                    .accessibilityLabel("默认服务商")
+                    .accessibilityLabel("Nhà cung cấp mặc định")
                 } else {
                     Button(action: onActivate) {
                         Image(systemName: "circle")
@@ -520,8 +520,8 @@ private struct ProviderProfileListRow: View {
                         credentialStatus != .configured
                             || !profile.descriptor.supportsCurrentInferenceWire
                     )
-                    .accessibilityLabel("设为默认服务商")
-                    .help("设为默认服务商")
+                    .accessibilityLabel("Đặt làm nhà cung cấp mặc định")
+                    .help("Đặt làm nhà cung cấp mặc định")
                 }
             }
         }
@@ -542,16 +542,16 @@ private struct ProviderCredentialStatusLabel: View {
     }
 
     private var title: String {
-        guard supportsInference else { return "协议待接入" }
+        guard supportsInference else { return "Giao thức chờ nối" }
         switch status {
         case .unknown:
-            return "检查中"
+            return "Đang kiểm tra"
         case .configured:
-            return "已配置"
+            return "Đã cấu hình"
         case .missing:
-            return "缺少 Key"
+            return "Thiếu Key"
         case .originMismatch:
-            return "需更新 Key"
+            return "Cần cập nhật Key"
         }
     }
 

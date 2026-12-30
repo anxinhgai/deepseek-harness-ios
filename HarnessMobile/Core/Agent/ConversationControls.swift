@@ -26,22 +26,22 @@ enum ToolPermissionMode: String, Codable, CaseIterable, Sendable, Identifiable {
     var title: String {
         switch self {
         case .readOnly:
-            "只读"
+            "Chỉ đọc"
         case .workspaceWrite:
-            "工作区写入"
+            "Ghi không gian làm việc"
         case .dangerFullAccess:
-            "完全访问"
+            "Truy cập đầy đủ"
         }
     }
 
     var compactTitle: String {
         switch self {
         case .readOnly:
-            "只读"
+            "Chỉ đọc"
         case .workspaceWrite:
-            "写入"
+            "Ghi"
         case .dangerFullAccess:
-            "完全"
+            "Đầy đủ"
         }
     }
 
@@ -287,11 +287,11 @@ enum ConversationControlError: LocalizedError, Sendable, Equatable {
     var errorDescription: String? {
         switch self {
         case .invalidQueuedInput:
-            "排队输入不能为空或超过 64 KiB。"
+            "Đầu vào hàng đợi không được trống hoặc vượt quá 64 KiB."
         case .queueFull:
-            "当前会话最多排队 32 条输入。"
+            "Phiên hiện tại xếp hàng đợi tối đa 32 đầu vào."
         case .queuedInputNotFound:
-            "找不到要编辑的排队输入。"
+            "Không tìm thấy đầu vào hàng đợi cần sửa."
         }
     }
 }

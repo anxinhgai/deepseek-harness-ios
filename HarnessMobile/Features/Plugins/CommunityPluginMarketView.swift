@@ -10,8 +10,8 @@ private enum CommunityPluginMarketMode: String, CaseIterable, Identifiable {
 
     var title: String {
         switch self {
-        case .catalog: "市场"
-        case .installed: "已安装"
+        case .catalog: "Chợ"
+        case .installed: "Đã cài đặt"
         }
     }
 }
@@ -33,7 +33,7 @@ struct CommunityPluginMarketView: View {
     var body: some View {
         List {
             HStack(spacing: 8) {
-                Picker("插件视图", selection: $mode) {
+                Picker("Chế độ xem plugin", selection: $mode) {
                     ForEach(CommunityPluginMarketMode.allCases) { item in
                         Text(item.title).tag(item)
                     }
@@ -51,7 +51,7 @@ struct CommunityPluginMarketView: View {
                 }
                 .buttonStyle(.plain)
                 .accessibilityIdentifier("community-plugin-market-actions")
-                .accessibilityLabel("插件操作")
+                .accessibilityLabel("Thao tác plugin")
                 .disabled(model.isISHPluginMarketplaceWorking)
             }
             .padding(.vertical, 0)
@@ -72,11 +72,11 @@ struct CommunityPluginMarketView: View {
             }
         }
         .communityPluginListChrome()
-        .navigationTitle("社区插件")
+        .navigationTitle("Plugin cộng đồng")
         .navigationBarTitleDisplayMode(.inline)
         .searchable(
             text: $query,
-            prompt: Text("搜索插件、分类或仓库")
+            prompt: Text("Tìm plugin, danh mục hoặc kho lưu trữ")
         )
         .toolbar {
             ToolbarItem(placement: .topBarTrailing) {
@@ -86,30 +86,30 @@ struct CommunityPluginMarketView: View {
                     Image(systemName: "arrow.clockwise")
                 }
                 .accessibilityIdentifier("community-plugin-market-refresh")
-                .accessibilityLabel("刷新插件目录")
+                .accessibilityLabel("Làm mới danh mục plugin")
                 .disabled(model.isISHPluginMarketplaceWorking)
             }
 
         }
         .confirmationDialog(
-            "插件操作",
+            "Thao tác plugin",
             isPresented: $isActionsPresented,
             titleVisibility: .visible
         ) {
-            Button("刷新目录") {
+            Button("Làm mới danh mục") {
                 Task { await model.refreshISHPluginMarketplace(forceRefresh: true) }
             }
-            Button("GitHub 仓库") {
+            Button("Kho GitHub") {
                 model.clearISHPluginMarketplaceFailure()
                 presentedSheet = .github
             }
-            Button("导入 ZIP") {
+            Button("Nhập ZIP") {
                 isFileImporterPresented = true
             }
-            Button("清理下载缓存") {
+            Button("Dọn bộ nhớ đệm tải xuống") {
                 Task { await model.clearISHPluginMarketplaceCache() }
             }
-            Button("取消", role: .cancel) {}
+            Button("Hủy", role: .cancel) {}
         }
         .sheet(item: $presentedSheet) { sheet in
             switch sheet {
@@ -158,21 +158,21 @@ struct CommunityPluginMarketView: View {
             if !model.isISHPluginMarketplaceWorking,
                model.ishPluginMarketplaceFailure == nil {
                 CommunityPluginEmptyRow(
-                    title: "尚未载入插件目录",
-                    detail: "可以重新读取社区目录，或从 GitHub 和本地 ZIP 安装。",
+                    title: "Chưa tải danh mục plugin",
+                    detail: "Có thể đọc lại danh mục cộng đồng, hoặc cài từ GitHub và ZIP cục bộ.",
                     systemImage: "shippingbox"
                 ) {
                     Button {
                         Task { await model.refreshISHPluginMarketplace(forceRefresh: true) }
                     } label: {
-                        Label("重新载入", systemImage: "arrow.clockwise")
+                        Label("Tải lại", systemImage: "arrow.clockwise")
                     }
                 }
             }
         } else if filteredCatalogItems.isEmpty {
             CommunityPluginEmptyRow(
-                title: query.isEmpty ? "目录里没有插件" : "没有匹配的插件",
-                detail: query.isEmpty ? "稍后刷新目录，或使用右上角从 GitHub、ZIP 安装。" : "换一个名称、分类或仓库关键词。",
+                title: query.isEmpty ? "Danh mục trống plugin" : "Không có plugin phù hợp",
+                detail: query.isEmpty ? "Làm mới danh mục sau, hoặc dùng nút góc trên bên phải để cài từ GitHub, ZIP." : "Thử tên, danh mục hoặc từ khóa kho khác.",
                 systemImage: query.isEmpty ? "shippingbox" : "magnifyingglass"
             )
         } else {
@@ -187,10 +187,10 @@ struct CommunityPluginMarketView: View {
                 }
             } header: {
                 HStack {
-                    Text("社区目录")
+                    Text("Danh mục cộng đồng")
                     Spacer()
                     if let catalog = model.ishPluginMarketplaceCatalog, catalog.stale {
-                        Label("缓存", systemImage: "clock")
+                        Label("Bộ nhớ đệm", systemImage: "clock")
                             .font(.caption2)
                             .foregroundStyle(.secondary)
                     } else {
@@ -207,10 +207,10 @@ struct CommunityPluginMarketView: View {
     private var installedContent: some View {
         if filteredInstalledPlugins.isEmpty {
             CommunityPluginEmptyRow(
-                title: query.isEmpty ? "还没有社区插件" : "没有匹配的插件",
+                title: query.isEmpty ? "Chưa có plugin cộng đồng nào" : "Không có plugin phù hợp",
                 detail: query.isEmpty
-                    ? "从市场、GitHub 或 ZIP 安装后会显示在这里。"
-                    : "换一个插件名称、版本或来源关键词。",
+                    ? "Sau khi cài từ chợ, GitHub hoặc ZIP sẽ hiển thị tại đây."
+                    : "Thử tên plugin, phiên bản hoặc từ khóa nguồn khác.",
                 systemImage: query.isEmpty ? "shippingbox" : "magnifyingglass"
             )
         } else {
@@ -224,7 +224,7 @@ struct CommunityPluginMarketView: View {
                     .listRowInsets(EdgeInsets(top: 5, leading: 16, bottom: 5, trailing: 12))
                 }
             } header: {
-                Label("已安装", systemImage: "shippingbox.fill")
+                Label("Đã cài đặt", systemImage: "shippingbox.fill")
             }
         }
     }
@@ -286,7 +286,7 @@ private struct CommunityPluginMarketplaceStateSections: View {
                 HStack(alignment: .top, spacing: 11) {
                     HarnessIconTile(systemImage: "exclamationmark.triangle.fill", tint: .orange)
                     VStack(alignment: .leading, spacing: 2) {
-                        Text("操作失败")
+                        Text("Thao tác thất bại")
                             .font(.subheadline.weight(.semibold))
                         Text(failure.message)
                             .font(.caption)
@@ -301,7 +301,7 @@ private struct CommunityPluginMarketplaceStateSections: View {
                         Button {
                             Task { await model.retryISHPluginMarketplaceOperation() }
                         } label: {
-                            Label("重试", systemImage: "arrow.clockwise")
+                            Label("Thử lại", systemImage: "arrow.clockwise")
                         }
                         .accessibilityIdentifier("community-plugin-market-retry")
                         .frame(minHeight: 44)
@@ -309,7 +309,7 @@ private struct CommunityPluginMarketplaceStateSections: View {
                     Button {
                         model.clearISHPluginMarketplaceFailure()
                     } label: {
-                        Label("关闭", systemImage: "xmark")
+                        Label("Đóng", systemImage: "xmark")
                     }
                     .frame(minHeight: 44)
                 }
@@ -361,7 +361,7 @@ private struct CommunityPluginCompilationTraceSection: View {
                         .accessibilityIdentifier("community-plugin-compilation-logs")
                     } label: {
                         HStack {
-                            Text("详细日志")
+                            Text("Nhật ký chi tiết")
                         }
                         .accessibilityIdentifier("community-plugin-compilation-logs-toggle")
                     }
@@ -372,11 +372,11 @@ private struct CommunityPluginCompilationTraceSection: View {
                 if let diagnostic = trace.diagnostic {
                     VStack(alignment: .leading, spacing: 5) {
                         HarnessStatusPill(
-                            title: diagnostic.retryable ? "可重试" : "需要处理",
+                            title: diagnostic.retryable ? "Có thể thử lại" : "Cần xử lý",
                             systemImage: diagnostic.retryable ? "arrow.triangle.2.circlepath" : "hand.raised.fill",
                             tint: diagnostic.retryable ? .orange : .red
                         )
-                        Text("结构化诊断 · \(diagnostic.code)")
+                        Text("Chẩn đoán có cấu trúc · \(diagnostic.code)")
                             .font(.caption.weight(.semibold))
                         Text(diagnostic.message)
                             .font(.caption2)
@@ -400,7 +400,7 @@ private struct CommunityPluginCompilationTraceSection: View {
                         tint: hasFailure ? .red : trace.isFinished ? .green : .accentColor
                     )
                     VStack(alignment: .leading, spacing: 2) {
-                        Text(trace.isFinished ? "最近一次编译结果" : "手机 Agent 编译中")
+                        Text(trace.isFinished ? "Kết quả biên dịch gần nhất" : "Agent trên điện thoại đang biên dịch")
                             .font(.subheadline.weight(.semibold))
                         Text(trace.outcome ?? currentSummary)
                             .font(.caption)
@@ -409,7 +409,7 @@ private struct CommunityPluginCompilationTraceSection: View {
                     }
                     Spacer(minLength: 4)
                     HarnessStatusPill(
-                        title: hasFailure ? "失败" : trace.isFinished ? "已结束" : "进行中",
+                        title: hasFailure ? "Thất bại" : trace.isFinished ? "Đã kết thúc" : "Đang tiến hành",
                         systemImage: hasFailure ? "xmark" : trace.isFinished ? "checkmark" : "ellipsis",
                         tint: hasFailure ? .red : trace.isFinished ? .green : .accentColor
                     )
@@ -417,7 +417,7 @@ private struct CommunityPluginCompilationTraceSection: View {
                 .accessibilityIdentifier("community-plugin-compilation-summary")
             }
         } header: {
-            Text("Agent 原生编译")
+            Text("Biên dịch gốc bằng Agent")
         } footer: {
             Label {
                 Text(trace.source)
@@ -437,7 +437,7 @@ private struct CommunityPluginCompilationTraceSection: View {
     private var currentSummary: String {
         trace.steps.last(where: { $0.state == .running })?.detail
             ?? trace.steps.last(where: { $0.state == .failed })?.detail
-            ?? "等待开始"
+            ?? "Chờ bắt đầu"
     }
 
     private var hasFailure: Bool {
@@ -499,11 +499,11 @@ private extension NativePluginCompilationStageState {
 
     var title: String {
         switch self {
-        case .pending: "等待"
-        case .running: "进行中"
-        case .succeeded: "完成"
-        case .failed: "失败"
-        case .skipped: "跳过"
+        case .pending: "Đang chờ"
+        case .running: "Đang tiến hành"
+        case .succeeded: "Hoàn thành"
+        case .failed: "Thất bại"
+        case .skipped: "Bỏ qua"
         }
     }
 }
@@ -523,9 +523,9 @@ private struct CommunityPluginMarketHeader: View {
                 )
 
                 VStack(alignment: .leading, spacing: 3) {
-                    Text("原生优先")
+                    Text("Ưu tiên gốc (native)")
                         .font(.headline)
-                    Text("目录 \(catalogCount) · 已原生 \(model.nativeInstalledMarketplaceCount) · iSH \(model.ishFallbackMarketplaceCount)")
+                    Text("Danh mục \(catalogCount) · Đã native \(model.nativeInstalledMarketplaceCount) · iSH \(model.ishFallbackMarketplaceCount)")
                         .font(.caption)
                         .foregroundStyle(.secondary)
                         .lineLimit(1)
@@ -535,7 +535,7 @@ private struct CommunityPluginMarketHeader: View {
                 hostStatus
             }
         } footer: {
-            Text("安装先尝试原生编译，不兼容时才转入手机内 iSH。")
+            Text("Cài đặt sẽ thử biên dịch native trước, không tương thích mới chuyển sang iSH trên điện thoại.")
         }
         .accessibilityElement(children: .contain)
         .accessibilityIdentifier("community-plugin-market-summary")
@@ -617,20 +617,20 @@ private extension ISHPluginMarketplaceOperation {
         switch self {
         case .preparingHost:
             switch hostState {
-            case .installing: "正在安装 iSH 插件 Host"
-            case .starting: "正在启动 iSH 插件 Host"
-            case .running: "正在检查 iSH 插件 Host"
-            case .stopped, .failed: "正在准备 iSH 插件 Host"
+            case .installing: "Đang cài Host plugin iSH"
+            case .starting: "Đang khởi động Host plugin iSH"
+            case .running: "Đang kiểm tra Host plugin iSH"
+            case .stopped, .failed: "Đang chuẩn bị Host plugin iSH"
             }
-        case .loadingCatalog: "正在读取社区插件目录"
-        case .preparingNativePlugin: "正在下载并分析插件源码"
-        case .installingPlugin: "正在下载并安装插件"
-        case .updatingPlugin: "正在下载并更新插件"
-        case .compilingNativePlugin: "手机 Agent 正在编译原生插件"
-        case .enablingPlugin: "正在启用插件"
-        case .disablingPlugin: "正在停用插件"
-        case .uninstallingPlugin: "正在卸载插件"
-        case .clearingCache: "正在清理插件缓存"
+        case .loadingCatalog: "Đang đọc danh mục plugin cộng đồng"
+        case .preparingNativePlugin: "Đang tải và phân tích mã nguồn plugin"
+        case .installingPlugin: "Đang tải và cài plugin"
+        case .updatingPlugin: "Đang tải và cập nhật plugin"
+        case .compilingNativePlugin: "Agent trên điện thoại đang biên dịch plugin native"
+        case .enablingPlugin: "Đang bật plugin"
+        case .disablingPlugin: "Đang tắt plugin"
+        case .uninstallingPlugin: "Đang gỡ plugin"
+        case .clearingCache: "Đang dọn bộ nhớ đệm plugin"
         }
     }
 
@@ -639,28 +639,28 @@ private extension ISHPluginMarketplaceOperation {
         case .preparingHost:
             switch hostState {
             case .installing:
-                "首次安装 Node 和 Cordis 依赖通常需要 40–60 秒，请保持 App 在前台。"
+                "Lần đầu cài Node và phụ thuộc Cordis thường mất 40–60 giây, hãy giữ App ở tiền cảnh."
             case .starting:
-                "依赖已经就绪，正在启动手机内的本地 Host。"
+                "Phụ thuộc đã sẵn sàng, đang khởi động Host cục bộ trên điện thoại."
             case .running:
-                "正在确认 Host 版本与已安装插件。"
+                "Đang xác nhận phiên bản Host và các plugin đã cài."
             case .stopped, .failed:
-                "正在检查手机内的 iSH 环境和 Host 依赖。"
+                "Đang kiểm tra môi trường iSH và phụ thuộc Host trên điện thoại."
             }
         case .loadingCatalog:
-            "iSH guest 网络默认开启；目录读取仍完全在手机内完成，也可在命令页主动关闭。"
+            "Mạng khách iSH mặc định bật; việc đọc danh mục vẫn hoàn toàn thực hiện trên điện thoại, cũng có thể chủ động tắt tại trang lệnh."
         case .preparingNativePlugin:
-            "先在手机上准备受限源码快照，优先尝试编译为签名内置引擎可执行的原生工具。"
+            "Trước tiên chuẩn bị ảnh chụp mã nguồn bị giới hạn trên điện thoại, ưu tiên thử biên dịch thành công cụ native chạy được bởi engine tích hợp đã ký."
         case .installingPlugin, .updatingPlugin:
-            "原生适配未达标，正在回退 iSH；校验和依赖安装仍全部在手机内完成。"
+            "Chuyển đổi native chưa đạt yêu cầu, đang quay lui về iSH; kiểm tra và cài phụ thuộc vẫn hoàn toàn thực hiện trên điện thoại."
         case .compilingNativePlugin:
-            "源码已从隔离环境交给手机 Agent；生成结果会由 Swift 校验并注册，不加载新二进制。"
+            "Mã nguồn đã được bàn giao từ môi trường cách ly cho Agent trên điện thoại; kết quả tạo ra sẽ do Swift kiểm tra và đăng ký, không tải mã nhị phân mới."
         case .enablingPlugin, .disablingPlugin:
-            "正在同步 Host 与原生工具贡献状态。"
+            "Đang đồng bộ trạng thái đóng góp Host và công cụ native."
         case .uninstallingPlugin:
-            "正在移除插件、依赖和运行时贡献。"
+            "Đang gỡ plugin, phụ thuộc và các đóng góp runtime."
         case .clearingCache:
-            "只清理插件下载缓存，不会删除工作区文件。"
+            "Chỉ dọn bộ nhớ đệm tải plugin, không xóa tệp trong không gian làm việc."
         }
     }
 }
@@ -708,7 +708,7 @@ private struct CommunityPluginCatalogRow: View {
             if item.installed {
                 Image(systemName: "checkmark.circle.fill")
                     .foregroundStyle(.green)
-                    .accessibilityLabel("已安装")
+                    .accessibilityLabel("Đã cài đặt")
             }
         }
         .contentShape(Rectangle())
@@ -740,15 +740,15 @@ private struct CommunityInstalledPluginRow: View {
                         .accessibilityHidden(true)
                     Text(
                         plugin.id.hasPrefix(NativeAgentCompiledPlugin.idPrefix)
-                            ? "原生"
-                            : "iSH 回退"
+                            ? "Native"
+                            : "Quay lui iSH"
                     )
                     Text("·")
                         .accessibilityHidden(true)
                     Text("v\(plugin.version)")
                     Text("·")
                         .accessibilityHidden(true)
-                    Text("\(plugin.entryCount) 个入口")
+                    Text("\(plugin.entryCount) điểm vào")
                 }
                 .font(.caption)
                 .foregroundStyle(.secondary)
@@ -773,17 +773,17 @@ private struct CommunityPluginCatalogDetailView: View {
                     CommunityPluginMarketplaceStateSections()
 
                     Section {
-                        LabeledContent("分类", value: item.category)
-                        LabeledContent("兼容性", value: item.compatibility.title)
+                        LabeledContent("Danh mục", value: item.category)
+                        LabeledContent("Khả năng tương thích", value: item.compatibility.title)
                         if let installedVersion = item.installedVersion {
-                            LabeledContent("已安装", value: installedVersion)
+                            LabeledContent("Đã cài đặt", value: installedVersion)
                         }
                         LabeledContent(
-                            "安装路径",
+                            "Đường dẫn cài đặt",
                             value: (item.nativeInstallStrategy ?? .nativeFirst).title
                         )
                     } header: {
-                        Label("插件", systemImage: "puzzlepiece.extension")
+                        Label("Plugin", systemImage: "puzzlepiece.extension")
                     }
 
                     if !item.description.isEmpty {
@@ -791,7 +791,7 @@ private struct CommunityPluginCatalogDetailView: View {
                             Text(item.description)
                                 .textSelection(.enabled)
                         } header: {
-                            Label("说明", systemImage: "text.alignleft")
+                            Label("Mô tả", systemImage: "text.alignleft")
                         }
                     }
 
@@ -800,7 +800,7 @@ private struct CommunityPluginCatalogDetailView: View {
                             .font(.footnote.monospaced())
                             .textSelection(.enabled)
                     } header: {
-                        Label("来源", systemImage: "link")
+                        Label("Nguồn", systemImage: "link")
                     }
 
                     if let reason = item.unsupportedReason {
@@ -808,7 +808,7 @@ private struct CommunityPluginCatalogDetailView: View {
                             Label(reason, systemImage: "exclamationmark.triangle.fill")
                                 .foregroundStyle(item.compatibility == .unsupported ? .orange : .secondary)
                         } header: {
-                            Label("手机兼容性", systemImage: "iphone.gen3")
+                            Label("Tương thích điện thoại", systemImage: "iphone.gen3")
                         }
                     }
 
@@ -817,7 +817,7 @@ private struct CommunityPluginCatalogDetailView: View {
                             isConfirmationPresented = true
                         } label: {
                             Label(
-                                item.installed ? "重新安装" : "原生优先安装",
+                                item.installed ? "Cài lại" : "Cài đặt ưu tiên native",
                                 systemImage: "arrow.down.app"
                             )
                         }
@@ -825,16 +825,16 @@ private struct CommunityPluginCatalogDetailView: View {
                             model.isISHPluginMarketplaceWorking
                         )
                     } footer: {
-                        Text("安装会先在手机内分析源码并尝试注册签名原生工具；只有不适配时才在 iSH 中运行。")
+                        Text("Cài đặt sẽ phân tích mã nguồn trên điện thoại và thử đăng ký công cụ native đã ký trước; chỉ chạy trong iSH khi không phù hợp.")
                     }
                 }
                 .communityPluginListChrome()
                 .confirmationDialog(
-                    item.installed ? "重新安装插件？" : "安装社区插件？",
+                    item.installed ? "Cài lại plugin?" : "Cài plugin cộng đồng?",
                     isPresented: $isConfirmationPresented,
                     titleVisibility: .visible
                 ) {
-                    Button(item.installed ? "更新并保留启停状态" : "安装") {
+                    Button(item.installed ? "Cập nhật và giữ trạng thái bật/tắt" : "Cài đặt") {
                         Task {
                             _ = await model.installISHMarketplacePlugin(
                                 source: ISHMarketplacePluginSource(
@@ -849,13 +849,13 @@ private struct CommunityPluginCatalogDetailView: View {
                         }
                     }
                 } message: {
-                    Text("桌面对齐（D-010）：插件默认装载进本地运行时；标记为原生优先的条目走原生工具编译。插件不会获得模型密钥。")
+                    Text("Desktop parity (D-010): plugin mặc định nạp vào runtime cục bộ; mục đánh dấu ưu tiên native sẽ biên dịch thành công cụ native. Plugin không nhận khóa mô hình.")
                 }
             } else {
-                HarnessContentUnavailableView("插件不可用", systemImage: "shippingbox")
+                HarnessContentUnavailableView("Plugin không khả dụng", systemImage: "shippingbox")
             }
         }
-        .navigationTitle(item?.name ?? "插件")
+        .navigationTitle(item?.name ?? "Plugin")
         .navigationBarTitleDisplayMode(.inline)
     }
 
@@ -882,11 +882,11 @@ private struct CommunityInstalledPluginDetailView: View {
                     CommunityPluginMarketplaceStateSections()
 
                     Section {
-                        LabeledContent("状态", value: plugin.state.title)
-                        LabeledContent("版本", value: plugin.version)
-                        LabeledContent("入口数", value: "\(plugin.entryCount)")
+                        LabeledContent("Trạng thái", value: plugin.state.title)
+                        LabeledContent("Phiên bản", value: plugin.version)
+                        LabeledContent("Số điểm vào", value: "\(plugin.entryCount)")
                         Toggle(
-                            "启用插件",
+                            "Bật plugin",
                             isOn: Binding(
                                 get: { plugin.enabled },
                                 set: { enabled in
@@ -905,7 +905,7 @@ private struct CommunityInstalledPluginDetailView: View {
                         )
                         .disabled(model.isISHPluginMarketplaceWorking)
                     } header: {
-                        Label("运行状态", systemImage: "power")
+                        Label("Trạng thái chạy", systemImage: "power")
                     }
 
                     if let nativeClient {
@@ -915,7 +915,7 @@ private struct CommunityInstalledPluginDetailView: View {
                             } label: {
                                 Label {
                                     VStack(alignment: .leading, spacing: 3) {
-                                        Text("原生客户端")
+                                        Text("Client native")
                                         Text(
                                             "\(nativeClient.contributions.inspectors.count) inspectors · "
                                                 + "\(nativeClient.contributions.settings.count) settings · "
@@ -930,7 +930,7 @@ private struct CommunityInstalledPluginDetailView: View {
                             }
                             .accessibilityIdentifier("native-client-open-\(pluginID)")
                         } header: {
-                            Label("原生扩展", systemImage: "puzzlepiece.extension")
+                            Label("Phần mở rộng native", systemImage: "puzzlepiece.extension")
                         }
                     }
 
@@ -939,11 +939,11 @@ private struct CommunityInstalledPluginDetailView: View {
                             NavigationLink {
                                 NativeAgentPluginSettingsView(pluginID: pluginID)
                             } label: {
-                                Label("插件设置", systemImage: "slider.horizontal.3")
+                                Label("Cài đặt plugin", systemImage: "slider.horizontal.3")
                             }
                             .accessibilityIdentifier("native-agent-settings-\(pluginID)")
                         } header: {
-                            Label("原生插件", systemImage: "swift")
+                            Label("Plugin native", systemImage: "swift")
                         }
                     }
 
@@ -956,7 +956,7 @@ private struct CommunityInstalledPluginDetailView: View {
                                     .textSelection(.enabled)
                             }
                         } header: {
-                            Label("原生扩展加载失败", systemImage: "exclamationmark.triangle")
+                            Label("Tải phần mở rộng native thất bại", systemImage: "exclamationmark.triangle")
                         }
                     }
 
@@ -965,7 +965,7 @@ private struct CommunityInstalledPluginDetailView: View {
                             Text(description)
                                 .textSelection(.enabled)
                         } header: {
-                            Label("说明", systemImage: "text.alignleft")
+                            Label("Mô tả", systemImage: "text.alignleft")
                         }
                     }
 
@@ -979,20 +979,20 @@ private struct CommunityInstalledPluginDetailView: View {
                                     .textSelection(.enabled)
                             }
                         } header: {
-                            Label("兼容性说明", systemImage: "info.circle")
+                            Label("Ghi chú tương thích", systemImage: "info.circle")
                         }
                     }
 
                     Section {
-                        LabeledContent("类型", value: plugin.source.kind.title)
+                        LabeledContent("Loại", value: plugin.source.kind.title)
                         Text(plugin.source.location)
                             .font(.footnote.monospaced())
                             .textSelection(.enabled)
                         if let license = plugin.license {
-                            LabeledContent("许可证", value: license)
+                            LabeledContent("Giấy phép", value: license)
                         }
                     } header: {
-                        Label("来源", systemImage: "link")
+                        Label("Nguồn", systemImage: "link")
                     }
 
                     if let error = plugin.lastError {
@@ -1002,7 +1002,7 @@ private struct CommunityInstalledPluginDetailView: View {
                                 .foregroundStyle(.red)
                                 .textSelection(.enabled)
                         } header: {
-                            Label("加载失败", systemImage: "exclamationmark.triangle")
+                            Label("Tải thất bại", systemImage: "exclamationmark.triangle")
                         }
                     }
 
@@ -1011,23 +1011,23 @@ private struct CommunityInstalledPluginDetailView: View {
                             Button {
                                 pendingAction = .reinstall
                             } label: {
-                                Label("重新下载并更新", systemImage: "arrow.triangle.2.circlepath")
+                                Label("Tải lại và cập nhật", systemImage: "arrow.triangle.2.circlepath")
                             }
                             .disabled(model.isISHPluginMarketplaceWorking)
                         }
                         Button(role: .destructive) {
                             pendingAction = .uninstall
                         } label: {
-                            Label("卸载插件", systemImage: "trash")
+                            Label("Gỡ plugin", systemImage: "trash")
                         }
                         .disabled(model.isISHPluginMarketplaceWorking)
                     } header: {
-                        Label("管理", systemImage: "slider.horizontal.3")
+                        Label("Quản lý", systemImage: "slider.horizontal.3")
                     }
                 }
                 .communityPluginListChrome()
                 .confirmationDialog(
-                    "确认插件操作",
+                    "Xác nhận thao tác plugin",
                     isPresented: Binding(
                         get: { pendingAction != nil },
                         set: { presented in
@@ -1039,7 +1039,7 @@ private struct CommunityInstalledPluginDetailView: View {
                 ) { action in
                     switch action {
                     case .enable:
-                        Button("启用第三方代码") {
+                        Button("Bật mã bên thứ ba") {
                             Task {
                                 await model.setISHMarketplacePluginEnabled(
                                     id: pluginID,
@@ -1048,7 +1048,7 @@ private struct CommunityInstalledPluginDetailView: View {
                             }
                         }
                     case .reinstall:
-                        Button("更新并保留启停状态") {
+                        Button("Cập nhật và giữ trạng thái bật/tắt") {
                             Task {
                                 _ = await model.installISHMarketplacePlugin(
                                     source: ISHMarketplacePluginSource(
@@ -1060,7 +1060,7 @@ private struct CommunityInstalledPluginDetailView: View {
                             }
                         }
                     case .uninstall:
-                        Button("卸载", role: .destructive) {
+                        Button("Gỡ", role: .destructive) {
                             Task { await model.uninstallISHMarketplacePlugin(id: pluginID) }
                         }
                     }
@@ -1069,17 +1069,17 @@ private struct CommunityInstalledPluginDetailView: View {
                     case .enable:
                         Text(
                             nativeAgentPlugin == nil
-                                ? "插件将在本机 iSH Host 内执行，并可以访问 App 私有工作区。"
-                                : "插件将由 App 的签名 Swift 运行时加载，只获得清单中声明并通过校验的手机能力。"
+                                ? "Plugin sẽ thực thi trong Host iSH trên máy này và có thể truy cập không gian làm việc riêng của App."
+                                : "Plugin sẽ do runtime Swift đã ký của App nạp, chỉ nhận các năng lực điện thoại được khai báo trong manifest và đã qua kiểm tra."
                         )
                     case .reinstall:
-                        Text("新版加载失败时会回滚到当前已安装版本。")
+                        Text("Nếu nạp phiên bản mới thất bại sẽ quay lại phiên bản đã cài hiện tại.")
                     case .uninstall:
-                        Text("卸载会删除该插件与它在 iSH 中安装的依赖。")
+                        Text("Gỡ sẽ xóa plugin này và các phụ thuộc nó cài trong iSH.")
                     }
                 }
             } else {
-                HarnessContentUnavailableView("插件已卸载", systemImage: "shippingbox")
+                HarnessContentUnavailableView("Đã gỡ plugin", systemImage: "shippingbox")
             }
         }
         .navigationTitle(plugin?.name ?? pluginID)
@@ -1119,22 +1119,22 @@ private struct CommunityPluginGitHubInstallSheet: View {
                         .textInputAutocapitalization(.never)
                         .autocorrectionDisabled()
                         .keyboardType(.URL)
-                    Toggle("覆盖同名插件", isOn: $replaceExisting)
+                    Toggle("Ghi đè plugin trùng tên", isOn: $replaceExisting)
                 } header: {
                     Label("GitHub", systemImage: "link")
                 } footer: {
-                    Text("先在手机内分析源码并尝试原生安装；不兼容时才转入 iSH。插件不会获得模型 API Key。")
+                    Text("Trước tiên phân tích mã nguồn trên điện thoại và thử cài native; không tương thích mới chuyển sang iSH. Plugin không nhận API Key mô hình.")
                 }
             }
             .listStyle(.insetGrouped)
-            .navigationTitle("安装仓库")
+            .navigationTitle("Kho cài đặt")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) {
-                    Button("取消") { dismiss() }
+                    Button("Hủy") { dismiss() }
                 }
                 ToolbarItem(placement: .confirmationAction) {
-                    Button("安装") {
+                    Button("Cài đặt") {
                         Task {
                             let installed = await model.installISHMarketplacePlugin(
                                 source: ISHMarketplacePluginSource(
@@ -1174,9 +1174,9 @@ private extension View {
 private extension ISHMarketplaceCompatibility {
     var title: String {
         switch self {
-        case .supported: "Host 兼容"
-        case .review: "需安装校验"
-        case .unsupported: "仅桌面 Client"
+        case .supported: "Tương thích Host"
+        case .review: "Cần kiểm tra khi cài"
+        case .unsupported: "Chỉ client desktop"
         }
     }
 
@@ -1200,9 +1200,9 @@ private extension ISHMarketplaceCompatibility {
 private extension ISHMarketplacePluginState {
     var title: String {
         switch self {
-        case .enabled: "运行中"
-        case .disabled: "已关闭"
-        case .failed: "加载失败"
+        case .enabled: "Đang chạy"
+        case .disabled: "Đã tắt"
+        case .failed: "Tải thất bại"
         }
     }
 
@@ -1226,9 +1226,9 @@ private extension ISHMarketplacePluginState {
 private extension ISHMarketplacePluginSourceKind {
     var title: String {
         switch self {
-        case .market: "社区市场"
+        case .market: "Chợ cộng đồng"
         case .github: "GitHub"
-        case .localZip: "本地 ZIP"
+        case .localZip: "ZIP cục bộ"
         }
     }
 }
@@ -1236,11 +1236,11 @@ private extension ISHMarketplacePluginSourceKind {
 private extension ISHPluginHostRuntimeState {
     var title: String {
         switch self {
-        case .installing: "安装中"
-        case .starting: "启动中"
-        case .running(_, _): "运行中"
-        case .stopped: "未启动"
-        case .failed(_): "异常"
+        case .installing: "Đang cài"
+        case .starting: "Đang khởi động"
+        case .running(_, _): "Đang chạy"
+        case .stopped: "Chưa khởi động"
+        case .failed(_): "Bất thường"
         }
     }
 

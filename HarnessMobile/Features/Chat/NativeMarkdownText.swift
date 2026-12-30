@@ -74,13 +74,13 @@ struct NativeMarkdownText: View {
                     Button {
                         UIPasteboard.general.string = source
                     } label: {
-                        Label("复制完整 Markdown", systemImage: "doc.on.doc")
+                        Label("Sao chép toàn bộ Markdown", systemImage: "doc.on.doc")
                     }
                     .font(.caption.weight(.medium))
                     .buttonStyle(.plain)
                     .foregroundStyle(.secondary)
                     .accessibilityIdentifier("copy-complete-markdown")
-                    .accessibilityValue("\(source.utf8.count) 字节")
+                    .accessibilityValue("\(source.utf8.count) byte")
 
                     if let segments {
                         if let first = segments.first {
@@ -157,7 +157,7 @@ private struct LargeMarkdownPreparationView: View {
     var body: some View {
         HStack(spacing: 10) {
             ProgressView()
-            Text("正在准备超长 Markdown…")
+            Text("Đang chuẩn bị Markdown rất dài…")
                 .font(.footnote)
                 .foregroundStyle(.secondary)
         }
@@ -232,7 +232,7 @@ private struct NativeMarkdownSegmentView: View {
                 .padding(.top, 8)
         }
         .frame(maxWidth: .infinity, alignment: .leading)
-        .accessibilityLabel("正在渲染 Markdown 分段")
+        .accessibilityLabel("Đang hiển thị các đoạn Markdown")
     }
 }
 
@@ -422,7 +422,7 @@ private struct NativeMarkdownTableView: View {
         .background(Color(uiColor: .secondarySystemBackground).opacity(0.55))
         .clipShape(.rect(cornerRadius: 8))
         .accessibilityElement(children: .contain)
-        .accessibilityLabel("表格，\(table.rows.count + 1) 行，\(table.header.count) 列")
+        .accessibilityLabel("Bảng, \(table.rows.count + 1) hàng, \(table.header.count) cột")
         .accessibilityIdentifier("markdown-table")
         .harnessTrackWidth { nextWidth in
             if abs(nextWidth - measuredWidth) >= 0.5 {

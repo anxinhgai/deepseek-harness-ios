@@ -410,7 +410,7 @@ struct NativeAgentCompiledPlugin: Codable, Sendable, Equatable, Identifiable {
               !promptSections.isEmpty || !promptContexts.isEmpty || !tools.isEmpty
                 || !toolGuards.isEmpty,
               compatibilityNotes.count <= 16 else {
-            throw NativeAgentPluginError.invalidCompiledPlugin("插件元数据不合法。")
+            throw NativeAgentPluginError.invalidCompiledPlugin("Siêu dữ liệu plugin không hợp lệ.")
         }
         if let description {
             try Self.validateCredentialSafety(.string(description), field: "description")
@@ -419,7 +419,7 @@ struct NativeAgentCompiledPlugin: Codable, Sendable, Equatable, Identifiable {
         var totalTextBytes = 0
         guard promptSections.count(where: { $0.complete == true }) <= 1 else {
             throw NativeAgentPluginError.invalidCompiledPlugin(
-                "prompt_sections 最多只能有一个 complete=true；请把其余段设为 complete=false，或合并到同一个完整段。"
+                "prompt_sections tối đa chỉ một complete=true; hãy đặt các đoạn còn lại complete=false, hoặc hợp nhất vào cùng một đoạn đầy đủ."
             )
         }
         for (index, section) in promptSections.enumerated() {
@@ -427,7 +427,7 @@ struct NativeAgentCompiledPlugin: Codable, Sendable, Equatable, Identifiable {
                   !section.text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty,
                   section.text.utf8.count <= 24 * 1_024 else {
                 throw NativeAgentPluginError.invalidCompiledPlugin(
-                    "prompt_sections[\(index)] 不合法：order 必须在 -10000..10000，text 必须非空且不超过 24576 UTF-8 字节。"
+                    "prompt_sections[\(index)] không hợp lệ: order phải trong -10000..10000, text phải không trống và không vượt quá 24576 byte UTF-8."
                 )
             }
             try Self.validateCredentialSafety(
@@ -441,7 +441,7 @@ struct NativeAgentCompiledPlugin: Codable, Sendable, Equatable, Identifiable {
         for (index, context) in promptContexts.enumerated() {
             guard contextNames.insert(context.name).inserted else {
                 throw NativeAgentPluginError.invalidCompiledPlugin(
-                    "prompt_contexts[\(index)].name 与前面的上下文重复。"
+                    "prompt_contexts[\(index)].name trùng với ngữ cảnh trước đó."
                 )
             }
             guard Self.isContributionName(context.name),
@@ -450,7 +450,7 @@ struct NativeAgentCompiledPlugin: Codable, Sendable, Equatable, Identifiable {
                   context.prefix.utf8.count <= 8 * 1_024,
                   context.suffix.utf8.count <= 8 * 1_024 else {
                 throw NativeAgentPluginError.invalidCompiledPlugin(
-                    "prompt_contexts[\(index)] 不合法：name/order/maximum_characters 或 prefix/suffix 长度不符合约束。"
+                    "prompt_contexts[\(index)] không hợp lệ: name/order/maximum_characters hoặc độ dài prefix/suffix không đúng ràng buộc."
                 )
             }
             switch context.source {
@@ -462,7 +462,7 @@ struct NativeAgentCompiledPlugin: Codable, Sendable, Equatable, Identifiable {
             case .conversation, .settings:
                 guard context.path == nil else {
                     throw NativeAgentPluginError.invalidCompiledPlugin(
-                        "非文件上下文不能声明 path。"
+                        "Ngữ cảnh không phải tệp không được khai báo path."
                     )
                 }
             }
@@ -486,7 +486,7 @@ struct NativeAgentCompiledPlugin: Codable, Sendable, Equatable, Identifiable {
                   try JSONEncoder().encode(settings.defaults).count <= 32 * 1_024,
                   try JSONEncoder().encode(settings.values).count <= 32 * 1_024 else {
                 throw NativeAgentPluginError.invalidCompiledPlugin(
-                    "settings 不合法：schema/defaults/values 必须是 object，且每项编码后不超过 32768 字节。"
+                    "settings không hợp lệ: schema/defaults/values phải là object, và mỗi mục mã hóa không vượt quá 32768 byte."
                 )
             }
             try NativeAgentJSONSchemaValidator.validate(
@@ -505,35 +505,35 @@ struct NativeAgentCompiledPlugin: Codable, Sendable, Equatable, Identifiable {
         for (index, tool) in tools.enumerated() {
             guard names.insert(tool.name).inserted else {
                 throw NativeAgentPluginError.invalidCompiledPlugin(
-                    "tools[\(index)].name 与前面的工具重复。"
+                    "tools[\(index)].name trùng với công cụ trước đó."
                 )
             }
             guard Self.isToolName(tool.name) else {
                 throw NativeAgentPluginError.invalidCompiledPlugin(
-                    "tools[\(index)].name 不合法：必须以小写字母开头，只能包含小写字母、数字、连字符或下划线，最多 64 字节。"
+                    "tools[\(index)].name không hợp lệ: phải bắt đầu bằng chữ thường, chỉ chứa chữ thường, số, dấu gạch ngang hoặc gạch dưới, tối đa 64 byte."
                 )
             }
             guard !allowedBaseTools.contains(tool.name) else {
                 throw NativeAgentPluginError.invalidCompiledPlugin(
-                    "tools[\(index)].name 不能覆盖内置原生工具；请改用插件专属的小写名称。"
+                    "tools[\(index)].name không được ghi đè công cụ native tích hợp; hãy đổi dùng tên thường riêng của plugin."
                 )
             }
             guard !tool.description.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty,
                   tool.description.utf8.count <= 1_024 else {
                 throw NativeAgentPluginError.invalidCompiledPlugin(
-                    "tools[\(index)].description 必须非空且不超过 1024 UTF-8 字节。"
+                    "tools[\(index)].description phải không trống và không vượt quá 1024 byte UTF-8."
                 )
             }
             guard tool.instructions.utf8.count <= 24 * 1_024,
                   !tool.instructions.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty else {
                 throw NativeAgentPluginError.invalidCompiledPlugin(
-                    "tools[\(index)].instructions 必须非空且不超过 24576 UTF-8 字节。"
+                    "tools[\(index)].instructions phải không trống và không vượt quá 24576 byte UTF-8."
                 )
             }
             guard Set(tool.allowedTools).count == tool.allowedTools.count,
                   tool.allowedTools.count <= 24 else {
                 throw NativeAgentPluginError.invalidCompiledPlugin(
-                    "tools[\(index)].allowed_tools 不能重复，且最多 24 项。"
+                    "tools[\(index)].allowed_tools không trùng lặp, và tối đa 24 mục."
                 )
             }
             let unsupportedAllowedTools = tool.allowedTools.filter {
@@ -544,21 +544,21 @@ struct NativeAgentCompiledPlugin: Codable, Sendable, Equatable, Identifiable {
                     .filter(Self.isToolName)
                     .prefix(8)
                     .joined(separator: ", ")
-                let suffix = safeNames.isEmpty ? "" : "（例如：\(safeNames)）"
+                let suffix = safeNames.isEmpty ? "" : "（ví dụ: \(safeNames)）"
                 throw NativeAgentPluginError.invalidCompiledPlugin(
-                    "tools[\(index)].allowed_tools 含未批准的原生工具\(suffix)；只能使用 install 返回的 allowed_native_tools，删除或替换未批准名称。"
+                    "tools[\(index)].allowed_tools chứa công cụ native chưa phê duyệt\(suffix); chỉ dùng allowed_native_tools install trả về, xóa hoặc thay tên chưa phê duyệt."
                 )
             }
             guard case let .object(schema) = tool.parameters,
                   schema["type"] == .string("object") else {
                 throw NativeAgentPluginError.invalidCompiledPlugin(
-                    "tools[\(index)].parameters 必须是 type=object 的 JSON Schema。"
+                    "tools[\(index)].parameters phải là JSON Schema type=object."
                 )
             }
             let schemaBytes = try JSONEncoder().encode(tool.parameters).count
             guard schemaBytes <= 32 * 1_024 else {
                 throw NativeAgentPluginError.invalidCompiledPlugin(
-                    "tools[\(index)].parameters schema 编码后超过 32768 字节。"
+                    "Schema tools[\(index)].parameters mã hóa vượt quá 32768 byte."
                 )
             }
             try Self.validateCredentialSafety(
@@ -576,46 +576,46 @@ struct NativeAgentCompiledPlugin: Codable, Sendable, Equatable, Identifiable {
         var guardLabels = Set<String>()
         for (index, guardRule) in toolGuards.enumerated() {
             guard guardLabels.insert(guardRule.label).inserted else {
-                throw Self.invalidToolGuard(index, "label 与另一条守卫重复：\(guardRule.label)")
+                throw Self.invalidToolGuard(index, "label trùng với một guard khác: \(guardRule.label)")
             }
             // Labels are human-readable trace text, not contribution identifiers. The
             // public manifest schema deliberately accepts localized labels with spaces.
             guard Self.isToolGuardLabel(guardRule.label) else {
                 throw Self.invalidToolGuard(
                     index,
-                    "label 必须是去除首尾空白后的非空文本（最多 96 UTF-8 字节，且不能含控制字符）"
+                    "label phải là văn bản không trống sau khi bỏ khoảng trắng đầu cuối (tối đa 96 byte UTF-8, không chứa ký tự điều khiển)"
                 )
             }
             guard guardRule.toolNames.count <= 32 else {
-                throw Self.invalidToolGuard(index, "tool_names 最多 32 项")
+                throw Self.invalidToolGuard(index, "tool_names tối đa 32 mục")
             }
             guard Set(guardRule.toolNames).count == guardRule.toolNames.count else {
-                throw Self.invalidToolGuard(index, "tool_names 不能包含重复工具名")
+                throw Self.invalidToolGuard(index, "tool_names không chứa tên công cụ trùng lặp")
             }
             guard guardRule.risks.count <= 5 else {
-                throw Self.invalidToolGuard(index, "risks 最多 5 项")
+                throw Self.invalidToolGuard(index, "risks tối đa 5 mục")
             }
             guard Set(guardRule.risks).count == guardRule.risks.count else {
-                throw Self.invalidToolGuard(index, "risks 不能包含重复风险级别")
+                throw Self.invalidToolGuard(index, "risks không chứa mức rủi ro trùng lặp")
             }
             guard !guardRule.toolNames.isEmpty || !guardRule.risks.isEmpty else {
-                throw Self.invalidToolGuard(index, "至少填写 tool_names 或 risks 之一")
+                throw Self.invalidToolGuard(index, "Ít nhất điền một trong tool_names hoặc risks")
             }
             guard guardRule.toolNames.allSatisfy({ $0 == "*" || Self.isToolName($0) }) else {
                 throw Self.invalidToolGuard(
                     index,
-                    "tool_names 只能是已声明的小写工具名、连字符/下划线，或通配符 *"
+                    "tool_names chỉ có thể là tên công cụ thường đã khai báo, dấu gạch ngang/gạch dưới, hoặc ký tự đại diện *"
                 )
             }
             guard (guardRule.reason?.utf8.count ?? 0) <= 2_048 else {
-                throw Self.invalidToolGuard(index, "reason 最多 2048 UTF-8 字节")
+                throw Self.invalidToolGuard(index, "reason tối đa 2048 byte UTF-8")
             }
             if guardRule.decision == .deny {
                 guard let reason = guardRule.reason?
                     .trimmingCharacters(in: .whitespacesAndNewlines),
                       !reason.isEmpty else {
                     throw NativeAgentPluginError.invalidCompiledPlugin(
-                        "deny 工具策略必须提供原因。"
+                        "Chính sách công cụ deny phải cung cấp lý do."
                     )
                 }
                 try Self.validateCredentialSafety(
@@ -627,7 +627,7 @@ struct NativeAgentCompiledPlugin: Codable, Sendable, Equatable, Identifiable {
         guard totalTextBytes <= 128 * 1_024,
               compatibilityNotes.allSatisfy({ $0.utf8.count <= 1_024 }) else {
             throw NativeAgentPluginError.invalidCompiledPlugin(
-                "原生插件内容过大：prompt/tool 文本总量最多 131072 UTF-8 字节，compatibility_notes 每项最多 1024 字节。"
+                "Nội dung plugin native quá lớn: tổng văn bản prompt/tool tối đa 131072 byte UTF-8, mỗi mục compatibility_notes tối đa 1024 byte."
             )
         }
         for (index, note) in compatibilityNotes.enumerated() {
@@ -647,7 +647,7 @@ struct NativeAgentCompiledPlugin: Codable, Sendable, Equatable, Identifiable {
             try ISHPluginHostCredentialFirewall.validate(value)
         } catch {
             throw NativeAgentPluginError.invalidCompiledPlugin(
-                "\(field) 含疑似凭据或敏感字段；删除真实令牌/密钥，只保留脱敏类别的说明文字。"
+                "\(field) chứa thông tin đăng nhập khả nghi hoặc trường nhạy cảm; hãy xóa token/khóa thật, chỉ giữ mô tả dạng danh mục đã lược bỏ nhạy cảm."
             )
         }
     }
@@ -665,14 +665,14 @@ struct NativeAgentCompiledPlugin: Codable, Sendable, Equatable, Identifiable {
         ].contains { text.contains($0) }
         let mentionsListing = [
             "workspace_list_files", "list files", "file listing", "enumerate",
-            "列出", "枚举", "文件列表"
+            "Liệt kê", "Liệt kê", "Danh sách tệp"
         ].contains { text.contains($0) }
         let mentionsMembershipGate = [
             "contains", "if present", "if found", "exists", "existence",
-            "列表中", "存在后", "找到后", "发现后"
+            "Trong danh sách", "Sau khi tồn tại", "Sau khi tìm thấy", "Sau khi phát hiện"
         ].contains { text.contains($0) }
         let explicitlyForbidsGate = [
-            "never use", "do not use", "must not", "禁止", "不要使用", "不得"
+            "never use", "do not use", "must not", "Cấm", "Không dùng", "Không được"
         ].contains { text.contains($0) }
 
         guard mentionsPrivatePath,
@@ -680,7 +680,7 @@ struct NativeAgentCompiledPlugin: Codable, Sendable, Equatable, Identifiable {
               mentionsMembershipGate,
               !explicitlyForbidsGate else { return }
         throw NativeAgentPluginError.invalidCompiledPlugin(
-            "工具 \(tool.name) 把隐藏插件状态的读取门控在文件列表/contains/exists 之后；workspace_list_files 不返回点开头路径。请直接读取 `.harness-mobile/native-agent-plugins/<plugin-id>/<filename>`，把 not-found 当作初始空状态，并从 allowed_tools 移除不需要的 workspace_list_files。"
+            "Công cụ \(tool.name) đặt việc đọc trạng thái plugin ẩn sau danh sách tệp/contains/exists; workspace_list_files không trả đường dẫn bắt đầu bằng dấu chấm. Hãy đọc trực tiếp `.harness-mobile/native-agent-plugins/<plugin-id>/<filename>`, coi not-found là trạng thái trống ban đầu, và gỡ workspace_list_files không cần khỏi allowed_tools."
         )
     }
 
@@ -762,7 +762,7 @@ struct NativeAgentCompiledPlugin: Codable, Sendable, Equatable, Identifiable {
         _ index: Int,
         _ reason: String
     ) -> NativeAgentPluginError {
-        .invalidCompiledPlugin("tool_guards[\(index)] 不合法：\(reason)。")
+        .invalidCompiledPlugin("tool_guards[\(index)] không hợp lệ: \(reason).")
     }
 
     private static func invalidPromptContextPath(
@@ -771,7 +771,7 @@ struct NativeAgentCompiledPlugin: Codable, Sendable, Equatable, Identifiable {
     ) -> NativeAgentPluginError {
         let actual = path.map { String(reflecting: $0) } ?? "<missing>"
         return .invalidCompiledPlugin(
-            "prompt_contexts[\(index)].path 无效：\(actual)。source=file 只能使用精确私有路径模板 `<plugin-storage>/<filename>`、`<session-storage>/<filename>` 或 `.harness-mobile/native-agent-plugins/<plugin-id>/<filename>`；源码仓库路径（例如 `skills/memory.md`）不会在运行时挂载。"
+            "prompt_contexts[\(index)].path không hợp lệ: \(actual). source=file chỉ dùng được mẫu đường dẫn riêng chính xác `<plugin-storage>/<filename>`, `<session-storage>/<filename>` hoặc `.harness-mobile/native-agent-plugins/<plugin-id>/<filename>`; đường dẫn kho mã nguồn (ví dụ `skills/memory.md`) sẽ không được gắn lúc runtime."
         )
     }
 
@@ -807,19 +807,19 @@ enum NativeAgentPluginError: LocalizedError, Sendable, Equatable {
     var errorDescription: String? {
         switch self {
         case .invalidSourceSnapshot:
-            "插件源码快照不完整，无法交给手机 Agent 编译。"
+            "Ảnh chụp mã nguồn plugin không đầy đủ, không giao cho Agent trên điện thoại biên dịch được."
         case let .sourceNotAdaptable(reason):
-            "手机 Agent 无法把这个插件转换为原生工具：\(reason)"
+            "Agent trên điện thoại không chuyển được plugin này thành công cụ native: \(reason)"
         case .compilerDidNotReturnManifest:
-            "手机 Agent 没有返回有效的原生插件清单。"
+            "Agent trên điện thoại không trả manifest plugin native hợp lệ."
         case let .invalidCompiledPlugin(reason):
-            "手机 Agent 生成的原生插件未通过校验：\(reason)"
+            "Plugin native Agent trên điện thoại tạo chưa qua kiểm tra: \(reason)"
         case let .alreadyInstalled(id):
-            "原生插件 \(id) 已安装；更新时需要 replace=true。"
+            "Plugin native \(id) đã cài; cập nhật cần replace=true."
         case let .notFound(id):
-            "未找到原生插件 \(id)。"
+            "Không tìm thấy plugin native \(id)."
         case .noExecutionResult:
-            "原生插件子 Agent 没有返回执行结果。"
+            "Agent con plugin native không trả kết quả thực thi."
         }
     }
 }

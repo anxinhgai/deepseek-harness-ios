@@ -12,7 +12,7 @@ struct ToolEventTreeView: View {
                 Button {
                     showsAllEvents = true
                 } label: {
-                    Label("显示前面的 \(hiddenEventCount) 个工具调用", systemImage: "ellipsis")
+                    Label("Hiển thị \(hiddenEventCount) lượt gọi công cụ đầu tiên", systemImage: "ellipsis")
                         .font(.caption)
                         .foregroundStyle(.secondary)
                 }
@@ -24,7 +24,7 @@ struct ToolEventTreeView: View {
             }
         }
         .accessibilityElement(children: .contain)
-        .accessibilityLabel(isLive ? "正在执行的工具" : "工具调用")
+        .accessibilityLabel(isLive ? "Công cụ đang thực thi" : "Lượt gọi công cụ")
     }
 
     private var visibleEvents: ArraySlice<AgentToolEvent> {
@@ -56,7 +56,7 @@ private struct ToolEventNodeView: View {
                         Button {
                             showsAllChildren = true
                         } label: {
-                            Text("显示前面的 \(hiddenChildCount) 个子工具")
+                            Text("Hiển thị \(hiddenChildCount) công cụ con đầu tiên")
                                 .font(.caption2)
                                 .foregroundStyle(.secondary)
                         }
@@ -85,7 +85,7 @@ private struct ToolEventNodeView: View {
         var presented = event
         presented.finishNonterminalRecursively(
             status: .interrupted,
-            message: "任务结束前工具未返回最终状态。",
+            message: "Công cụ chưa trả về trạng thái cuối trước khi tác vụ kết thúc.",
             at: event.finishedAt ?? .now
         )
         return presented
@@ -143,7 +143,7 @@ struct ToolEventCard: View {
                 .accessibilityLabel(
                     "\(ToolEventPresentation.title(for: event.name))，\(summary.text)，\(ToolEventPresentation.statusTitle(event.status))"
                 )
-                .accessibilityHint(isExpanded ? "收起工具内容" : "展开工具内容")
+                .accessibilityHint(isExpanded ? "Thu gọn nội dung công cụ" : "Mở rộng nội dung công cụ")
 
                 Button(action: onInspect) {
                     Image(systemName: "info.circle")
@@ -153,7 +153,7 @@ struct ToolEventCard: View {
                         .contentShape(.rect)
                 }
                 .buttonStyle(.plain)
-                .accessibilityLabel("查看工具详情")
+                .accessibilityLabel("Xem chi tiết công cụ")
             }
 
             if isExpanded {
@@ -256,7 +256,7 @@ private struct ToolEventStatusView: View {
 
     private var statusTitle: String {
         if hasFailingExit, let terminalExitCode {
-            return "退出 \(terminalExitCode)"
+            return "Thoát \(terminalExitCode)"
         }
         return ToolEventPresentation.statusTitle(status)
     }
@@ -291,7 +291,7 @@ private struct ToolEventOutputView: View {
             .frame(maxHeight: 180)
             .padding(8)
             .background(.black.opacity(0.86), in: .rect(cornerRadius: 6))
-            .accessibilityLabel("工具输出")
+            .accessibilityLabel("Đầu ra công cụ")
         } else if let result = event.result, !result.isEmpty {
             Text(limited(result))
                 .font(.caption.monospaced())
@@ -317,24 +317,24 @@ private struct ToolEventInspectorView: View {
         NavigationStack {
             List {
                 Section {
-                    LabeledContent("工具", value: ToolEventPresentation.title(for: event.name))
-                    LabeledContent("状态", value: ToolEventPresentation.statusTitle(event.status))
+                    LabeledContent("Công cụ", value: ToolEventPresentation.title(for: event.name))
+                    LabeledContent("Trạng thái", value: ToolEventPresentation.statusTitle(event.status))
                     if !event.summary.isEmpty {
                         Text(event.summary)
                             .textSelection(.enabled)
                     }
                     if let startedAt = event.startedAt {
-                        LabeledContent("开始") {
+                        LabeledContent("Bắt đầu") {
                             Text(startedAt, format: .dateTime.hour().minute().second())
                         }
                     }
                     if let finishedAt = event.finishedAt {
-                        LabeledContent("结束") {
+                        LabeledContent("Kết thúc") {
                             Text(finishedAt, format: .dateTime.hour().minute().second())
                         }
                     }
                 } header: {
-                    Label("状态", systemImage: "waveform.path.ecg")
+                    Label("Trạng thái", systemImage: "waveform.path.ecg")
                 }
 
                 Section {
@@ -342,14 +342,14 @@ private struct ToolEventInspectorView: View {
                         .font(.footnote.monospaced())
                         .textSelection(.enabled)
                 } header: {
-                    Label("参数", systemImage: "slider.horizontal.3")
+                    Label("Tham số", systemImage: "slider.horizontal.3")
                 }
 
                 if !event.output.isEmpty {
                     Section {
                         ToolEventOutputView(event: event, maximumCharacters: 64 * 1_024)
                     } header: {
-                        Label("输出", systemImage: "arrow.up.doc")
+                        Label("Đầu ra", systemImage: "arrow.up.doc")
                     }
                 }
 
@@ -359,7 +359,7 @@ private struct ToolEventInspectorView: View {
                             .font(.footnote.monospaced())
                             .textSelection(.enabled)
                     } header: {
-                        Label("返回值", systemImage: "return")
+                        Label("Giá trị trả về", systemImage: "return")
                     }
                 }
 
@@ -369,7 +369,7 @@ private struct ToolEventInspectorView: View {
                             .foregroundStyle(.red)
                             .textSelection(.enabled)
                     } header: {
-                        Label("错误", systemImage: "exclamationmark.triangle")
+                        Label("Lỗi", systemImage: "exclamationmark.triangle")
                     }
                 }
 
@@ -385,15 +385,15 @@ private struct ToolEventInspectorView: View {
                             }
                         }
                     } header: {
-                        Label("子工具", systemImage: "point.3.connected.trianglepath.dotted")
+                        Label("Công cụ con", systemImage: "point.3.connected.trianglepath.dotted")
                     }
                 }
             }
-            .navigationTitle("工具详情")
+            .navigationTitle("Chi tiết công cụ")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .confirmationAction) {
-                    Button("完成") {
+                    Button("Hoàn thành") {
                         dismiss()
                     }
                 }
@@ -406,60 +406,60 @@ private struct ToolEventInspectorView: View {
 enum ToolEventPresentation {
     static func title(for name: String) -> String {
         switch name {
-        case "shell_execute": "iSH 终端"
+        case "shell_execute": "Terminal iSH"
         case "run_code": "Code Mode"
-        case "code_execute": "本机代码"
-        case "read": "读取文件"
-        case "write": "写入文件"
-        case "edit": "编辑文件"
-        case "job_output": "后台任务输出"
-        case "job_list": "后台任务列表"
-        case "job_kill": "停止后台任务"
-        case "schedule_create": "创建定时任务"
-        case "schedule_list": "定时任务列表"
-        case "schedule_delete": "取消定时任务"
-        case "workspace_list_files": "文件列表"
-        case "workspace_read_text": "读取文件"
-        case "workspace_write_text": "写入文件"
-        case "camera_ocr": "相机 OCR"
-        case "vision_analyze": "本机视觉分析"
-        case "natural_language_analyze": "本机文本分析"
-        case "speech_synthesize": "系统朗读"
-        case "speech_transcribe": "语音转文字"
-        case "maps_search": "地图搜索"
-        case "maps_route": "地图路线"
-        case "system_open": "打开系统目标"
-        case "photo_library_list": "照片图库"
-        case "media_library_search": "媒体搜索"
-        case "media_playback": "媒体播放"
-        case "health_query": "健康数据"
-        case "bluetooth_scan": "蓝牙扫描"
-        case "calendar_events": "日历事件"
-        case "reminders_list": "提醒事项"
-        case "clipboard_read": "读取剪贴板"
-        case "clipboard_write": "写入剪贴板"
-        case "device_status": "设备状态"
-        case "ask_user_question": "询问用户"
-        case "exit_plan_mode": "计划审核"
-        case "work_state_set_goal": "更新目标"
-        case "work_state_replace_plan": "更新计划"
-        case "work_state_replace_todos": "更新待办"
-        case "contacts_search": "搜索联系人"
-        case "location_current": "当前位置"
-        case "motion_activity": "运动活动"
-        case "notification_schedule": "本地通知"
-        case "secure_authenticate": "设备验证"
-        case "device_time": "设备时间"
-        case "device_capabilities": "设备能力"
-        case "web_fetch": "网页读取"
-        case "plugin_marketplace": "插件市场"
-        case "cordis_inspect_list": "检查 Cordis 插件"
-        case "cordis_inspect_query": "查询 Cordis 能力"
-        case "cordis_inspect_self": "检查当前 Cordis 插件"
-        case "cordis_define": "定义 Cordis 插件"
-        case "cordis_run": "运行 Cordis 插件"
-        case "cordis_stop": "停止 Cordis 插件"
-        case "cordis_undefine": "移除 Cordis 插件"
+        case "code_execute": "Mã trên máy"
+        case "read": "Đọc tệp"
+        case "write": "Ghi tệp"
+        case "edit": "Sửa tệp"
+        case "job_output": "Đầu ra tác vụ nền"
+        case "job_list": "Danh sách tác vụ nền"
+        case "job_kill": "Dừng tác vụ nền"
+        case "schedule_create": "Tạo tác vụ hẹn giờ"
+        case "schedule_list": "Danh sách tác vụ hẹn giờ"
+        case "schedule_delete": "Hủy tác vụ hẹn giờ"
+        case "workspace_list_files": "Danh sách tệp"
+        case "workspace_read_text": "Đọc tệp"
+        case "workspace_write_text": "Ghi tệp"
+        case "camera_ocr": "OCR máy ảnh"
+        case "vision_analyze": "Phân tích thị giác trên máy"
+        case "natural_language_analyze": "Phân tích văn bản trên máy"
+        case "speech_synthesize": "Đọc thành tiếng hệ thống"
+        case "speech_transcribe": "Chuyển giọng nói thành văn bản"
+        case "maps_search": "Tìm kiếm bản đồ"
+        case "maps_route": "Lộ trình bản đồ"
+        case "system_open": "Mở đích hệ thống"
+        case "photo_library_list": "Thư viện ảnh"
+        case "media_library_search": "Tìm kiếm đa phương tiện"
+        case "media_playback": "Phát đa phương tiện"
+        case "health_query": "Dữ liệu sức khỏe"
+        case "bluetooth_scan": "Quét Bluetooth"
+        case "calendar_events": "Sự kiện lịch"
+        case "reminders_list": "Nhắc việc"
+        case "clipboard_read": "Đọc bộ nhớ tạm"
+        case "clipboard_write": "Ghi vào bộ nhớ tạm"
+        case "device_status": "Trạng thái thiết bị"
+        case "ask_user_question": "Hỏi người dùng"
+        case "exit_plan_mode": "Duyệt kế hoạch"
+        case "work_state_set_goal": "Cập nhật mục tiêu"
+        case "work_state_replace_plan": "Cập nhật kế hoạch"
+        case "work_state_replace_todos": "Cập nhật việc cần làm"
+        case "contacts_search": "Tìm danh bạ"
+        case "location_current": "Vị trí hiện tại"
+        case "motion_activity": "Hoạt động thể chất"
+        case "notification_schedule": "Thông báo cục bộ"
+        case "secure_authenticate": "Xác minh thiết bị"
+        case "device_time": "Thời gian thiết bị"
+        case "device_capabilities": "Năng lực thiết bị"
+        case "web_fetch": "Đọc trang web"
+        case "plugin_marketplace": "Chợ plugin"
+        case "cordis_inspect_list": "Kiểm tra plugin Cordis"
+        case "cordis_inspect_query": "Truy vấn năng lực Cordis"
+        case "cordis_inspect_self": "Kiểm tra plugin Cordis hiện tại"
+        case "cordis_define": "Định nghĩa plugin Cordis"
+        case "cordis_run": "Chạy plugin Cordis"
+        case "cordis_stop": "Dừng plugin Cordis"
+        case "cordis_undefine": "Gỡ plugin Cordis"
         default: name.replacingOccurrences(of: "_", with: " ")
         }
     }
@@ -524,13 +524,13 @@ enum ToolEventPresentation {
 
     static func statusTitle(_ status: AgentToolEventStatus) -> String {
         switch status {
-        case .pending: "等待"
-        case .awaitingApproval: "待授权"
-        case .running: "运行中"
-        case .succeeded: "完成"
-        case .failed: "失败"
-        case .denied: "已拒绝"
-        case .interrupted: "已中断"
+        case .pending: "Đang chờ"
+        case .awaitingApproval: "Chờ cấp quyền"
+        case .running: "Đang chạy"
+        case .succeeded: "Hoàn thành"
+        case .failed: "Thất bại"
+        case .denied: "Đã từ chối"
+        case .interrupted: "Đã bị gián đoạn"
         }
     }
 

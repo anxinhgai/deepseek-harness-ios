@@ -7,9 +7,9 @@ enum ISHPluginSettingsDraftError: LocalizedError, Sendable, Equatable {
     var errorDescription: String? {
         switch self {
         case .invalidUserLayer:
-            return "插件设置的用户层不是对象，无法安全编辑。"
+            return "Lớp người dùng trong cài đặt plugin không phải đối tượng, không sửa an toàn được."
         case .schemaChanged:
-            return "插件更新后配置 schema 已变化，请重新载入后再编辑。"
+            return "Sau khi plugin cập nhật schema cấu hình đã đổi, hãy tải lại rồi mới sửa."
         }
     }
 }
@@ -131,34 +131,34 @@ struct ISHPluginSettingsDraft: Sendable, Equatable {
         guard !leaf.disabled else { return nil }
         let field = leaf.field
         guard let value = effectiveValue(for: field) else {
-            return field.required ? "\(leaf.label) 缺少必填值。" : nil
+            return field.required ? "\(leaf.label) thiếu giá trị bắt buộc." : nil
         }
 
         switch field.kind {
         case .boolean:
-            guard case .bool = value else { return "\(leaf.label) 必须是开关值。" }
+            guard case .bool = value else { return "\(leaf.label) phải là giá trị công tắc." }
         case let .number(minimum, maximum, step):
             guard case let .number(number) = value, number.isFinite else {
-                return "\(leaf.label) 必须是有限数字。"
+                return "\(leaf.label) phải là số hữu hạn."
             }
             if let minimum, number < minimum {
-                return "\(leaf.label) 不能小于 \(minimum.formatted())."
+                return "\(leaf.label) không được nhỏ hơn \(minimum.formatted())."
             }
             if let maximum, number > maximum {
-                return "\(leaf.label) 不能大于 \(maximum.formatted())."
+                return "\(leaf.label) không được lớn hơn \(maximum.formatted())."
             }
             if let step, step > 0 {
                 let origin = minimum ?? 0
                 let quotient = (number - origin) / step
                 if abs(quotient - quotient.rounded()) > 1e-8 {
-                    return "\(leaf.label) 必须按步长 \(step.formatted()) 取值。"
+                    return "\(leaf.label) phải lấy giá trị theo bước \(step.formatted())."
                 }
             }
         case .string:
-            guard case .string = value else { return "\(leaf.label) 必须是文本。" }
+            guard case .string = value else { return "\(leaf.label) phải là văn bản." }
         case let .selection(options):
             guard options.contains(where: { $0.value == value }) else {
-                return "\(leaf.label) 不是 schema 允许的选项。"
+                return "\(leaf.label) không phải tùy chọn schema cho phép."
             }
         case .object:
             return nil

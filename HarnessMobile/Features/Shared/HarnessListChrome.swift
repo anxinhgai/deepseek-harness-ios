@@ -156,9 +156,9 @@ where Label == SwiftUI.Label<Text, Image>, Description == Text, Actions == Empty
 
     static func search(text: String) -> HarnessContentUnavailableView {
         HarnessContentUnavailableView(
-            "没有结果",
+            "Không có kết quả",
             systemImage: "magnifyingglass",
-            description: Text(text.isEmpty ? "没有符合条件的内容。" : "没有与“\(text)”匹配的结果。")
+            description: Text(text.isEmpty ? "Không có nội dung phù hợp điều kiện." : "Không có kết quả khớp với “\(text)”.")
         )
     }
 }

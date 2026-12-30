@@ -169,23 +169,23 @@ enum UserQuestionError: LocalizedError, Sendable, Equatable {
     var errorDescription: String? {
         switch self {
         case .duplicateProvider:
-            return "本机会话已经注册了一个用户问题界面。"
+            return "Phiên trên máy đã đăng ký một giao diện câu hỏi người dùng."
         case .noProvider:
-            return "没有可用的本机用户问题界面。"
+            return "Không có giao diện câu hỏi người dùng trên máy khả dụng."
         case .emptyQuestions:
-            return "ask_user_question 至少需要一个问题。"
+            return "ask_user_question cần ít nhất một câu hỏi."
         case let .badIntent(message):
-            return "用户问题意图无效：" + message
+            return "Ý định câu hỏi người dùng không hợp lệ:" + message
         case let .invalidRequest(message):
-            return "用户问题参数无效：" + message
+            return "Tham số câu hỏi người dùng không hợp lệ:" + message
         case let .invalidAnswer(message):
-            return "用户问题答案无效：" + message
+            return "Đáp án câu hỏi người dùng không hợp lệ:" + message
         case .busy:
-            return "当前已有一个用户问题等待回答。"
+            return "Hiện đã có một câu hỏi người dùng đang chờ trả lời."
         case .requestNotFound:
-            return "用户问题已经结束或不存在。"
+            return "Câu hỏi người dùng đã kết thúc hoặc không tồn tại."
         case .cancelled:
-            return "用户取消了这次问题。"
+            return "Người dùng đã hủy câu hỏi này."
         }
     }
 }
@@ -236,63 +236,63 @@ actor UserQuestionService {
             throw UserQuestionError.emptyQuestions
         }
         guard request.questions.count <= Limits.maximumQuestions else {
-            throw UserQuestionError.invalidRequest("问题数量超过 \(Limits.maximumQuestions) 项上限")
+            throw UserQuestionError.invalidRequest("Số câu hỏi vượt quá giới hạn \(Limits.maximumQuestions) mục")
         }
 
         var ids = Set<String>()
         for question in request.questions {
             guard Limits.valid(question.id, maximumBytes: Limits.questionIDBytes),
                   !question.id.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty else {
-                throw UserQuestionError.invalidRequest("问题 id 无效")
+                throw UserQuestionError.invalidRequest("id câu hỏi không hợp lệ")
             }
             guard ids.insert(question.id).inserted else {
-                throw UserQuestionError.invalidRequest("问题 id 必须唯一：\(question.id)")
+                throw UserQuestionError.invalidRequest("id câu hỏi phải duy nhất: \(question.id)")
             }
             guard Limits.valid(question.question, maximumBytes: Limits.questionTextBytes),
                   !question.question.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty else {
-                throw UserQuestionError.invalidRequest("问题文本无效：\(question.id)")
+                throw UserQuestionError.invalidRequest("Văn bản câu hỏi không hợp lệ: \(question.id)")
             }
             if let header = question.header {
                 guard Limits.valid(header, maximumBytes: Limits.headerBytes),
                       !header.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty else {
-                    throw UserQuestionError.invalidRequest("问题标题无效：\(question.id)")
+                    throw UserQuestionError.invalidRequest("Tiêu đề câu hỏi không hợp lệ: \(question.id)")
                 }
             }
             if let detail = question.detail,
                !Limits.valid(detail, maximumBytes: Limits.detailBytes) {
-                throw UserQuestionError.invalidRequest("问题详情过长：\(question.id)")
+                throw UserQuestionError.invalidRequest("Chi tiết câu hỏi quá dài: \(question.id)")
             }
             if let options = question.options {
                 guard options.count <= Limits.maximumOptions else {
-                    throw UserQuestionError.invalidRequest("选项数量超过 \(Limits.maximumOptions) 项上限")
+                    throw UserQuestionError.invalidRequest("Số tùy chọn vượt quá giới hạn \(Limits.maximumOptions) mục")
                 }
                 var labels = Set<String>()
                 for option in options {
                     guard Limits.valid(option.label, maximumBytes: Limits.optionLabelBytes),
                           !option.label.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty else {
-                        throw UserQuestionError.invalidRequest("选项标签无效：\(question.id)")
+                        throw UserQuestionError.invalidRequest("Nhãn tùy chọn không hợp lệ: \(question.id)")
                     }
                     guard labels.insert(option.label).inserted else {
-                        throw UserQuestionError.invalidRequest("选项标签必须唯一：\(option.label)")
+                        throw UserQuestionError.invalidRequest("Nhãn tùy chọn phải duy nhất: \(option.label)")
                     }
                     if let description = option.description,
                        !Limits.valid(description, maximumBytes: Limits.optionDescriptionBytes) {
-                        throw UserQuestionError.invalidRequest("选项说明过长：\(option.label)")
+                        throw UserQuestionError.invalidRequest("Mô tả tùy chọn quá dài: \(option.label)")
                     }
                 }
             }
             if let intent = question.intent {
                 guard intent.kind == .planReview else {
-                    throw UserQuestionError.badIntent("未知意图")
+                    throw UserQuestionError.badIntent("Ý định không rõ")
                 }
                 guard question.detail != nil else {
-                    throw UserQuestionError.badIntent("plan-review 缺少 detail")
+                    throw UserQuestionError.badIntent("plan-review thiếu detail")
                 }
                 guard question.options?.contains(where: { $0.label == intent.approve }) == true else {
-                    throw UserQuestionError.badIntent("approve 未命中该问题的选项")
+                    throw UserQuestionError.badIntent("approve chưa trúng tùy chọn của câu hỏi đó")
                 }
                 guard Limits.valid(intent.approve, maximumBytes: Limits.optionLabelBytes) else {
-                    throw UserQuestionError.badIntent("approve 标签过长")
+                    throw UserQuestionError.badIntent("Nhãn approve quá dài")
                 }
             }
         }
@@ -303,29 +303,29 @@ actor UserQuestionService {
         for request: AskUserQuestionRequest
     ) throws {
         guard answer.answers.count == request.questions.count else {
-            throw UserQuestionError.invalidAnswer("必须回答全部 \(request.questions.count) 个问题")
+            throw UserQuestionError.invalidAnswer("Phải trả lời toàn bộ \(request.questions.count) câu hỏi")
         }
         var seen = Set<String>()
         let byID = Dictionary(uniqueKeysWithValues: request.questions.map { ($0.id, $0) })
         for item in answer.answers {
             guard seen.insert(item.id).inserted,
                   let question = byID[item.id] else {
-                throw UserQuestionError.invalidAnswer("答案 id 不匹配：\(item.id)")
+                throw UserQuestionError.invalidAnswer("id đáp án không khớp: \(item.id)")
             }
             guard item.selected.count <= Limits.maximumOptions else {
-                throw UserQuestionError.invalidAnswer("选择数量超过上限：\(item.id)")
+                throw UserQuestionError.invalidAnswer("Số lựa chọn vượt quá giới hạn: \(item.id)")
             }
             let allowed = Set(question.options?.map(\.label) ?? [])
             guard item.selected.allSatisfy({ allowed.contains($0) }),
                   Set(item.selected).count == item.selected.count else {
-                throw UserQuestionError.invalidAnswer("答案包含未提供的选项：\(item.id)")
+                throw UserQuestionError.invalidAnswer("Đáp án chứa tùy chọn chưa cung cấp: \(item.id)")
             }
             if !question.multiSelect, item.selected.count > 1 {
-                throw UserQuestionError.invalidAnswer("单选问题不能选择多个选项：\(item.id)")
+                throw UserQuestionError.invalidAnswer("Câu một lựa chọn không chọn nhiều tùy chọn được: \(item.id)")
             }
             if let custom = item.custom {
                 guard Limits.valid(custom, maximumBytes: Limits.customAnswerBytes) else {
-                    throw UserQuestionError.invalidAnswer("自定义答案过长：\(item.id)")
+                    throw UserQuestionError.invalidAnswer("Đáp án tùy chỉnh quá dài: \(item.id)")
                 }
             }
             if item.isSkipped {
@@ -335,7 +335,7 @@ actor UserQuestionService {
                 .trimmingCharacters(in: .whitespacesAndNewlines)
                 .isEmpty ?? true
             guard !item.selected.isEmpty || !customIsEmpty else {
-                throw UserQuestionError.invalidAnswer("答案不能为空：\(item.id)")
+                throw UserQuestionError.invalidAnswer("Đáp án không được trống: \(item.id)")
             }
         }
     }
@@ -429,7 +429,7 @@ private extension Dictionary where Key == String, Value == JSONValue {
     func optionalString(_ key: String, maximumBytes: Int) throws -> String? {
         guard let value = self[key] else { return nil }
         guard let string = value.stringValue, Limits.valid(string, maximumBytes: maximumBytes) else {
-            throw UserQuestionError.invalidRequest("参数 \(key) 必须是长度受限的字符串")
+            throw UserQuestionError.invalidRequest("Tham số \(key) phải là chuỗi giới hạn độ dài")
         }
         return string
     }
@@ -437,7 +437,7 @@ private extension Dictionary where Key == String, Value == JSONValue {
     func optionalBool(_ key: String) throws -> Bool? {
         guard let value = self[key] else { return nil }
         guard case let .bool(bool) = value else {
-            throw UserQuestionError.invalidRequest("参数 \(key) 必须是布尔值")
+            throw UserQuestionError.invalidRequest("Tham số \(key) phải là giá trị boolean")
         }
         return bool
     }
@@ -447,20 +447,20 @@ private extension AskUserQuestionTool {
     static func parseRequest(arguments: [String: JSONValue]) throws -> [AskUserQuestionItem] {
         try arguments.requireOnlyKeys(["questions"])
         guard case let .array(rawQuestions) = arguments["questions"] else {
-            throw UserQuestionError.invalidRequest("questions 必须是数组")
+            throw UserQuestionError.invalidRequest("questions phải là mảng")
         }
         guard !rawQuestions.isEmpty else { throw UserQuestionError.emptyQuestions }
         guard rawQuestions.count <= Limits.maximumQuestions else {
-            throw UserQuestionError.invalidRequest("问题数量超过 \(Limits.maximumQuestions) 项上限")
+            throw UserQuestionError.invalidRequest("Số câu hỏi vượt quá giới hạn \(Limits.maximumQuestions) mục")
         }
 
         return try rawQuestions.map { rawQuestion in
             guard case let .object(question) = rawQuestion else {
-                throw UserQuestionError.invalidRequest("每个问题必须是对象")
+                throw UserQuestionError.invalidRequest("Mỗi câu hỏi phải là đối tượng")
             }
             guard let id = question["id"]?.stringValue,
                   let text = question["question"]?.stringValue else {
-                throw UserQuestionError.invalidRequest("每个问题都需要 id 和 question")
+                throw UserQuestionError.invalidRequest("Mỗi câu hỏi đều cần id và question")
             }
             let header = try question.optionalString("header", maximumBytes: Limits.headerBytes)
             let detail = try question.optionalString("detail", maximumBytes: Limits.detailBytes)
@@ -469,15 +469,15 @@ private extension AskUserQuestionTool {
             var options: [AskUserQuestionOption]?
             if let rawOptions = question["options"] {
                 guard case let .array(values) = rawOptions else {
-                    throw UserQuestionError.invalidRequest("options 必须是数组")
+                    throw UserQuestionError.invalidRequest("options phải là mảng")
                 }
                 guard values.count <= Limits.maximumOptions else {
-                    throw UserQuestionError.invalidRequest("选项数量超过 \(Limits.maximumOptions) 项上限")
+                    throw UserQuestionError.invalidRequest("Số tùy chọn vượt quá giới hạn \(Limits.maximumOptions) mục")
                 }
                 options = try values.map { rawOption in
                     guard case let .object(option) = rawOption,
                           let label = option["label"]?.stringValue else {
-                        throw UserQuestionError.invalidRequest("每个选项都需要 label")
+                        throw UserQuestionError.invalidRequest("Mỗi tùy chọn đều cần label")
                     }
                     let description = try option.optionalString(
                         "description",
@@ -493,7 +493,7 @@ private extension AskUserQuestionTool {
                       let rawKind = value["kind"]?.stringValue,
                       let kind = AskUserQuestionIntent.Kind(rawValue: rawKind),
                       let approve = value["approve"]?.stringValue else {
-                    throw UserQuestionError.badIntent("intent 必须包含 kind 和 approve")
+                    throw UserQuestionError.badIntent("intent phải chứa kind và approve")
                 }
                 intent = AskUserQuestionIntent(kind: kind, approve: approve)
             }
@@ -582,7 +582,7 @@ struct AskUserQuestionTool: LocalAgentTool {
         } else {
             count = 0
         }
-        return "等待用户回答（" + String(count) + " 个问题）"
+        return "Chờ người dùng trả lời (" + String(count) + " câu hỏi)"
     }
 
     func execute(arguments: [String: JSONValue]) async throws -> String {
@@ -645,18 +645,18 @@ enum PlanReviewError: LocalizedError, Sendable, Equatable {
     var errorDescription: String? {
         switch self {
         case .inactive:
-            return "exit_plan_mode 只能在 Plan 模式中使用。"
+            return "exit_plan_mode chỉ dùng trong chế độ Plan."
         case .invalidPlan:
-            return "exit_plan_mode 需要以一级 Markdown 标题开头的非空计划。"
+            return "exit_plan_mode cần kế hoạch không trống bắt đầu bằng tiêu đề Markdown cấp 1."
         case .unavailable:
-            return "当前没有可用的本机计划审核界面。"
+            return "Hiện không có giao diện duyệt kế hoạch trên máy khả dụng."
         case .dismissed:
-            return "用户关闭了计划审核以直接输入消息；请保持 Plan 模式并等待用户消息。"
+            return "Người dùng đóng duyệt kế hoạch để nhập tin nhắn trực tiếp; hãy giữ chế độ Plan và chờ tin nhắn người dùng."
         case let .rejected(feedback):
             if let feedback, !feedback.isEmpty {
-                return "用户选择继续规划；反馈：" + feedback
+                return "Người dùng chọn tiếp tục lập kế hoạch; phản hồi:" + feedback
             }
-            return "用户选择继续规划；请修改计划并再次提交审核。"
+            return "Người dùng chọn tiếp tục lập kế hoạch; hãy sửa kế hoạch và nộp duyệt lại."
         }
     }
 }
@@ -701,7 +701,7 @@ struct ExitPlanModeTool: LocalAgentTool {
     func summary(arguments: [String: JSONValue]) -> String {
         let plan = arguments["plan"]?.stringValue ?? "Plan"
         let title = Self.firstHeading(in: plan) ?? "Plan"
-        return "提交计划审核：" + String(title.prefix(128))
+        return "Nộp duyệt kế hoạch:" + String(title.prefix(128))
     }
 
     func execute(arguments: [String: JSONValue]) async throws -> String {

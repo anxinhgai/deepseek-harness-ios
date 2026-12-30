@@ -22,21 +22,21 @@ enum SessionTrajectoryRepositoryError: Error, Sendable, Equatable, LocalizedErro
     var errorDescription: String? {
         switch self {
         case let .sessionUnavailable(sessionID):
-            return "会话轨迹 \(sessionID.uuidString) 正在关闭。"
+            return "Quỹ đạo phiên \(sessionID.uuidString) đang đóng."
         case .resetInProgress:
-            return "会话轨迹正在重置。"
+            return "Quỹ đạo phiên đang đặt lại."
         case .turnNumberExhausted:
-            return "会话 Turn 编号已达到上限。"
+            return "Số thứ tự vòng phiên đã đạt giới hạn."
         case let .syncBaseUnavailable(baseSequence):
-            return "本地轨迹中不存在同步基线 \(baseSequence)。"
+            return "Trong quỹ đạo cục bộ không tồn tại đường cơ sở đồng bộ \(baseSequence)."
         case let .malformedDeliveryAcceptance(sequence):
-            return "轨迹中的 delivery-accepted 事件 \(sequence) 格式非法。"
+            return "Định dạng sự kiện delivery-accepted \(sequence) trong quỹ đạo không hợp lệ."
         case let .syncBaseMismatch(expected, actual):
-            return "同步 suffix 基线冲突：本地期待 \(expected)，收到 \(actual)。"
+            return "Xung đột đường cơ sở hậu tố đồng bộ: cục bộ kỳ vọng \(expected), nhận được \(actual)."
         case .syncAssetsUnsupported:
-            return "当前 canonical event log 尚不接纳同步 asset 引用。"
+            return "Nhật ký sự kiện chuẩn hiện tại chưa nhận tham chiếu asset đồng bộ."
         case .syncTombstonesUnsupported:
-            return "当前 append-only canonical event log 尚不接纳同步 tombstone。"
+            return "Nhật ký sự kiện chuẩn chỉ thêm hiện tại chưa nhận tombstone đồng bộ."
         }
     }
 }
@@ -305,9 +305,9 @@ enum SessionLogDeliveryError: Error, LocalizedError, Sendable, Equatable {
 
     var errorDescription: String? {
         switch self {
-        case .emptyAcknowledgement: "Session log 服务端未确认任何 cursor。"
-        case let .rejected(status): "Session log 上传被服务端拒绝（HTTP \(status)）。"
-        case .invalidAcknowledgement: "Session log 服务端确认 cursor 无效。"
+        case .emptyAcknowledgement: "Máy chủ Session log chưa xác nhận cursor nào."
+        case let .rejected(status): "Tải lên Session log bị máy chủ từ chối (HTTP \(status))."
+        case .invalidAcknowledgement: "Cursor máy chủ Session log xác nhận không hợp lệ."
         }
     }
 }

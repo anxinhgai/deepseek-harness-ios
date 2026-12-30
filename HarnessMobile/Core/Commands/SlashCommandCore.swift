@@ -1510,21 +1510,21 @@ actor SlashCommandRegistry {
 
 enum SlashCommandBuiltins {
     static let definitions: [SlashCommandDefinition] = [
-        make(name: "help", description: "查看可用的斜杠命令", hint: "[query]") { invocation in
+        make(name: "help", description: "Xem lệnh dấu gạch chéo khả dụng", hint: "[query]") { invocation in
             let query = try bounded(invocation.parsed.trimmedInput, command: "help", maximumBytes: 256)
             return .success(action: .help(query: query.isEmpty ? nil : query))
         },
-        make(name: "new", description: "新建一个会话", hint: "[title]") { invocation in
+        make(name: "new", description: "Tạo một phiên mới", hint: "[title]") { invocation in
             let title = try bounded(invocation.parsed.trimmedInput, command: "new", maximumBytes: 4 * 1_024)
             return .success(action: .newSession(title: title.isEmpty ? nil : title))
         },
-        make(name: "clear", description: "清空当前会话消息") { invocation in
+        make(name: "clear", description: "Xóa tin nhắn phiên hiện tại") { invocation in
             try requireNoArguments(invocation, usage: "/clear (no arguments)")
             return .success(action: .clear)
         },
         make(
             name: "goal",
-            description: "设置当前会话目标",
+            description: "Đặt mục tiêu phiên hiện tại",
             hint: "[message]",
             imagePolicy: .accepted
         ) { invocation in
@@ -1561,7 +1561,7 @@ enum SlashCommandBuiltins {
         },
         make(
             name: "plan",
-            description: "进入或退出计划模式",
+            description: "Vào hoặc thoát chế độ Plan",
             hint: "[off|on|message]",
             imagePolicy: .accepted
         ) { invocation in
@@ -1585,7 +1585,7 @@ enum SlashCommandBuiltins {
         },
         make(
             name: "feedback",
-            description: "评价最近回复或补充备注",
+            description: "Đánh giá phản hồi gần nhất hoặc bổ sung ghi chú",
             hint: "[message-id] [like|dislike|note|clear] [text]"
         ) { invocation in
             let input = try bounded(
@@ -1611,7 +1611,7 @@ enum SlashCommandBuiltins {
             let command = parts[0].lowercased()
             let tail = parts.count == 2 ? parts[1].trimmingCharacters(in: .whitespacesAndNewlines) : ""
             switch command {
-            case "like", "positive", "up", "赞", "👍":
+            case "like", "positive", "up", "Thích", "👍":
                 guard tail.isEmpty else {
                     throw SlashCommandArgumentError.invalidArguments(
                         command: "feedback",
@@ -1619,7 +1619,7 @@ enum SlashCommandBuiltins {
                     )
                 }
                 return .success(action: .feedback(messageID: messageID, operation: .setRating(.positive)))
-            case "dislike", "negative", "down", "踩", "👎":
+            case "dislike", "negative", "down", "Không thích", "👎":
                 guard tail.isEmpty else {
                     throw SlashCommandArgumentError.invalidArguments(
                         command: "feedback",
@@ -1627,7 +1627,7 @@ enum SlashCommandBuiltins {
                     )
                 }
                 return .success(action: .feedback(messageID: messageID, operation: .setRating(.negative)))
-            case "note", "备注":
+            case "note", "Ghi chú":
                 guard tail.utf8.count <= MessageFeedback.maximumNoteUTF8Bytes else {
                     throw SlashCommandArgumentError.tooLong(
                         command: "feedback",
@@ -1635,7 +1635,7 @@ enum SlashCommandBuiltins {
                     )
                 }
                 return .success(action: .feedback(messageID: messageID, operation: .note(tail)))
-            case "clear", "remove", "清除":
+            case "clear", "remove", "Xóa":
                 guard tail.isEmpty else {
                     throw SlashCommandArgumentError.invalidArguments(
                         command: "feedback",
@@ -1652,7 +1652,7 @@ enum SlashCommandBuiltins {
         },
         make(
             name: "agent",
-            description: "切换 Agent 预设",
+            description: "Đổi preset Agent",
             hint: "[preset]",
             completion: .agent
         ) { invocation in
@@ -1664,18 +1664,18 @@ enum SlashCommandBuiltins {
         },
         make(
             name: "model",
-            description: "选择服务商与模型",
+            description: "Chọn nhà cung cấp & mô hình",
             hint: "[provider/]model [--reasoning <mode>]",
             completion: .model
         ) { invocation in
             let input = try bounded(invocation.parsed.trimmedInput, command: "model", maximumBytes: 512)
             return .success(action: .model(selection: try parseModelSelection(input)))
         },
-        make(name: "compact", description: "压缩较早的会话历史") { invocation in
+        make(name: "compact", description: "Nén lịch sử phiên cũ hơn") { invocation in
             try requireNoArguments(invocation, usage: "/compact (no arguments)")
             return .success(action: .compact)
         },
-        make(name: "status", description: "查看当前会话状态") { invocation in
+        make(name: "status", description: "Xem trạng thái phiên hiện tại") { invocation in
             try requireNoArguments(invocation, usage: "/status (no arguments)")
             return .success(action: .status)
         }

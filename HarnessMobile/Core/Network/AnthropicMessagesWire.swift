@@ -125,13 +125,13 @@ enum AnthropicMessagesWireError: LocalizedError, Sendable, Equatable {
     var errorDescription: String? {
         switch self {
         case let .invalidToolArguments(toolName):
-            return "工具 \(toolName) 的参数不是 Anthropic Messages 可接受的 JSON 对象。"
+            return "Tham số của công cụ \(toolName) không phải đối tượng JSON Anthropic Messages chấp nhận được."
         case .missingToolCallID:
-            return "工具结果缺少对应的 Tool Use ID。"
+            return "Kết quả công cụ thiếu Tool Use ID tương ứng."
         case let .unsupportedImageRole(role):
-            return "Anthropic Messages 不能在 \(role) 历史消息中携带图片。"
+            return "Anthropic Messages không mang hình ảnh trong tin nhắn lịch sử \(role) được."
         case let .unsupportedImageMIME(mimeType):
-            return "Anthropic Messages 不支持图片类型 \(mimeType)。"
+            return "Anthropic Messages không hỗ trợ loại ảnh \(mimeType)."
         }
     }
 }
@@ -456,7 +456,7 @@ struct AnthropicStreamDecoder: Sendable {
         case "error":
             throw ModelClientError.providerStreamFailure(
                 code: envelope.error?.type,
-                message: envelope.error?.message ?? "Anthropic 流式响应失败。"
+                message: envelope.error?.message ?? "Phản hồi stream Anthropic thất bại."
             )
         case "ping", "content_block_stop":
             return []

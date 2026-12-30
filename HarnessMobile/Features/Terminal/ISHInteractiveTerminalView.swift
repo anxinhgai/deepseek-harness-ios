@@ -216,7 +216,7 @@ struct ISHInteractiveTerminalView: View {
                 Button {
                     terminal.clearScreen()
                 } label: {
-                    Label("清屏", systemImage: "paintbrush")
+                    Label("Xóa màn hình", systemImage: "paintbrush")
                         .frame(minWidth: 44, minHeight: 44)
                 }
                 .disabled(terminal.state != .ready)
@@ -268,7 +268,7 @@ struct ISHInteractiveTerminalView: View {
             VStack(spacing: 12) {
                 ProgressView()
                     .tint(.white)
-                Text("正在启动 ARM64 Alpine")
+                Text("Đang khởi động Alpine ARM64")
                     .foregroundStyle(.white)
             }
             .accessibilityIdentifier("ish-terminal-preparing")
@@ -280,7 +280,7 @@ struct ISHInteractiveTerminalView: View {
                 Text(message)
                     .foregroundStyle(.white)
                     .multilineTextAlignment(.center)
-                Button("重试") {
+                Button("Thử lại") {
                     terminal.retry(store: model.workspaceStore)
                 }
                 .buttonStyle(.borderedProminent)
@@ -318,34 +318,34 @@ private struct ISHInteractiveEnvironmentView: View {
     var body: some View {
         Form {
             Section {
-                environmentRow("cpu", "系统", "Alpine Linux ARM64", .black)
-                environmentRow("folder", "工作目录", "/workspace", .blue)
-                environmentRow("iphone", "执行位置", "本机 iSH", .orange)
+                environmentRow("cpu", "Hệ thống", "Alpine Linux ARM64", .black)
+                environmentRow("folder", "Thư mục làm việc", "/workspace", .blue)
+                environmentRow("iphone", "Vị trí thực thi", "iSH trên máy", .orange)
             } header: {
-                Label("运行环境", systemImage: "terminal")
+                Label("Môi trường chạy", systemImage: "terminal")
             }
 
             Section {
                 Toggle(
-                    "允许 Linux 命令联网",
+                    "Cho phép lệnh Linux truy cập mạng",
                     isOn: Binding(
                         get: { terminal.isGuestNetworkEnabled },
                         set: { terminal.setGuestNetworkEnabled($0) }
                     )
                 )
-                Text("模型 API 由原生网络层访问，不受这个开关影响。")
+                Text("API mô hình do lớp mạng gốc truy cập, không bị công tắc này ảnh hưởng.")
                     .font(.footnote)
                     .foregroundStyle(.secondary)
             } header: {
-                Label("网络", systemImage: "network")
+                Label("Mạng", systemImage: "network")
             }
         }
         .harnessCompactListChrome()
-        .navigationTitle("iSH 环境")
+        .navigationTitle("Môi trường iSH")
         .navigationBarTitleDisplayMode(.inline)
         .toolbar {
             ToolbarItem(placement: .confirmationAction) {
-                Button("完成") {
+                Button("Hoàn thành") {
                     dismiss()
                 }
             }

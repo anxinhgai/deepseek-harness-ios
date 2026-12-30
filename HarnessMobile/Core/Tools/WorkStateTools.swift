@@ -21,15 +21,15 @@ enum ConversationGoalLifecycleError: LocalizedError, Sendable, Equatable {
     var errorDescription: String? {
         switch self {
         case .noGoal:
-            "当前会话没有可操作的目标。"
+            "Phiên hiện tại không có mục tiêu thao tác được."
         case .goalAlreadyExists:
-            "当前目标尚未完成，请先完成或清空后再创建新目标。"
+            "Mục tiêu hiện tại chưa hoàn thành, hãy hoàn thành hoặc xóa sạch trước rồi tạo mục tiêu mới."
         case .emptyTitle:
-            "目标内容不能为空。"
+            "Nội dung mục tiêu không được trống."
         case let .titleTooLong(maximumUTF8Bytes):
-            "目标内容过长，最多允许 \(maximumUTF8Bytes) 字节。"
+            "Nội dung mục tiêu quá dài, cho phép tối đa \(maximumUTF8Bytes) byte."
         case let .invalidTransition(from, to):
-            "目标不能从 \(from.rawValue) 切换到 \(to.rawValue)。"
+            "Mục tiêu không chuyển từ \(from.rawValue) sang \(to.rawValue) được."
         }
     }
 }
@@ -96,7 +96,7 @@ actor WorkStateCoordinator {
         guard var goal = state.goal, goal.canStartRound else { return false }
         goal.usedRounds += 1
         if goal.usedRounds >= goal.effectiveMaximumRounds {
-            goal.blocker = "已达目标轮次上限（\(goal.effectiveMaximumRounds) 轮）。"
+            goal.blocker = "Đã đạt giới hạn vòng mục tiêu (\(goal.effectiveMaximumRounds) vòng)."
         }
         state.goal = goal
         return true
@@ -304,7 +304,7 @@ struct WorkStateSetGoalTool: LocalAgentTool {
     }
 
     func summary(arguments: [String: JSONValue]) -> String {
-        "更新本机会话目标：\(arguments["title"]?.stringValue ?? "未命名")"
+        "Cập nhật mục tiêu phiên trên máy: \(arguments["title"]?.stringValue ?? "Không tên")"
     }
 
     func execute(arguments: [String: JSONValue]) async throws -> String {
@@ -338,7 +338,7 @@ struct WorkStateGetTool: LocalAgentTool {
     }
 
     func summary(arguments: [String: JSONValue]) -> String {
-        "读取本机会话目标与待办"
+        "Đọc mục tiêu và việc cần làm phiên trên máy"
     }
 
     func execute(arguments: [String: JSONValue]) async throws -> String {
@@ -379,7 +379,7 @@ struct WorkStateReplacePlanTool: LocalAgentTool {
         } else {
             count = 0
         }
-        return "更新本地执行计划（\(count) 步）"
+        return "Cập nhật kế hoạch thực thi cục bộ (\(count) bước)"
     }
 
     func execute(arguments: [String: JSONValue]) async throws -> String {
@@ -423,7 +423,7 @@ struct WorkStateReplaceTodosTool: LocalAgentTool {
         } else {
             count = 0
         }
-        return "更新本地待办（\(count) 项）"
+        return "Cập nhật việc cần làm cục bộ (\(count) mục)"
     }
 
     func execute(arguments: [String: JSONValue]) async throws -> String {

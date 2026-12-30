@@ -9,10 +9,10 @@ struct SettingsView: View {
     var body: some View {
         Form {
             Section {
-                LabeledContent("服务商", value: activeProfileName)
+                LabeledContent("Nhà cung cấp", value: activeProfileName)
                 LabeledContent("API", value: endpointHost)
-                LabeledContent("模型", value: model.configuration.model)
-                LabeledContent("思考", value: model.configuration.reasoningMode.title)
+                LabeledContent("Mô hình", value: model.configuration.model)
+                LabeledContent("Suy luận", value: model.configuration.reasoningMode.title)
                 if let compatibilityNotice = provider.compatibilityNotice {
                     Label(compatibilityNotice, systemImage: "info.circle")
                         .font(.footnote)
@@ -21,10 +21,10 @@ struct SettingsView: View {
                 NavigationLink {
                     ProviderProfilesView()
                 } label: {
-                    SettingsLinkLabel(title: "模型与服务商", systemImage: "server.rack", tint: .blue)
+                    SettingsLinkLabel(title: "Mô hình & Nhà cung cấp", systemImage: "server.rack", tint: .blue)
                 }
                 .accessibilityIdentifier("settings-model-providers")
-            } header: { Label("模型", systemImage: "server.rack") }
+            } header: { Label("Mô hình", systemImage: "server.rack") }
 
             Section {
                 NavigationLink {
@@ -35,21 +35,21 @@ struct SettingsView: View {
                         requestLocationAuthorization: model.requestBackgroundLocationAuthorization
                     )
                 } label: {
-                    SettingsLinkLabel(title: "后台任务与恢复", systemImage: "clock.arrow.trianglehead.counterclockwise.rotate.90", tint: .orange)
+                    SettingsLinkLabel(title: "Tác vụ nền & Khôi phục", systemImage: "clock.arrow.trianglehead.counterclockwise.rotate.90", tint: .orange)
                 }
                 .accessibilityIdentifier("settings-background-tasks")
-                LabeledContent("当前状态", value: backgroundStatusLabel)
-                LabeledContent("活动任务", value: "\(model.backgroundSystemProjection.activeRunCount) 个")
-            } header: { Label("后台", systemImage: "clock.arrow.trianglehead.counterclockwise.rotate.90") }
+                LabeledContent("Trạng thái hiện tại", value: backgroundStatusLabel)
+                LabeledContent("Tác vụ đang hoạt động", value: "\(model.backgroundSystemProjection.activeRunCount) mục")
+            } header: { Label("Nền", systemImage: "clock.arrow.trianglehead.counterclockwise.rotate.90") }
 
             Section {
                 NavigationLink {
                     WebSearchSettingsView()
                 } label: {
-                    SettingsLinkLabel(title: "联网搜索", systemImage: "magnifyingglass", tint: .cyan)
+                    SettingsLinkLabel(title: "Tìm kiếm trực tuyến", systemImage: "magnifyingglass", tint: .cyan)
                 }
                 .accessibilityIdentifier("settings-web-search")
-            } header: { Label("搜索", systemImage: "magnifyingglass") }
+            } header: { Label("Tìm kiếm", systemImage: "magnifyingglass") }
 
             Section {
                 NavigationLink {
@@ -58,138 +58,138 @@ struct SettingsView: View {
                     SettingsLinkLabel(title: "GitHub Webhook", systemImage: "arrow.down.circle", tint: .purple)
                 }
                 .accessibilityIdentifier("settings-github-webhook")
-            } header: { Label("事件接入", systemImage: "arrow.down.circle") }
+            } header: { Label("Tiếp nhận sự kiện", systemImage: "arrow.down.circle") }
 
             Section {
                 NavigationLink {
                     AgentProviderBundlesView()
                 } label: {
-                    SettingsLinkLabel(title: "Agent 编排 Bundle", systemImage: "arrow.triangle.branch", tint: .indigo)
+                    SettingsLinkLabel(title: "Bundle điều phối Agent", systemImage: "arrow.triangle.branch", tint: .indigo)
                 }
                 .accessibilityIdentifier("settings-agent-bundles")
                 NavigationLink {
                     PhonePermissionsView()
                 } label: {
-                    SettingsLinkLabel(title: "手机权限", systemImage: "hand.raised", tint: .green)
+                    SettingsLinkLabel(title: "Quyền điện thoại", systemImage: "hand.raised", tint: .green)
                 }
                 .accessibilityIdentifier("settings-phone-permissions")
-            } header: { Label("Agent 与权限", systemImage: "person.crop.circle.badge.checkmark") }
+            } header: { Label("Agent & Quyền", systemImage: "person.crop.circle.badge.checkmark") }
 
             Section {
                 NavigationLink {
                     PluginManagementView()
                 } label: {
-                    SettingsLinkLabel(title: "Cordis 插件", systemImage: "puzzlepiece.extension", tint: .purple)
+                    SettingsLinkLabel(title: "Plugin Cordis", systemImage: "puzzlepiece.extension", tint: .purple)
                 }
                 NavigationLink {
                     ToolApprovalSettingsView()
                 } label: {
                     HStack {
-                        SettingsLinkLabel(title: "工具授权", systemImage: "checkmark.shield", tint: .teal)
+                        SettingsLinkLabel(title: "Ủy quyền công cụ", systemImage: "checkmark.shield", tint: .teal)
                         Spacer()
-                        Text("仅本次")
+                        Text("Chỉ lần này")
                             .foregroundStyle(.secondary)
                     }
                 }
                 .accessibilityIdentifier("settings-tool-approvals")
-                LabeledContent("本机工具", value: "\(ProductionToolCatalog.approvedNames.count) 项")
-            } header: { Label("工具与插件", systemImage: "puzzlepiece.extension") }
+                LabeledContent("Công cụ trên máy", value: "\(ProductionToolCatalog.approvedNames.count) mục")
+            } header: { Label("Công cụ & Plugin", systemImage: "puzzlepiece.extension") }
 
             Section {
                 NavigationLink {
                     WorkspaceView()
                 } label: {
-                    SettingsLinkLabel(title: "本机工作区", systemImage: "folder", tint: .orange)
+                    SettingsLinkLabel(title: "Không gian làm việc trên máy", systemImage: "folder", tint: .orange)
                 }
                 .accessibilityIdentifier("settings-workspace")
                 NavigationLink {
                     MemoryManagementView()
                 } label: {
-                    SettingsLinkLabel(title: "记忆", systemImage: "brain", tint: .purple)
+                    SettingsLinkLabel(title: "Bộ nhớ", systemImage: "brain", tint: .purple)
                 }
                 .accessibilityIdentifier("settings-memory")
-                LabeledContent("会话存储", value: "本机持久化")
-                LabeledContent("同步", value: "未启用")
-                Text("会话、轨迹和工作区文件保存在此 iPhone。当前版本不会把凭据或会话正文上传到同步服务。")
+                LabeledContent("Lưu trữ phiên", value: "Lưu bền trên máy")
+                LabeledContent("Đồng bộ", value: "Chưa bật")
+                Text("Phiên, quỹ đạo và tệp không gian làm việc lưu tại iPhone này. Phiên bản hiện tại không tải thông tin đăng nhập hay nội dung phiên lên dịch vụ đồng bộ.")
                     .font(.footnote)
                     .foregroundStyle(.secondary)
-            } header: { Label("存储与同步", systemImage: "externaldrive") }
+            } header: { Label("Lưu trữ & Đồng bộ", systemImage: "externaldrive") }
 
             Section {
                 Button {
                     isResetConfirmationPresented = true
                 } label: {
-                    Label("清空当前会话", systemImage: "trash")
+                    Label("Xóa phiên hiện tại", systemImage: "trash")
                 }
                 .foregroundStyle(.red)
 
                 Button {
                     isRemoveConfirmationPresented = true
                 } label: {
-                    Label("重置全部模型连接", systemImage: "arrow.counterclockwise")
+                    Label("Đặt lại mọi kết nối mô hình", systemImage: "arrow.counterclockwise")
                 }
                 .foregroundStyle(.red)
             } header: {
-                Label("危险操作", systemImage: "exclamationmark.triangle")
+                Label("Thao tác nguy hiểm", systemImage: "exclamationmark.triangle")
             } footer: {
-                Text("这些操作只影响本机配置或当前会话；工作区文件不会被删除。")
+                Text("Các thao tác này chỉ ảnh hưởng cấu hình trên máy hoặc phiên hiện tại; tệp không gian làm việc sẽ không bị xóa.")
             }
 
             Section {
-                DisclosureGroup("执行边界") {
-                    LabeledContent("模型推理", value: "你配置的 API")
-                    LabeledContent("Agent Loop", value: "本机")
-                    LabeledContent("工具与文件", value: "本机")
-                    LabeledContent("命令执行", value: "手机 iSH / Alpine")
-                    LabeledContent("Linux 网络", value: "默认开启")
-                    Text("模型 provider 只负责推理。shell_execute、文件和 Agent Loop 都在 iPhone 内执行；Linux 网络默认可用，也可在“命令”页主动关闭。")
+                DisclosureGroup("Ranh giới thực thi") {
+                    LabeledContent("Suy luận mô hình", value: "API bạn cấu hình")
+                    LabeledContent("Agent Loop", value: "Trên máy")
+                    LabeledContent("Công cụ & Tệp", value: "Trên máy")
+                    LabeledContent("Thực thi lệnh", value: "iSH / Alpine trên điện thoại")
+                    LabeledContent("Mạng Linux", value: "Mặc định bật")
+                    Text("Nhà cung cấp mô hình chỉ phụ trách suy luận. shell_execute, tệp và vòng Agent đều thực thi trong iPhone; mạng Linux mặc định khả dụng, cũng có thể chủ động tắt tại trang “Lệnh”.")
                         .font(.footnote)
                         .foregroundStyle(.secondary)
                 }
                 NavigationLink {
                     DiagnosticLogView()
                 } label: {
-                    SettingsLinkLabel(title: "详细日志", systemImage: "doc.text.magnifyingglass", tint: .gray)
+                    SettingsLinkLabel(title: "Nhật ký chi tiết", systemImage: "doc.text.magnifyingglass", tint: .gray)
                 }
                 .accessibilityIdentifier("settings-diagnostics")
                 if let usage = model.latestUsage {
-                    LabeledContent("最近用量", value: "输入 \(usage.promptTokens) · 输出 \(usage.completionTokens)")
+                    LabeledContent("Mức dùng gần đây", value: "Vào \(usage.promptTokens) · Ra \(usage.completionTokens)")
                 }
-                Text("诊断导出会在本机先脱敏；默认不包含 API Key、Authorization、命令正文或模型提示词。")
+                Text("Xuất chẩn đoán sẽ lược bỏ dữ liệu nhạy cảm trên máy trước; mặc định không chứa API Key, Authorization, nội dung lệnh hay prompt mô hình.")
                     .font(.footnote)
                     .foregroundStyle(.secondary)
-            } header: { Label("隐私与诊断", systemImage: "checkmark.shield") }
+            } header: { Label("Riêng tư & Chẩn đoán", systemImage: "checkmark.shield") }
         }
         .listStyle(.insetGrouped)
         .environment(\.defaultMinListRowHeight, 44)
         .scrollContentBackground(.hidden)
         .background(HarnessTheme.pageBackground)
-        .navigationTitle("设置")
+        .navigationTitle("Cài đặt")
         .confirmationDialog(
-            "清空当前会话？",
+            "Xóa phiên hiện tại?",
             isPresented: $isResetConfirmationPresented,
             titleVisibility: .visible
         ) {
-            Button("清空", role: .destructive) {
+            Button("Xóa sạch", role: .destructive) {
                 Task {
                     await model.resetConversation()
                 }
             }
         } message: {
-            Text("这会删除本机保存的当前对话，不会删除工作区文件。")
+            Text("Thao tác này xóa hội thoại hiện tại lưu trên máy, không xóa tệp không gian làm việc.")
         }
         .confirmationDialog(
-            "重置全部模型连接？",
+            "Đặt lại mọi kết nối mô hình?",
             isPresented: $isRemoveConfirmationPresented,
             titleVisibility: .visible
         ) {
-            Button("移除", role: .destructive) {
+            Button("Gỡ bỏ", role: .destructive) {
                 Task {
                     await model.removeConfiguration()
                 }
             }
         } message: {
-            Text("所有 Provider Profile 和 API Key 会被移除，本地会话和工作区文件保留。")
+            Text("Mọi Provider Profile và API Key sẽ bị gỡ, phiên cục bộ và tệp không gian làm việc được giữ lại.")
         }
     }
 
@@ -202,17 +202,17 @@ struct SettingsView: View {
     }
 
     private var endpointHost: String {
-        URLComponents(string: model.configuration.baseURL)?.host ?? "无效地址"
+        URLComponents(string: model.configuration.baseURL)?.host ?? "Địa chỉ không hợp lệ"
     }
 
     private var backgroundStatusLabel: String {
         switch model.backgroundSystemProjection.survivalTier {
-        case .foreground: "前台"
-        case .finiteBackgroundTask: "短时后台"
+        case .foreground: "Tiền cảnh"
+        case .finiteBackgroundTask: "Nền ngắn hạn"
         case .continuedProcessing: "Continued Processing"
-        case .extendedAudio: "音频延展"
-        case .extendedLocation: "定位延展"
-        case .degraded: "降级"
+        case .extendedAudio: "Mở rộng âm thanh nền"
+        case .extendedLocation: "Mở rộng vị trí nền"
+        case .degraded: "Hạ cấp"
         }
     }
 }
@@ -242,8 +242,8 @@ private struct WebSearchSettingsView: View {
     @State private var isSaving = false
 
     private let providers = [
-        (id: "none", name: "关闭搜索", detail: "不注册联网搜索工具"),
-        (id: DeepSeekSearchProvider.identifierValue, name: "DeepSeek", detail: "使用当前模型服务商的搜索能力"),
+        (id: "none", name: "Tắt tìm kiếm", detail: "Không đăng ký công cụ tìm kiếm trực tuyến"),
+        (id: DeepSeekSearchProvider.identifierValue, name: "DeepSeek", detail: "Dùng năng lực tìm kiếm của nhà cung cấp mô hình hiện tại"),
         (id: ExaSearchProvider.identifierValue, name: "Exa", detail: "Exa Search API"),
         (id: PerplexitySearchProvider.identifierValue, name: "Perplexity", detail: "Perplexity Sonar API")
     ]
@@ -251,7 +251,7 @@ private struct WebSearchSettingsView: View {
     var body: some View {
         Form {
             Section {
-                Picker("搜索服务商", selection: $selectedProvider) {
+                Picker("Nhà cung cấp tìm kiếm", selection: $selectedProvider) {
                     ForEach(providers, id: \.id) { provider in
                         VStack(alignment: .leading) {
                             Text(provider.name)
@@ -267,9 +267,9 @@ private struct WebSearchSettingsView: View {
                     Task { await refreshCredentialStatus(for: newValue) }
                 }
             } header: {
-                Text("联网搜索")
+                Text("Tìm kiếm trực tuyến")
             } footer: {
-                Text("搜索结果会携带服务商返回的 URL、标题和摘要。DeepSeek 仅在当前模型服务商为官方 DeepSeek 时可用。")
+                Text("Kết quả tìm kiếm sẽ kèm URL, tiêu đề và tóm tắt nhà cung cấp trả về. DeepSeek chỉ khả dụng khi nhà cung cấp mô hình hiện tại là DeepSeek chính thức.")
             }
 
             if selectedProvider == ExaSearchProvider.identifierValue || selectedProvider == PerplexitySearchProvider.identifierValue {
@@ -277,21 +277,21 @@ private struct WebSearchSettingsView: View {
                     SecureField("API Key", text: $apiKey)
                         .textContentType(.password)
                         .accessibilityIdentifier("web-search-api-key")
-                    LabeledContent("凭据状态", value: credentialStatusLabel)
+                    LabeledContent("Trạng thái thông tin đăng nhập", value: credentialStatusLabel)
                     HStack {
-                        Button("保存") { saveKey() }
+                        Button("Lưu") { saveKey() }
                             .buttonStyle(.borderedProminent)
                             .disabled(apiKey.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty || isSaving)
                         if credentialStatus == .configured {
-                            Button("删除 Key", role: .destructive) { deleteKey() }
+                            Button("Xóa Key", role: .destructive) { deleteKey() }
                                 .disabled(isSaving)
                         }
                         if isSaving { ProgressView().controlSize(.small) }
                     }
                 } header: {
-                    Text("\(selectedProvider.capitalized) 凭据")
+                    Text("Thông tin đăng nhập \(selectedProvider.capitalized)")
                 } footer: {
-                    Text("Key 仅保存到本机 Keychain；未配置 Key 时搜索工具会返回明确错误。")
+                    Text("Key chỉ lưu vào Keychain trên máy; khi chưa cấu hình Key, công cụ tìm kiếm sẽ trả lỗi rõ ràng.")
                 }
             }
         }
@@ -299,17 +299,17 @@ private struct WebSearchSettingsView: View {
         .environment(\.defaultMinListRowHeight, 44)
         .scrollContentBackground(.hidden)
         .background(HarnessTheme.pageBackground)
-        .navigationTitle("联网搜索")
+        .navigationTitle("Tìm kiếm trực tuyến")
         .task {
             let saved = UserDefaults.standard.string(forKey: "harness.web-search-provider")
             selectedProvider = saved ?? (model.effectiveConfiguration.providerID == .deepSeekOfficial ? DeepSeekSearchProvider.identifierValue : "none")
             await refreshCredentialStatus(for: selectedProvider)
         }
-        .alert("搜索设置失败", isPresented: Binding(
+        .alert("Cài đặt tìm kiếm thất bại", isPresented: Binding(
             get: { errorMessage != nil },
             set: { if !$0 { errorMessage = nil } }
         )) {
-            Button("好") { errorMessage = nil }
+            Button("OK") { errorMessage = nil }
         } message: {
             Text(errorMessage ?? "")
         }
@@ -317,10 +317,10 @@ private struct WebSearchSettingsView: View {
 
     private var credentialStatusLabel: String {
         switch credentialStatus {
-        case .unknown: "检查中"
-        case .configured: "已配置"
-        case .missing: "缺少 Key"
-        case .originMismatch: "来源不匹配"
+        case .unknown: "Đang kiểm tra"
+        case .configured: "Đã cấu hình"
+        case .missing: "Thiếu Key"
+        case .originMismatch: "Nguồn không khớp"
         }
     }
 
@@ -382,26 +382,26 @@ private struct LocalWebhookSettingsView: View {
                 SecureField("Webhook Secret", text: $secret)
                     .textContentType(.password)
                     .accessibilityIdentifier("github-webhook-secret")
-                LabeledContent("签名校验", value: configured ? "已启用" : "未配置")
+                LabeledContent("Kiểm tra chữ ký", value: configured ? "Đã bật" : "Chưa cấu hình")
                 HStack {
-                    Button("保存") { save() }
+                    Button("Lưu") { save() }
                         .buttonStyle(.borderedProminent)
                         .disabled(secret.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty || isSaving)
                     if configured {
-                        Button("删除 Secret", role: .destructive) { remove() }
+                        Button("Xóa Secret", role: .destructive) { remove() }
                             .disabled(isSaving)
                     }
                     if isSaving { ProgressView().controlSize(.small) }
                 }
             } header: {
-                Text("GitHub 签名")
+                Text("Chữ ký GitHub")
             } footer: {
-                Text("设置后，POST /webhook/github 必须携带匹配的 X-Hub-Signature-256。事件仍只投影到本机 Job。")
+                Text("Sau khi thiết lập, POST /webhook/github phải kèm X-Hub-Signature-256 khớp. Sự kiện vẫn chỉ chiếu vào Job trên máy.")
             }
 
             Section {
                 if rules.isEmpty {
-                    Text("未配置时，所有事件使用默认本机 Job。")
+                    Text("Khi chưa cấu hình, mọi sự kiện dùng Job cục bộ mặc định.")
                         .foregroundStyle(.secondary)
                 }
                 ForEach(rules) { rule in
@@ -413,34 +413,34 @@ private struct LocalWebhookSettingsView: View {
                     .swipeActions {
                         Button(role: .destructive) {
                             Task { try? await model.deleteLocalWebhookRule(id: rule.id); await reloadRules() }
-                        } label: { Label("删除", systemImage: "trash") }
+                        } label: { Label("Xóa", systemImage: "trash") }
                     }
                 }
-                TextField("规则 ID", text: $ruleID)
+                TextField("ID quy tắc", text: $ruleID)
                     .textInputAutocapitalization(.never)
-                TextField("Provider（如 github）", text: $providerKind)
+                TextField("Provider (ví dụ github)", text: $providerKind)
                     .textInputAutocapitalization(.never)
-                TextField("事件（* 表示全部）", text: $eventName)
+                TextField("Sự kiện (* nghĩa là tất cả)", text: $eventName)
                     .textInputAutocapitalization(.never)
-                TextField("Job 标签（可选）", text: $jobLabel)
-                TextField("唤醒提示（可选）", text: $prompt, axis: .vertical)
-                Stepper("失败重试：\(maximumAttempts) 次", value: $maximumAttempts, in: 1...5)
-                Toggle("事件后唤醒当前 Agent", isOn: $wakeActiveSession)
-                Button("保存规则") { saveRule() }
+                TextField("Nhãn Job (tùy chọn)", text: $jobLabel)
+                TextField("Gợi ý đánh thức (tùy chọn)", text: $prompt, axis: .vertical)
+                Stepper("Thử lại khi lỗi: \(maximumAttempts) lần", value: $maximumAttempts, in: 1...5)
+                Toggle("Đánh thức Agent hiện tại sau sự kiện", isOn: $wakeActiveSession)
+                Button("Lưu quy tắc") { saveRule() }
                     .disabled(ruleID.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
             } header: {
                 Text("Webhook Rules")
             } footer: {
-                Text("规则按 provider 与 event 匹配；{event}、{delivery}、{payload} 可用于唤醒提示。")
+                Text("Quy tắc khớp theo provider và event; {event}, {delivery}, {payload} có thể dùng trong gợi ý đánh thức.")
             }
 
             Section {
-                LabeledContent("本机地址", value: "127.0.0.1")
-                Text("iOS 不提供公网持续监听；需要外部入口时请使用用户自行配置的隧道或推送转发，并保留本机事件证据。")
+                LabeledContent("Địa chỉ trên máy", value: "127.0.0.1")
+                Text("iOS không cung cấp nghe liên tục trên Internet công cộng; khi cần cổng vào bên ngoài hãy dùng đường hầm hoặc chuyển tiếp đẩy do người dùng tự cấu hình, đồng thời giữ bằng chứng sự kiện trên máy.")
                     .font(.footnote)
                     .foregroundStyle(.secondary)
             } header: {
-                Text("监听范围")
+                Text("Phạm vi lắng nghe")
             }
         }
         .listStyle(.insetGrouped)
@@ -449,11 +449,11 @@ private struct LocalWebhookSettingsView: View {
         .background(HarnessTheme.pageBackground)
         .navigationTitle("GitHub Webhook")
         .task { configured = await model.localWebhookSecretConfigured(); await reloadRules() }
-        .alert("Webhook 设置失败", isPresented: Binding(
+        .alert("Thiết lập Webhook thất bại", isPresented: Binding(
             get: { errorMessage != nil },
             set: { if !$0 { errorMessage = nil } }
         )) {
-            Button("好") { errorMessage = nil }
+            Button("OK") { errorMessage = nil }
         } message: {
             Text(errorMessage ?? "")
         }
@@ -525,12 +525,12 @@ private struct DiagnosticLogView: View {
     var body: some View {
         Form {
             Section {
-                LabeledContent("Agent", value: model.isRunning ? "运行中" : "空闲")
-                LabeledContent("当前步骤", value: "\(model.currentStep)")
-                LabeledContent("会话轨迹", value: "\(model.trajectoryEvents.count) 条")
-                LabeledContent("Harness Trace", value: "\(model.harnessTraceEvents.count) 条")
+                LabeledContent("Agent", value: model.isRunning ? "Đang chạy" : "Trống")
+                LabeledContent("Bước hiện tại", value: "\(model.currentStep)")
+                LabeledContent("Quỹ đạo phiên", value: "\(model.trajectoryEvents.count) mục")
+                LabeledContent("Harness Trace", value: "\(model.harnessTraceEvents.count) mục")
             } header: {
-                Label("当前运行", systemImage: "waveform.path.ecg")
+                Label("Lần chạy hiện tại", systemImage: "waveform.path.ecg")
             }
 
             Section {
@@ -539,28 +539,28 @@ private struct DiagnosticLogView: View {
                     .textSelection(.enabled)
 
                 if let diagnostics = model.ishPluginHostDiagnostics {
-                    LabeledContent("等待中的 RPC", value: "\(diagnostics.pendingRequestCount)")
+                    LabeledContent("RPC đang chờ", value: "\(diagnostics.pendingRequestCount)")
                     LabeledContent(
-                        "待写入 stdin",
+                        "Chờ ghi stdin",
                         value: ByteCountFormatter.string(
                             fromByteCount: Int64(diagnostics.outboundQueuedBytes),
                             countStyle: .memory
                         )
                     )
                     LabeledContent(
-                        "stdin 写入",
-                        value: diagnostics.outboundWriteInFlight ? "进行中" : "空闲"
+                        "Ghi stdin",
+                        value: diagnostics.outboundWriteInFlight ? "Đang tiến hành" : "Trống"
                     )
-                    LabeledContent("stdin 拒绝次数", value: "\(diagnostics.rejectedWriteCount)")
+                    LabeledContent("Số lần stdin bị từ chối", value: "\(diagnostics.rejectedWriteCount)")
                     if let failure = diagnostics.lastTransportFailure {
-                        LabeledContent("最近传输错误") {
+                        LabeledContent("Lỗi truyền gần đây") {
                             Text(failure)
                                 .font(.caption.monospaced())
                                 .multilineTextAlignment(.trailing)
                         }
                     }
                     if !diagnostics.stderrTail.isEmpty {
-                        DisclosureGroup("stderr 最近输出") {
+                        DisclosureGroup("Đầu ra stderr gần đây") {
                             Text(diagnostics.stderrTail)
                                 .font(.caption.monospaced())
                                 .textSelection(.enabled)
@@ -580,12 +580,12 @@ private struct DiagnosticLogView: View {
             }
 
             Section {
-                Button("刷新日志", systemImage: "arrow.clockwise") {
+                Button("Làm mới nhật ký", systemImage: "arrow.clockwise") {
                     refresh()
                 }
                 .disabled(isRefreshing || isPreparingExport)
 
-                Button("导出详细日志", systemImage: "square.and.arrow.up") {
+                Button("Xuất nhật ký chi tiết", systemImage: "square.and.arrow.up") {
                     prepareExport()
                 }
                 .disabled(isRefreshing || isPreparingExport)
@@ -593,36 +593,36 @@ private struct DiagnosticLogView: View {
                 if isRefreshing || isPreparingExport {
                     HStack(spacing: 10) {
                         ProgressView()
-                        Text(isPreparingExport ? "正在生成脱敏日志…" : "正在刷新本机状态…")
+                        Text(isPreparingExport ? "Đang tạo nhật ký đã lược bỏ dữ liệu nhạy cảm…" : "Đang làm mới trạng thái trên máy…")
                             .font(.footnote)
                             .foregroundStyle(.secondary)
                     }
                 }
 
-                DisclosureGroup("导出内容与脱敏") {
-                    Text("导出包含设备与运行状态、Cordis 插件、Plugin Host stderr、有限 runtime telemetry、Harness Trace 和当前会话完整轨迹。API Key、Authorization 及常见密码/Secret 字段会在手机上脱敏后再写入文件；同时会写入当前会话的本地 Downloads 工作区。")
+                DisclosureGroup("Nội dung xuất & lược bỏ nhạy cảm") {
+                    Text("Bản xuất gồm trạng thái thiết bị & chạy, plugin Cordis, stderr của Plugin Host, telemetry runtime giới hạn, Harness Trace và toàn bộ quỹ đạo phiên hiện tại. API Key, Authorization và các trường mật khẩu/Secret thường gặp sẽ được lược bỏ trên điện thoại trước khi ghi tệp; đồng thời ghi vào không gian làm việc Downloads cục bộ của phiên hiện tại.")
                         .font(.footnote)
                         .foregroundStyle(.secondary)
                 }
             } footer: {
-                Text("导出前在本机脱敏，并保存到当前会话 Downloads。")
+                Text("Lược bỏ dữ liệu nhạy cảm trên máy trước khi xuất, và lưu vào Downloads của phiên hiện tại.")
             }
 
             Section {
-                Toggle("记录有限性能/资源样本", isOn: Binding(get: { model.backgroundPreferences.isPerformanceResourceSamplingEnabled }, set: { model.backgroundPreferences.isPerformanceResourceSamplingEnabled = $0 }))
+                Toggle("Ghi mẫu hiệu năng/tài nguyên giới hạn", isOn: Binding(get: { model.backgroundPreferences.isPerformanceResourceSamplingEnabled }, set: { model.backgroundPreferences.isPerformanceResourceSamplingEnabled = $0 }))
                     .onChange(of: model.backgroundPreferences.isPerformanceResourceSamplingEnabled) { _ in
                         Task { await model.configureRuntimePerformanceSampling() }
                     }
 
-                DisclosureGroup("采样内容与隐私") {
-                    Text("开启后仅记录有界的热状态、低电量和前后台数值标记；不记录提示词、工具参数或输出、URL、请求头、Cookie、环境变量和调用栈。")
+                DisclosureGroup("Nội dung lấy mẫu & riêng tư") {
+                    Text("Khi bật chỉ ghi các dấu số học giới hạn về nhiệt, pin yếu và tiền/hậu cảnh; không ghi prompt, tham số hay đầu ra công cụ, URL, header, Cookie, biến môi trường và call stack.")
                         .font(.footnote)
                         .foregroundStyle(.secondary)
                 }
             } header: {
-                Text("性能与资源采样")
+                Text("Lấy mẫu hiệu năng & tài nguyên")
             } footer: {
-                Text("默认关闭，仅记录有界的系统数值标记。")
+                Text("Mặc định tắt, chỉ ghi dấu số học hệ thống giới hạn.")
             }
 
             if let workspaceExportPath {
@@ -631,9 +631,9 @@ private struct DiagnosticLogView: View {
                         .font(.caption.monospaced())
                         .textSelection(.enabled)
                 } header: {
-                    Text("本地副本")
+                    Text("Bản sao cục bộ")
                 } footer: {
-                    Text("这是当前会话哈希隔离的工作区相对路径，不包含会话原始 ID。")
+                    Text("Đây là đường dẫn tương đối trong không gian làm việc cách ly theo băm của phiên hiện tại, không chứa ID gốc của phiên.")
                 }
             }
         }
@@ -641,7 +641,7 @@ private struct DiagnosticLogView: View {
         .environment(\.defaultMinListRowHeight, 44)
         .scrollContentBackground(.hidden)
         .background(HarnessTheme.pageBackground)
-        .navigationTitle("详细日志")
+        .navigationTitle("Nhật ký chi tiết")
         .navigationBarTitleDisplayMode(.inline)
         .fileExporter(
             isPresented: $isFileExporterPresented,
@@ -698,9 +698,9 @@ private struct ToolApprovalSettingsView: View {
         Form {
             if model.trustedToolApprovals.isEmpty {
                 Section {
-                    Label("暂无长期工具授权", systemImage: "checkmark.shield")
+                    Label("Chưa có ủy quyền công cụ dài hạn", systemImage: "checkmark.shield")
                 } footer: {
-                    Text("只有在首次弹窗中选择“始终允许”才会保存；iOS 系统隐私权限仍由系统单独管理。")
+                    Text("Chỉ khi chọn “Luôn cho phép” trong hộp thoại đầu tiên mới lưu; quyền riêng tư hệ thống iOS vẫn do hệ thống quản lý riêng.")
                 }
             } else {
                 Section {
@@ -709,13 +709,13 @@ private struct ToolApprovalSettingsView: View {
                             model.revokeToolApproval(id: grant.id)
                         }
                     }
-                    Button("撤销全部工具授权", role: .destructive) {
+                    Button("Thu hồi mọi ủy quyền công cụ", role: .destructive) {
                         isRevokeAllConfirmationPresented = true
                     }
                 } header: {
-                    Text("长期授权")
+                    Text("Ủy quyền dài hạn")
                 } footer: {
-                    Text("iOS 系统隐私权限仍由系统单独管理。")
+                    Text("Quyền riêng tư hệ thống iOS vẫn do hệ thống quản lý riêng.")
                 }
             }
         }
@@ -723,17 +723,17 @@ private struct ToolApprovalSettingsView: View {
         .environment(\.defaultMinListRowHeight, 44)
         .scrollContentBackground(.hidden)
         .background(HarnessTheme.pageBackground)
-        .navigationTitle("工具授权")
+        .navigationTitle("Ủy quyền công cụ")
         .confirmationDialog(
-            "撤销全部工具授权？",
+            "Thu hồi mọi ủy quyền công cụ?",
             isPresented: $isRevokeAllConfirmationPresented,
             titleVisibility: .visible
         ) {
-            Button("全部撤销", role: .destructive) {
+            Button("Thu hồi tất cả", role: .destructive) {
                 model.revokeAllToolApprovals()
             }
         } message: {
-            Text("删除后，下次命中相同范围的工具调用会再次询问。")
+            Text("Sau khi xóa, lần gọi công cụ trúng cùng phạm vi tiếp theo sẽ hỏi lại.")
         }
     }
 }
@@ -773,7 +773,7 @@ private struct ToolApprovalGrantRow: View {
             }
             .buttonStyle(.borderless)
             .frame(minWidth: 44, minHeight: 44)
-            .accessibilityLabel("撤销 \(grant.scope.toolName) 授权")
+            .accessibilityLabel("Thu hồi ủy quyền \(grant.scope.toolName)")
         }
         .accessibilityElement(children: .contain)
     }
@@ -813,18 +813,18 @@ private extension ToolApprovalScope {
     var resourceSummary: String {
         if toolName == Self.allLocalToolsMarker,
            resources == [Self.allLocalToolsResource] {
-            return "本机工具（全部风险级别）"
+            return "Công cụ trên máy (mọi mức rủi ro)"
         }
         return resources.map { resource in
             switch resource {
             case "tool":
-                "整个工具"
+                "Toàn bộ công cụ"
             case "workspace:root":
-                "App 工作区"
+                "Không gian làm việc của App"
             case "ish-sandbox:/workspace":
-                "iSH /workspace 沙箱"
+                "Sandbox iSH /workspace"
             default:
-                resource.replacingOccurrences(of: "workspace:file:", with: "工作区文件：")
+                resource.replacingOccurrences(of: "workspace:file:", with: "Tệp trong không gian làm việc:")
             }
         }
         .joined(separator: "，")

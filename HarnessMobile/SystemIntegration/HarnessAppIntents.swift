@@ -30,15 +30,15 @@ private enum HarnessAppIntentInbox {
 }
 
 struct ComposeHarnessTaskIntent: AppIntent {
-    static let title: LocalizedStringResource = "在 Harness 中开始任务"
+    static let title: LocalizedStringResource = "Bắt đầu tác vụ trong Harness"
     static let description = IntentDescription(
-        "打开 Harness，并把任务放入输入框。模型请求只会在你确认发送后开始。"
+        "Mở Harness, và đặt tác vụ vào ô nhập. Yêu cầu mô hình chỉ bắt đầu sau khi bạn xác nhận gửi."
     )
     static let openAppWhenRun = true
 
     @Parameter(
-        title: "任务",
-        description: "要交给 Harness 的任务内容"
+        title: "Tác vụ",
+        description: "Nội dung tác vụ giao cho Harness"
     )
     var task: String?
 
@@ -53,15 +53,15 @@ struct ComposeHarnessTaskIntent: AppIntent {
 }
 
 struct ListHarnessSessionsIntent: AppIntent {
-    static let title: LocalizedStringResource = "列出 Harness 会话"
-    static let description = IntentDescription("列出本机 Harness 会话的标题、ID 和更新时间。")
+    static let title: LocalizedStringResource = "Liệt kê phiên Harness"
+    static let description = IntentDescription("Liệt kê tiêu đề, ID và thời gian cập nhật của phiên Harness trên máy.")
     static let openAppWhenRun = false
 
     func perform() async throws -> some IntentResult & ReturnsValue<String> {
         let sessions = try await SessionStore().listSessions(includeArchived: false)
             .sorted { $0.updatedAt > $1.updatedAt }
         guard !sessions.isEmpty else {
-            return .result(value: "没有可用会话。")
+            return .result(value: "Không có phiên khả dụng.")
         }
         let formatter = ISO8601DateFormatter()
         let output = sessions.map { session in
@@ -72,20 +72,20 @@ struct ListHarnessSessionsIntent: AppIntent {
 }
 
 struct GetHarnessSessionStatusIntent: AppIntent {
-    static let title: LocalizedStringResource = "获取 Harness 会话状态"
-    static let description = IntentDescription("读取某个本机 Harness 会话的持久化状态和当前运行投影。")
+    static let title: LocalizedStringResource = "Lấy trạng thái phiên Harness"
+    static let description = IntentDescription("Đọc trạng thái lưu bền và hình chiếu chạy hiện tại của một phiên Harness trên máy.")
     static let openAppWhenRun = false
 
-    @Parameter(title: "会话 ID")
+    @Parameter(title: "ID phiên")
     var sessionID: String
 
     func perform() async throws -> some IntentResult & ReturnsValue<String> {
         let id = try Self.parseSessionID(sessionID)
         let session = try await SessionStore().session(id: id)
         let isRunning = try await HarnessAppIntentInbox.store.isSessionRunning(id)
-        let state = isRunning ? "运行中" : "空闲"
+        let state = isRunning ? "Đang chạy" : "Trống"
         return .result(
-            value: "\(session.title) | \(id.uuidString) | \(state) | 消息 \(session.summary.messageCount) | \(ISO8601DateFormatter().string(from: session.updatedAt))"
+            value: "\(session.title) | \(id.uuidString) | \(state) | Tin nhắn \(session.summary.messageCount) | \(ISO8601DateFormatter().string(from: session.updatedAt))"
         )
     }
 
@@ -98,11 +98,11 @@ struct GetHarnessSessionStatusIntent: AppIntent {
 }
 
 struct OpenHarnessSessionIntent: AppIntent {
-    static let title: LocalizedStringResource = "打开 Harness 会话"
-    static let description = IntentDescription("在 Harness 中打开指定的本机会话。")
+    static let title: LocalizedStringResource = "Mở phiên Harness"
+    static let description = IntentDescription("Mở phiên trên máy chỉ định trong Harness.")
     static let openAppWhenRun = true
 
-    @Parameter(title: "会话 ID")
+    @Parameter(title: "ID phiên")
     var sessionID: String
 
     func perform() async throws -> some IntentResult {
@@ -117,11 +117,11 @@ struct OpenHarnessSessionIntent: AppIntent {
 }
 
 struct RetryHarnessSessionIntent: AppIntent {
-    static let title: LocalizedStringResource = "重试 Harness 会话"
-    static let description = IntentDescription("从指定本机会话的最后一条用户消息重新执行。")
+    static let title: LocalizedStringResource = "Thử lại phiên Harness"
+    static let description = IntentDescription("Chạy lại từ tin nhắn người dùng cuối cùng của phiên trên máy chỉ định.")
     static let openAppWhenRun = true
 
-    @Parameter(title: "会话 ID")
+    @Parameter(title: "ID phiên")
     var sessionID: String
 
     func perform() async throws -> some IntentResult {
@@ -136,14 +136,14 @@ struct RetryHarnessSessionIntent: AppIntent {
 }
 
 struct SendHarnessPromptIntent: AppIntent {
-    static let title: LocalizedStringResource = "发送 Harness 任务"
-    static let description = IntentDescription("在 Harness 中创建任务并按既有权限和审批策略执行。")
+    static let title: LocalizedStringResource = "Gửi tác vụ Harness"
+    static let description = IntentDescription("Tạo tác vụ trong Harness và thực thi theo quyền và chính sách phê duyệt sẵn có.")
     static let openAppWhenRun = true
 
-    @Parameter(title: "任务")
+    @Parameter(title: "Tác vụ")
     var prompt: String
 
-    @Parameter(title: "会话 ID", default: nil)
+    @Parameter(title: "ID phiên", default: nil)
     var sessionID: String?
 
     func perform() async throws -> some IntentResult {
@@ -168,43 +168,43 @@ struct HarnessAppShortcuts: AppShortcutsProvider {
         AppShortcut(
             intent: ComposeHarnessTaskIntent(),
             phrases: [
-                "用 \(.applicationName) 开始任务",
-                "在 \(.applicationName) 中写任务"
+                "Bắt đầu tác vụ bằng \(.applicationName)",
+                "Viết tác vụ trong \(.applicationName)"
             ],
-            shortTitle: "开始 Harness 任务",
+            shortTitle: "Bắt đầu tác vụ Harness",
             systemImageName: "bolt.horizontal.circle"
         )
         AppShortcut(
             intent: SendHarnessPromptIntent(),
             phrases: [
-                "用 \(.applicationName) 发送任务",
-                "在 \(.applicationName) 中执行任务"
+                "Gửi tác vụ bằng \(.applicationName)",
+                "Thực thi tác vụ trong \(.applicationName)"
             ],
-            shortTitle: "发送 Harness 任务",
+            shortTitle: "Gửi tác vụ Harness",
             systemImageName: "paperplane"
         )
         AppShortcut(
             intent: ListHarnessSessionsIntent(),
-            phrases: ["列出 \(.applicationName) 会话"],
-            shortTitle: "列出 Harness 会话",
+            phrases: ["Liệt kê phiên \(.applicationName)"],
+            shortTitle: "Liệt kê phiên Harness",
             systemImageName: "list.bullet"
         )
         AppShortcut(
             intent: GetHarnessSessionStatusIntent(),
-            phrases: ["获取 \(.applicationName) 会话状态"],
-            shortTitle: "会话状态",
+            phrases: ["Lấy trạng thái phiên \(.applicationName)"],
+            shortTitle: "Trạng thái phiên",
             systemImageName: "info.circle"
         )
         AppShortcut(
             intent: OpenHarnessSessionIntent(),
-            phrases: ["打开 \(.applicationName) 会话"],
-            shortTitle: "打开 Harness 会话",
+            phrases: ["Mở phiên \(.applicationName)"],
+            shortTitle: "Mở phiên Harness",
             systemImageName: "arrow.up.right.square"
         )
         AppShortcut(
             intent: RetryHarnessSessionIntent(),
-            phrases: ["重试 \(.applicationName) 会话"],
-            shortTitle: "重试 Harness 会话",
+            phrases: ["Thử lại phiên \(.applicationName)"],
+            shortTitle: "Thử lại phiên Harness",
             systemImageName: "arrow.clockwise"
         )
     }

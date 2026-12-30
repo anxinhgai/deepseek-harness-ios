@@ -130,19 +130,19 @@ enum PluginInstallCoordinatorError: LocalizedError, Sendable, Equatable {
     var errorDescription: String? {
         switch self {
         case let .invalidRequest(reason):
-            return "插件安装请求无效：\(reason)"
+            return "Yêu cầu cài plugin không hợp lệ: \(reason)"
         case let .operationInFlight(sourceKey):
-            return "插件来源正在安装：\(sourceKey)"
+            return "Nguồn plugin đang cài: \(sourceKey)"
         case let .duplicate(pluginID, scope):
-            return "插件 \(pluginID) 在作用域 \(scope.description) 已安装；更新时需要 replace=true。"
+            return "Plugin \(pluginID) trong phạm vi \(scope.description) đã cài; cập nhật cần replace=true."
         case let .unknown(pluginID, scope):
-            return "作用域 \(scope.description) 中不存在插件 \(pluginID)。"
+            return "Trong phạm vi \(scope.description) không tồn tại plugin \(pluginID)."
         case let .transactionNotFound(id):
-            return "插件安装事务 \(id.uuidString) 不存在或已结束。"
+            return "Giao dịch cài plugin \(id.uuidString) không tồn tại hoặc đã kết thúc."
         case let .resultMismatch(reason):
-            return "插件安装结果与请求不一致：\(reason)"
+            return "Kết quả cài plugin lệch yêu cầu: \(reason)"
         case let .operationFailed(reason):
-            return "插件后端安装失败：\(reason)"
+            return "Cài backend plugin thất bại: \(reason)"
         }
     }
 }
@@ -392,7 +392,7 @@ actor PluginInstallCoordinator {
             try validate(result)
             guard result.scope == .global else {
                 throw PluginInstallCoordinatorError.resultMismatch(
-                    "全局库存不能包含会话作用域记录。"
+                    "Kho toàn cục không chứa được bản ghi phạm vi phiên."
                 )
             }
         }
@@ -449,27 +449,27 @@ actor PluginInstallCoordinator {
     private func validate(_ request: PluginInstallRequest) throws {
         guard request.sourceKey.utf8.count <= 4_096,
               !request.sourceKey.isEmpty else {
-            throw PluginInstallCoordinatorError.invalidRequest("来源标识为空。")
+            throw PluginInstallCoordinatorError.invalidRequest("Định danh nguồn trống.")
         }
         if let requestedVersion = request.requestedVersion {
             guard !requestedVersion.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty,
                   requestedVersion.utf8.count <= 80 else {
-                throw PluginInstallCoordinatorError.invalidRequest("版本号不合法。")
+                throw PluginInstallCoordinatorError.invalidRequest("Số phiên bản không hợp lệ.")
             }
         }
         switch request.source {
         case let .marketplace(source), let .preparedMarketplace(source, token: _):
             guard !source.location.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty,
                   source.location.utf8.count <= 2_048 else {
-                throw PluginInstallCoordinatorError.invalidRequest("市场来源位置不合法。")
+                throw PluginInstallCoordinatorError.invalidRequest("Vị trí nguồn chợ không hợp lệ.")
             }
             guard !source.location.unicodeScalars.contains(where: CharacterSet.controlCharacters.contains) else {
-                throw PluginInstallCoordinatorError.invalidRequest("市场来源不能包含控制字符。")
+                throw PluginInstallCoordinatorError.invalidRequest("Nguồn chợ không chứa ký tự điều khiển được.")
             }
         case let .native(sourceDigest):
             guard sourceDigest.utf8.count == 64,
                   sourceDigest.allSatisfy(\.isHexDigit) else {
-                throw PluginInstallCoordinatorError.invalidRequest("原生插件来源摘要必须是 64 位十六进制值。")
+                throw PluginInstallCoordinatorError.invalidRequest("Tóm tắt nguồn plugin native phải là giá trị hex 64 ký tự.")
             }
         }
     }
@@ -480,29 +480,29 @@ actor PluginInstallCoordinator {
     ) throws {
         guard !result.pluginID.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty,
               result.pluginID.utf8.count <= 256 else {
-            throw PluginInstallCoordinatorError.resultMismatch("插件 ID 不合法。")
+            throw PluginInstallCoordinatorError.resultMismatch("ID plugin không hợp lệ.")
         }
         guard !result.version.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty,
               result.version.utf8.count <= 80 else {
-            throw PluginInstallCoordinatorError.resultMismatch("插件版本不合法。")
+            throw PluginInstallCoordinatorError.resultMismatch("Phiên bản plugin không hợp lệ.")
         }
         if let request {
             guard result.scope == request.scope else {
-                throw PluginInstallCoordinatorError.resultMismatch("作用域不匹配。")
+                throw PluginInstallCoordinatorError.resultMismatch("Phạm vi không khớp.")
             }
             guard result.sourceKey == request.sourceKey else {
-                throw PluginInstallCoordinatorError.resultMismatch("来源标识不匹配。")
+                throw PluginInstallCoordinatorError.resultMismatch("Định danh nguồn không khớp.")
             }
             if let requestedVersion = request.requestedVersion,
                result.version != requestedVersion {
-                throw PluginInstallCoordinatorError.resultMismatch("版本不匹配。")
+                throw PluginInstallCoordinatorError.resultMismatch("Phiên bản không khớp.")
             }
             if let expectedBackend = request.source.expectedBackend,
                result.backend != expectedBackend {
-                throw PluginInstallCoordinatorError.resultMismatch("执行后端不匹配。")
+                throw PluginInstallCoordinatorError.resultMismatch("Backend thực thi không khớp.")
             }
         } else if result.sourceKey.isEmpty {
-            throw PluginInstallCoordinatorError.resultMismatch("来源标识为空。")
+            throw PluginInstallCoordinatorError.resultMismatch("Định danh nguồn trống.")
         }
     }
 }

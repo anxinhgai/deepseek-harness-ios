@@ -66,11 +66,11 @@ enum LSPToolError: LocalizedError, Sendable, Equatable {
     var errorDescription: String? {
         switch self {
         case let .unsupportedFile(path):
-            "LSP_UNAVAILABLE：没有本机语言服务器映射可处理 \(path)"
+            "LSP_UNAVAILABLE: Không có ánh xạ máy chủ ngôn ngữ trên máy xử lý được \(path)"
         case let .documentTooLarge(maximumBytes):
-            "LSP_DOCUMENT_TOO_LARGE：源文件超过 \(maximumBytes) 字节。"
+            "LSP_DOCUMENT_TOO_LARGE: Tệp nguồn vượt quá \(maximumBytes) byte."
         case let .serverUnavailable(command):
-            "LSP_UNAVAILABLE：iSH 中未安装 \(command)。可先用 shell_execute 在手机本机安装对应语言服务器。"
+            "LSP_UNAVAILABLE: Trong iSH chưa cài \(command). Có thể dùng shell_execute cài máy chủ ngôn ngữ tương ứng trên điện thoại trước."
         case let .protocolFailure(message):
             "LSP_MALFORMED_RESPONSE：\(message)"
         case let .serverFailure(code, message):
@@ -203,7 +203,7 @@ struct OnDeviceLSPTool: LocalAgentTool {
             return try? JSONDecoder().decode(JSONValue.self, from: data)
         }.first
         guard let object = envelope?.objectValue else {
-            throw LSPToolError.protocolFailure("本机 LSP host 未返回有效 JSON。")
+            throw LSPToolError.protocolFailure("Host LSP trên máy không trả JSON hợp lệ.")
         }
         if object["ok"] != .bool(true) {
             let error = object["error"]?.objectValue
@@ -322,33 +322,33 @@ struct OnDeviceLSPTool: LocalAgentTool {
         case .null: values = []
         case let .array(items): values = items
         case .object: values = [value]
-        default: throw LSPToolError.protocolFailure("导航结果不是 Location、LocationLink、数组或 null。")
+        default: throw LSPToolError.protocolFailure("Kết quả điều hướng không phải Location, LocationLink, mảng hoặc null.")
         }
         return try values.map { item in
             guard let object = item.objectValue else {
-                throw LSPToolError.protocolFailure("导航结果包含非对象条目。")
+                throw LSPToolError.protocolFailure("Kết quả điều hướng chứa mục không phải đối tượng.")
             }
             if let uri = object["uri"]?.stringValue, let range = object["range"] {
                 guard uri.utf8.count <= 4_096 else {
-                    throw LSPToolError.protocolFailure("Location URI 超过 4096 字节。")
+                    throw LSPToolError.protocolFailure("URI Location vượt quá 4096 byte.")
                 }
                 return .object(["uri": .string(uri), "range": try normalizedRange(range)])
             }
             if let uri = object["targetUri"]?.stringValue,
                let range = object["targetSelectionRange"] ?? object["targetRange"] {
                 guard uri.utf8.count <= 4_096 else {
-                    throw LSPToolError.protocolFailure("LocationLink URI 超过 4096 字节。")
+                    throw LSPToolError.protocolFailure("URI LocationLink vượt quá 4096 byte.")
                 }
                 return .object(["uri": .string(uri), "range": try normalizedRange(range)])
             }
-            throw LSPToolError.protocolFailure("Location 缺少 uri/range。")
+            throw LSPToolError.protocolFailure("Location thiếu uri/range.")
         }
     }
 
     private static func normalizeHover(_ value: JSONValue) throws -> JSONValue {
         if value == .null { return .null }
         guard let object = value.objectValue, let contents = object["contents"] else {
-            throw LSPToolError.protocolFailure("Hover 缺少 contents。")
+            throw LSPToolError.protocolFailure("Hover thiếu contents.")
         }
         var hover: [String: JSONValue] = ["contents": .string(try hoverText(contents))]
         if let range = object["range"] { hover["range"] = try normalizedRange(range) }
@@ -360,21 +360,21 @@ struct OnDeviceLSPTool: LocalAgentTool {
         case let .string(text): return text
         case let .object(object):
             guard let text = object["value"]?.stringValue else {
-                throw LSPToolError.protocolFailure("Hover MarkupContent 无有效 value。")
+                throw LSPToolError.protocolFailure("Hover MarkupContent không có value hợp lệ.")
             }
             if let language = object["language"]?.stringValue, !language.isEmpty {
                 return "```\(language)\n\(text)\n```"
             }
             return text
         case let .array(values): return try values.map(hoverText).joined(separator: "\n\n")
-        default: throw LSPToolError.protocolFailure("Hover contents 类型无效。")
+        default: throw LSPToolError.protocolFailure("Loại contents của Hover không hợp lệ.")
         }
     }
 
     private static func normalizedRange(_ value: JSONValue) throws -> JSONValue {
         guard let object = value.objectValue,
               let start = object["start"], let end = object["end"] else {
-            throw LSPToolError.protocolFailure("Range 缺少 start/end。")
+            throw LSPToolError.protocolFailure("Range thiếu start/end.")
         }
         return .object(["start": try normalizedPosition(start), "end": try normalizedPosition(end)])
     }
@@ -387,7 +387,7 @@ struct OnDeviceLSPTool: LocalAgentTool {
               line >= 0, character >= 0,
               line.rounded(.towardZero) == line,
               character.rounded(.towardZero) == character else {
-            throw LSPToolError.protocolFailure("Position 不是非负整数。")
+            throw LSPToolError.protocolFailure("Position không phải số nguyên không âm.")
         }
         return .object(["line": .number(line), "character": .number(character)])
     }

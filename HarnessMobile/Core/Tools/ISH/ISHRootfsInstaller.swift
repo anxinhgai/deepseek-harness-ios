@@ -17,17 +17,17 @@ enum ISHRootfsError: LocalizedError, Sendable {
     var errorDescription: String? {
         switch self {
         case .archiveMissing:
-            return "App 中缺少 Alpine rootfs 镜像。"
+            return "Thiếu ảnh rootfs Alpine trong App."
         case .invalidArchive:
-            return "Alpine rootfs 镜像格式无效。"
+            return "Định dạng ảnh rootfs Alpine không hợp lệ."
         case let .unsafeArchivePath(path):
-            return "rootfs 镜像包含不安全路径：\(path)。"
+            return "Ảnh rootfs chứa đường dẫn không an toàn: \(path)."
         case let .unsupportedCompression(method):
-            return "rootfs 镜像使用了不支持的 ZIP 压缩方式（\(method)）。"
+            return "Ảnh rootfs dùng phương thức nén ZIP không hỗ trợ (\(method))."
         case let .decompressionFailed(path):
-            return "无法解压 rootfs 文件：\(path)。"
+            return "Không giải nén được tệp rootfs: \(path)."
         case .invalidInstallation:
-            return "解压后的 rootfs 缺少 data 或 meta.db。"
+            return "Rootfs sau giải nén thiếu data hoặc meta.db."
         }
     }
 }

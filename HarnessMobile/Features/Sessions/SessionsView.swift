@@ -39,13 +39,13 @@ struct SessionsView: View {
                 } else {
                     if collectionScope == .all {
                         if !activeSessions.isEmpty {
-                            sessionSection("项目", sessions: activeSessions)
+                            sessionSection("Dự án", sessions: activeSessions)
                         }
                         if !archivedSessions.isEmpty {
-                            sessionSection("已归档", sessions: archivedSessions)
+                            sessionSection("Đã lưu trữ", sessions: archivedSessions)
                         }
                     } else {
-                        sessionSection(collectionScope == .active ? "项目" : collectionScope.sectionTitle, sessions: visibleSessions)
+                        sessionSection(collectionScope == .active ? "Dự án" : collectionScope.sectionTitle, sessions: visibleSessions)
                     }
                 }
             }
@@ -60,7 +60,7 @@ struct SessionsView: View {
         .searchable(
             text: $searchText,
             placement: .navigationBarDrawer(displayMode: .automatic),
-            prompt: "搜索标题和消息"
+            prompt: "Tìm tiêu đề và tin nhắn"
         )
         .searchScopes($collectionScope) {
             ForEach(SessionCollectionScope.allCases) { scope in
@@ -73,19 +73,19 @@ struct SessionsView: View {
                     Image(systemName: "gearshape")
                         .frame(width: 44, height: 44)
                 }
-                .accessibilityLabel("设置")
+                .accessibilityLabel("Cài đặt")
             }
 
             ToolbarItem(placement: .topBarTrailing) {
                 Menu {
-                    Picker("范围", selection: $collectionScope) {
+                    Picker("Phạm vi", selection: $collectionScope) {
                         ForEach(SessionCollectionScope.allCases) { scope in
                             Label(scope.title, systemImage: scope.systemImage)
                                 .tag(scope)
                         }
                     }
 
-                    Picker("排序", selection: $sortOrder) {
+                    Picker("Sắp xếp", selection: $sortOrder) {
                         ForEach(SessionSortOrder.allCases) { order in
                             Label(order.title, systemImage: order.systemImage)
                                 .tag(order)
@@ -95,7 +95,7 @@ struct SessionsView: View {
                     Image(systemName: "line.3.horizontal.decrease.circle")
                         .frame(width: 44, height: 44)
                 }
-                .accessibilityLabel("筛选与排序")
+                .accessibilityLabel("Lọc & sắp xếp")
             }
 
             ToolbarItem(placement: .topBarTrailing) {
@@ -103,7 +103,7 @@ struct SessionsView: View {
                     Image(systemName: "square.grid.2x2")
                         .frame(width: 44, height: 44)
                 }
-                .accessibilityLabel("工具")
+                .accessibilityLabel("Công cụ")
             }
         }
         .task(id: searchTaskID) {
@@ -113,22 +113,22 @@ struct SessionsView: View {
             RenameConversationSheet(session: session)
         }
         .confirmationDialog(
-            "删除项目？",
+            "Xóa dự án?",
             isPresented: $isDeleteConfirmationPresented,
             titleVisibility: .visible,
             presenting: sessionToDelete
         ) { session in
-            Button("删除“\(session.title)”", role: .destructive) {
+            Button("Xóa “\(session.title)”", role: .destructive) {
                 deleteConversation(session)
             }
-            Button("取消", role: .cancel) {
+            Button("Hủy", role: .cancel) {
                 sessionToDelete = nil
             }
         } message: { session in
             if session.id == model.activeSessionID, model.isRunning {
-                Text("当前执行会先停止，然后删除这个项目。工作区文件不会被删除。")
+                Text("Lần chạy hiện tại sẽ dừng trước, rồi xóa dự án này. Tệp trong không gian làm việc sẽ không bị xóa.")
             } else {
-                Text("会删除这个项目在本机保存的消息、任务状态和恢复检查点；工作区文件不受影响。")
+                Text("Sẽ xóa tin nhắn, trạng thái tác vụ và điểm khôi phục của dự án này trên máy; tệp trong không gian làm việc không bị ảnh hưởng.")
             }
         }
     }
@@ -143,7 +143,7 @@ struct SessionsView: View {
                     .background(Color.accentColor, in: Circle())
                     .shadow(color: .black.opacity(0.16), radius: 8, y: 3)
             }
-            .accessibilityLabel("新建项目")
+            .accessibilityLabel("Tạo dự án mới")
             .disabled(operation != nil)
         }
         .padding(.trailing, 16)
@@ -206,24 +206,24 @@ struct SessionsView: View {
         if isSearching {
             HStack {
                 Spacer()
-                ProgressView("正在搜索…")
+                ProgressView("Đang tìm kiếm…")
                 Spacer()
             }
         } else if !normalizedSearchText.isEmpty {
             HarnessContentUnavailableView.search(text: normalizedSearchText)
         } else if collectionScope == .archived {
             HarnessContentUnavailableView(
-                "没有已归档项目",
+                "Không có dự án đã lưu trữ",
                 systemImage: "archivebox",
-                description: Text("归档项目会保留消息和任务状态，并可随时恢复。")
+                description: Text("Dự án lưu trữ sẽ giữ lại tin nhắn và trạng thái tác vụ, có thể khôi phục bất cứ lúc nào.")
             )
         } else {
             HarnessContentUnavailableView {
-                Label("还没有项目", systemImage: "folder")
+                Label("Chưa có dự án nào", systemImage: "folder")
             } description: {
-                Text("新建项目后，消息、任务状态与恢复检查点都会保存在本机。")
+                Text("Sau khi tạo dự án mới, tin nhắn, trạng thái tác vụ và điểm khôi phục đều lưu trên máy này.")
             } actions: {
-                Button("新建项目", action: createConversation)
+                Button("Tạo dự án mới", action: createConversation)
                     .disabled(operation != nil)
             }
         }
@@ -239,7 +239,7 @@ struct SessionsView: View {
                     .harnessCardListRow()
             }
         } header: {
-            Label(title, systemImage: title == "已归档" ? "archivebox" : "folder.fill")
+            Label(title, systemImage: title == "Đã lưu trữ" ? "archivebox" : "folder.fill")
         }
     }
 
@@ -264,14 +264,14 @@ struct SessionsView: View {
                 Button {
                     restoreConversation(session)
                 } label: {
-                    Label("恢复", systemImage: "arrow.uturn.backward")
+                    Label("Khôi phục", systemImage: "arrow.uturn.backward")
                 }
                 .tint(.green)
             } else {
                 Button {
                     archiveConversation(session)
                 } label: {
-                    Label("归档", systemImage: "archivebox")
+                    Label("Lưu trữ", systemImage: "archivebox")
                 }
                 .tint(.orange)
             }
@@ -279,25 +279,25 @@ struct SessionsView: View {
             Button {
                 forkConversation(session)
             } label: {
-                Label("分叉", systemImage: "arrow.triangle.branch")
+                Label("Rẽ nhánh", systemImage: "arrow.triangle.branch")
             }
             .tint(.indigo)
         }
         .swipeActions(edge: .trailing, allowsFullSwipe: false) {
-            Button("删除", role: .destructive) {
+            Button("Xóa", role: .destructive) {
                 requestDeletion(of: session)
             }
 
             Button {
                 sessionToRename = session
             } label: {
-                Label("重命名", systemImage: "pencil")
+                Label("Đổi tên", systemImage: "pencil")
             }
 
             Button {
                 regenerateConversationTitle(session)
             } label: {
-                Label("重新生成标题", systemImage: "text.badge.star")
+                Label("Tạo lại tiêu đề", systemImage: "text.badge.star")
             }
             .tint(.blue)
         }
@@ -305,39 +305,39 @@ struct SessionsView: View {
             Button {
                 forkConversation(session)
             } label: {
-                Label("分叉项目", systemImage: "arrow.triangle.branch")
+                Label("Rẽ nhánh dự án", systemImage: "arrow.triangle.branch")
             }
 
             if session.isArchived {
                 Button {
                     restoreConversation(session)
                 } label: {
-                    Label("恢复项目", systemImage: "arrow.uturn.backward")
+                    Label("Khôi phục dự án", systemImage: "arrow.uturn.backward")
                 }
             } else {
                 Button {
                     archiveConversation(session)
                 } label: {
-                    Label("归档项目", systemImage: "archivebox")
+                    Label("Lưu trữ dự án", systemImage: "archivebox")
                 }
             }
 
             Button {
                 sessionToRename = session
             } label: {
-                Label("重命名", systemImage: "pencil")
+                Label("Đổi tên", systemImage: "pencil")
             }
 
             Button {
                 regenerateConversationTitle(session)
             } label: {
-                Label("重新生成标题", systemImage: "text.badge.star")
+                Label("Tạo lại tiêu đề", systemImage: "text.badge.star")
             }
 
             Button(role: .destructive) {
                 requestDeletion(of: session)
             } label: {
-                Label("删除", systemImage: "trash")
+                Label("Xóa", systemImage: "trash")
             }
         }
     }
@@ -528,9 +528,9 @@ struct SessionsView: View {
 
     private func accessibilityHint(for session: ConversationSessionSummary) -> String {
         if session.isArchived {
-            return "恢复并打开此项目"
+            return "Khôi phục và mở dự án này"
         }
-        return session.id == model.activeSessionID ? "当前项目" : "切换到此项目"
+        return session.id == model.activeSessionID ? "Dự án hiện tại" : "Chuyển sang dự án này"
     }
 }
 
@@ -548,7 +548,7 @@ private struct WorkspaceHierarchySection: View {
                 if let activeSessionTitle {
                     hierarchyRow(
                         title: activeSessionTitle,
-                        detail: isRunning ? "当前会话 · Agent 运行中" : "当前会话 · 等待输入",
+                        detail: isRunning ? "Phiên hiện tại · Agent đang chạy" : "Phiên hiện tại · Đang chờ nhập",
                         systemImage: isRunning ? "waveform" : "bubble.left",
                         tint: isRunning ? .green : .blue,
                         depth: 1
@@ -557,8 +557,8 @@ private struct WorkspaceHierarchySection: View {
 
                 Button(action: onOpenWorkspace) {
                     hierarchyRow(
-                        title: "文件",
-                        detail: "\(files.count) 个本机文件",
+                        title: "Tệp",
+                        detail: "\(files.count) tệp trên máy",
                         systemImage: "folder",
                         tint: .orange,
                         depth: 1,
@@ -571,7 +571,7 @@ private struct WorkspaceHierarchySection: View {
                 ForEach(mounts.prefix(4)) { mount in
                     hierarchyRow(
                         title: mount.name,
-                        detail: "\(mount.effectiveWritable ? "读写" : "只读") · \(mountStatusTitle(mount.status))",
+                        detail: "\(mount.effectiveWritable ? "Đọc/ghi" : "Chỉ đọc") · \(mountStatusTitle(mount.status))",
                         systemImage: mountStatusIcon(mount.status),
                         tint: mountStatusColor(mount.status),
                         depth: 2
@@ -579,14 +579,14 @@ private struct WorkspaceHierarchySection: View {
                 }
 
                 if mounts.count > 4 {
-                    Text("另有 \(mounts.count - 4) 个挂载目录")
+                    Text("Còn \(mounts.count - 4) thư mục gắn kết nữa")
                         .font(.caption)
                         .foregroundStyle(.secondary)
                         .padding(.leading, 52)
                 }
 
                 Button(action: onOpenWorkspace) {
-                    Label("打开完整工作区", systemImage: "arrow.up.forward.app")
+                    Label("Mở toàn bộ không gian làm việc", systemImage: "arrow.up.forward.app")
                         .font(.subheadline.weight(.medium))
                         .padding(.leading, 28)
                 }
@@ -598,7 +598,7 @@ private struct WorkspaceHierarchySection: View {
                         Text("/workspace")
                             .font(.body.weight(.semibold))
                             .foregroundStyle(.primary)
-                        Text("\(files.count) 个文件 · \(mounts.count) 个挂载 · \(isRunning ? "正在运行" : "本机就绪")")
+                        Text("\(files.count) tệp · \(mounts.count) gắn kết · \(isRunning ? "Đang chạy" : "Trên máy đã sẵn sàng")")
                             .font(.caption)
                             .foregroundStyle(.secondary)
                             .lineLimit(1)
@@ -644,10 +644,10 @@ private struct WorkspaceHierarchySection: View {
 
     private func mountStatusTitle(_ status: WorkspaceStore.MountStatus) -> String {
         switch status {
-        case .active: "已连接"
-        case .staleBookmark: "需重新授权"
-        case .permissionDenied: "权限被拒绝"
-        case .unavailable: "不可用"
+        case .active: "Đã kết nối"
+        case .staleBookmark: "Cần cấp quyền lại"
+        case .permissionDenied: "Quyền bị từ chối"
+        case .unavailable: "Không khả dụng"
         }
     }
 
@@ -708,17 +708,17 @@ private enum SessionCollectionScope: String, CaseIterable, Identifiable {
 
     var title: String {
         switch self {
-        case .active: "当前"
-        case .archived: "归档"
-        case .all: "全部"
+        case .active: "Hiện tại"
+        case .archived: "Lưu trữ"
+        case .all: "Tất cả"
         }
     }
 
     var sectionTitle: String {
         switch self {
-        case .active: "项目"
-        case .archived: "已归档"
-        case .all: "全部项目"
+        case .active: "Dự án"
+        case .archived: "Đã lưu trữ"
+        case .all: "Tất cả dự án"
         }
     }
 
@@ -740,9 +740,9 @@ private enum SessionSortOrder: String, CaseIterable, Identifiable {
 
     var title: String {
         switch self {
-        case .updatedNewest: "最近更新"
-        case .createdNewest: "最近创建"
-        case .title: "标题"
+        case .updatedNewest: "Mới cập nhật"
+        case .createdNewest: "Mới tạo"
+        case .title: "Tiêu đề"
         }
     }
 
@@ -766,13 +766,13 @@ private enum SessionDisplayStatus: Equatable {
 
     var title: String {
         switch self {
-        case .running: "运行中"
-        case let .waiting(count): "排队 \(count)"
-        case .resumable: "可继续"
-        case .completed: "已完成"
-        case .ready: "就绪"
-        case .current: "当前"
-        case .archived: "已归档"
+        case .running: "Đang chạy"
+        case let .waiting(count): "Hàng đợi \(count)"
+        case .resumable: "Có thể tiếp tục"
+        case .completed: "Đã xong"
+        case .ready: "Sẵn sàng"
+        case .current: "Hiện tại"
+        case .archived: "Đã lưu trữ"
         }
     }
 
@@ -860,10 +860,10 @@ private struct SessionRow: View {
                         systemImage: status.systemImage,
                         tint: status.color
                     )
-                    Text("\(session.messageCount) 条消息")
+                    Text("\(session.messageCount) tin nhắn")
                     if session.forkedFromSessionID != nil {
                         Text("·").accessibilityHidden(true)
-                        Label("分叉", systemImage: "arrow.triangle.branch")
+                        Label("Rẽ nhánh", systemImage: "arrow.triangle.branch")
                             .labelStyle(.titleAndIcon)
                     }
                 }
@@ -875,7 +875,7 @@ private struct SessionRow: View {
             if isBusy {
                 ProgressView()
                     .controlSize(.small)
-                    .accessibilityLabel("正在处理项目")
+                    .accessibilityLabel("Đang xử lý dự án")
             }
         }
         .padding(.vertical, 6)
@@ -908,11 +908,11 @@ private struct SessionErrorSection: View {
                 .foregroundStyle(.red)
                 .fixedSize(horizontal: false, vertical: true)
 
-            Button("关闭") {
+            Button("Đóng") {
                 model.errorMessage = nil
             }
         } header: {
-            Label("操作失败", systemImage: "exclamationmark.triangle")
+            Label("Thao tác thất bại", systemImage: "exclamationmark.triangle")
         }
     }
 }
@@ -936,13 +936,13 @@ private struct RenameConversationSheet: View {
         NavigationStack {
             Form {
                 Section {
-                    TextField("项目名称", text: $title)
+                    TextField("Tên dự án", text: $title)
                         .focused($isTitleFocused)
                         .submitLabel(.done)
                         .onSubmit(save)
                 } footer: {
                     HStack {
-                        Text("名称保存在本机，最多 80 个字符。")
+                        Text("Tên được lưu trên máy, tối đa 80 ký tự.")
                         Spacer()
                         Text("\(title.count)/80")
                             .monospacedDigit()
@@ -956,22 +956,22 @@ private struct RenameConversationSheet: View {
                             .foregroundStyle(.red)
                             .fixedSize(horizontal: false, vertical: true)
                     } header: {
-                        Label("无法重命名项目", systemImage: "pencil.slash")
+                        Label("Không đổi tên được dự án", systemImage: "pencil.slash")
                     }
                 }
             }
-            .navigationTitle("重命名项目")
+            .navigationTitle("Đổi tên dự án")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) {
-                    Button("取消") {
+                    Button("Hủy") {
                         dismiss()
                     }
                     .disabled(isSaving)
                 }
 
                 ToolbarItem(placement: .confirmationAction) {
-                    Button("保存", action: save)
+                    Button("Lưu", action: save)
                         .disabled(!canSave)
                 }
             }

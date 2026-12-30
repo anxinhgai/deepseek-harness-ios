@@ -144,13 +144,13 @@ struct DeepSeekSearchProvider: WebSearchProvider {
     var errorDescription: String? {
         switch self {
         case .missingCredential:
-            "DeepSeek 搜索需要 DeepSeek 凭据；当前配置缺失。可在设置中补齐或改用其他搜索后端。"
+            "Tìm kiếm DeepSeek cần thông tin đăng nhập DeepSeek; cấu hình hiện tại thiếu. Có thể bổ sung trong Cài đặt hoặc đổi sang backend tìm kiếm khác."
         case let .transport(detail):
             detail
         case let .endpoint(status, detail):
-            "DeepSeek 搜索端点返回 \(status)。\(detail) 用户可在设置中检查 DeepSeek 凭据或改用其他搜索后端。"
+            "Endpoint tìm kiếm DeepSeek trả về \(status). \(detail) Người dùng có thể kiểm tra thông tin đăng nhập DeepSeek trong Cài đặt hoặc đổi sang backend tìm kiếm khác."
         case .noResultBlocks:
-            "DeepSeek 未返回 web_search_tool_result 块；请求可能未触发原生网页搜索。"
+            "DeepSeek không trả khối web_search_tool_result; yêu cầu có thể chưa kích hoạt tìm kiếm web gốc."
         }
     }
 }

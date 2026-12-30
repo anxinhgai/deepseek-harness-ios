@@ -251,9 +251,9 @@ enum ReasoningMode: String, Codable, CaseIterable, Sendable, Identifiable {
     var title: String {
         switch self {
         case .providerDefault:
-            return "服务默认"
+            return "Mặc định dịch vụ"
         case .off:
-            return "关闭"
+            return "Đóng"
         case .minimal:
             return "Minimal"
         case .low:
@@ -292,26 +292,26 @@ enum AgentConfigurationError: LocalizedError, Sendable {
     var errorDescription: String? {
         switch self {
         case .invalidHTTPSURL:
-            return "API 地址必须是有效的 HTTPS URL。"
+            return "Địa chỉ API phải là URL HTTPS hợp lệ."
         case .emptyModel:
-            return "模型名称不能为空。"
+            return "Tên mô hình không được trống."
         case .invalidInputModalities:
-            return "模型输入类型必须包含 text，且不能包含重复项。"
+            return "Loại đầu vào mô hình phải chứa text, và không chứa mục trùng lặp."
         case .invalidMaxOutputTokens:
-            return "最大输出 Token 必须至少为 128。已知模型会使用其 API 声明的输出上限。"
+            return "Token đầu ra tối đa phải ít nhất 128. Mô hình đã biết sẽ dùng giới hạn đầu ra API của nó khai báo."
         case let .unsupportedProviderWire(providerID):
             let provider = ModelProviderCatalog.descriptor(for: providerID)
             return provider.compatibilityNotice
-                ?? "当前版本尚未实现 \(provider.displayName) 的推理协议。"
+                ?? "Phiên bản hiện tại chưa cài giao thức suy luận của \(provider.displayName)."
         case let .unsupportedModelDiscovery(providerID):
             let provider = ModelProviderCatalog.descriptor(for: providerID)
-            return "当前版本不能从 \(provider.displayName) 远端获取模型列表，请使用内建目录或手动输入模型。"
+            return "Phiên bản hiện tại không lấy danh sách mô hình từ xa của \(provider.displayName) được, hãy dùng danh mục tích hợp hoặc nhập mô hình thủ công."
         case let .unsupportedReasoningMode(providerID, mode):
             let provider = ModelProviderCatalog.descriptor(for: providerID)
-            return "\(provider.displayName) 当前不能使用 \(mode.title) 思考模式；请选“服务默认”或“关闭”。"
+            return "\(provider.displayName) hiện không dùng được chế độ suy luận \(mode.title); hãy chọn “Mặc định dịch vụ” hoặc “Tắt”."
         case let .unsupportedWireCompatibility(providerID):
             let provider = ModelProviderCatalog.descriptor(for: providerID)
-            return "\(provider.displayName) 不使用 OpenAI Chat Completions 兼容配置。"
+            return "\(provider.displayName) không dùng cấu hình tương thích OpenAI Chat Completions."
         }
     }
 }

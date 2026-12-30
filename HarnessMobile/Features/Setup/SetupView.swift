@@ -101,20 +101,20 @@ struct SetupView: View {
     private var navigationTitle: String {
         switch mode {
         case .onboarding:
-            "配置 Harness"
+            "Cấu hình Harness"
         case .editing, .profile:
-            "编辑服务商"
+            "Sửa nhà cung cấp"
         case .addingCatalog:
-            "添加服务商"
+            "Thêm nhà cung cấp"
         case .addingCustom:
-            "自定义服务商"
+            "Nhà cung cấp tùy chỉnh"
         }
     }
 
     private var keyPlaceholder: String {
         guard let existingProfile else { return "API Key" }
         return model.credentialStatus(for: existingProfile) == .configured
-            ? "API Key（留空则保留）"
+            ? "API Key (để trống để giữ nguyên)"
             : "API Key"
     }
 
@@ -125,7 +125,7 @@ struct SetupView: View {
     }
 
     private var selectedModelLabel: String {
-        guard !draft.model.isEmpty else { return "未选择" }
+        guard !draft.model.isEmpty else { return "Chưa chọn" }
         return visibleCatalog.models.first(where: { $0.id == draft.model })?.name
             ?? draft.model
     }
@@ -227,7 +227,7 @@ struct SetupView: View {
             .toolbar {
                 if mode != .onboarding {
                     ToolbarItem(placement: .cancellationAction) {
-                        Button("取消") {
+                        Button("Hủy") {
                             dismiss()
                         }
                     }
@@ -257,7 +257,7 @@ struct SetupView: View {
                     if isSaving {
                         ProgressView()
                     } else {
-                        Text(mode == .onboarding ? "保存并开始" : "保存")
+                        Text(mode == .onboarding ? "Lưu và bắt đầu" : "Lưu")
                             .fontWeight(.semibold)
                     }
                 }
@@ -283,9 +283,9 @@ struct SetupView: View {
         Section {
             if canChangeCatalogProvider {
                 HStack {
-                    Text("服务商")
+                    Text("Nhà cung cấp")
                     Spacer()
-                    Picker("服务商", selection: providerSelection) {
+                    Picker("Nhà cung cấp", selection: providerSelection) {
                         ForEach(ModelProviderCatalog.providers) { provider in
                             Text(provider.displayName).tag(provider.id)
                         }
@@ -296,11 +296,11 @@ struct SetupView: View {
                     .accessibilityIdentifier("provider-picker")
                 }
             } else {
-                LabeledContent("Provider ID", value: profileID.isEmpty ? "未填写" : profileID)
+                LabeledContent("Provider ID", value: profileID.isEmpty ? "Chưa điền" : profileID)
             }
 
             if mode == .addingCustom || (mode == .onboarding && isCustomProfile) {
-                TextField("例如 acme-gateway", text: $profileID)
+                TextField("ví dụ acme-gateway", text: $profileID)
                     .accessibilityIdentifier("provider-id-field")
                     .textInputAutocapitalization(.never)
                     .autocorrectionDisabled()
@@ -308,25 +308,25 @@ struct SetupView: View {
             }
 
             if mode != .onboarding || isCustomProfile {
-                TextField("显示名称", text: $displayName)
+                TextField("Tên hiển thị", text: $displayName)
                     .accessibilityIdentifier("provider-display-name-field")
                     .focused($focusedField, equals: .displayName)
             }
 
             if isCustomProfile {
-                LabeledContent("API 协议", value: "OpenAI Chat Completions")
+                LabeledContent("Giao thức API", value: "OpenAI Chat Completions")
             } else {
                 Text(provider.detail)
                     .font(.footnote)
                     .foregroundStyle(.secondary)
             }
         } header: {
-            Text("服务商")
+            Text("Nhà cung cấp")
         } footer: {
             if mode == .onboarding {
-                Text("稍后可以在设置中修改名称、地址、密钥和模型。")
+                Text("Sau có thể sửa tên, địa chỉ, khóa và mô hình trong Cài đặt.")
             } else {
-                Text("Provider ID 会写入会话和凭据引用，保存后不能改名；显示名称、地址、密钥和模型目录仍可编辑。")
+                Text("Provider ID sẽ ghi vào phiên và tham chiếu thông tin đăng nhập, lưu xong không đổi tên được; tên hiển thị, địa chỉ, khóa và danh mục mô hình vẫn sửa được.")
             }
         }
     }
@@ -349,35 +349,35 @@ struct SetupView: View {
             .focused($focusedField, equals: .apiKey)
             .disabled(isDiscoveringModels)
 
-            DisclosureGroup("OAuth grant（高级）") {
+            DisclosureGroup("OAuth grant (nâng cao)") {
                 SecureField("Access token", text: $oauthAccessToken)
                     .textInputAutocapitalization(.never)
                     .autocorrectionDisabled()
-                SecureField("Refresh token（可选）", text: $oauthRefreshToken)
+                SecureField("Refresh token (tùy chọn)", text: $oauthRefreshToken)
                     .textInputAutocapitalization(.never)
                     .autocorrectionDisabled()
-                TextField("Token endpoint HTTPS URL（可选）", text: $oauthTokenEndpoint)
+                TextField("URL HTTPS endpoint token (tùy chọn)", text: $oauthTokenEndpoint)
                     .keyboardType(.URL)
                     .textInputAutocapitalization(.never)
                     .autocorrectionDisabled()
-                TextField("Client ID（可选）", text: $oauthClientID)
+                TextField("Client ID (tùy chọn)", text: $oauthClientID)
                     .textInputAutocapitalization(.never)
                     .autocorrectionDisabled()
-                TextField("过期时间 ISO 8601（可选）", text: $oauthExpiresAt)
+                TextField("Thời gian hết hạn ISO 8601 (tùy chọn)", text: $oauthExpiresAt)
                     .textInputAutocapitalization(.never)
                     .autocorrectionDisabled()
-                Text("填写 access token 后保存即可作为本 Profile 的凭据；不填写则保留已有 grant。")
+                Text("Điền access token rồi lưu sẽ dùng làm thông tin đăng nhập của Profile này; không điền sẽ giữ grant đã có.")
                     .font(.footnote)
                     .foregroundStyle(.secondary)
             }
             .disabled(isDiscoveringModels)
         } header: {
-            Text("连接")
+            Text("Kết nối")
         } footer: {
             Text(
                 mode == .onboarding
-                    ? "API Key 或 OAuth grant 只存本机 Keychain；模型请求发往所选服务商，Agent Loop 和工具仍在 iPhone 本机执行。"
-                    : "API Key 或 OAuth grant 只写入该 Provider ID 的本机 Keychain 项，并绑定当前 HTTPS 域名和端口。模型推理走所选服务商，Agent Loop 和工具仍在这台 iPhone 内执行。"
+                    ? "API Key hoặc OAuth grant chỉ lưu trong Keychain trên máy; yêu cầu mô hình gửi tới nhà cung cấp đã chọn, vòng Agent và công cụ vẫn thực thi trên iPhone này."
+                    : "API Key hoặc OAuth grant chỉ ghi vào mục Keychain trên máy của Provider ID này, và gắn với tên miền và cổng HTTPS hiện tại. Suy luận mô hình đi qua nhà cung cấp đã chọn, vòng Agent và công cụ vẫn thực thi trong iPhone này."
             )
         }
     }
@@ -385,7 +385,7 @@ struct SetupView: View {
     private var modelSection: some View {
         Section {
             if visibleCatalog.models.isEmpty {
-                Label("当前目录没有内建模型", systemImage: "tray")
+                Label("Danh mục hiện tại không có mô hình tích hợp", systemImage: "tray")
                     .foregroundStyle(.secondary)
             } else {
                 NavigationLink {
@@ -394,12 +394,12 @@ struct SetupView: View {
                         selection: $draft.model
                     )
                 } label: {
-                    LabeledContent("目录选择", value: selectedModelLabel)
+                    LabeledContent("Chọn từ danh mục", value: selectedModelLabel)
                 }
                 .accessibilityIdentifier("model-catalog-link")
             }
 
-            TextField("手动模型 ID", text: $draft.model)
+            TextField("Nhập ID mô hình thủ công", text: $draft.model)
                 .accessibilityIdentifier("model-field")
                 .textInputAutocapitalization(.never)
                 .autocorrectionDisabled()
@@ -410,7 +410,7 @@ struct SetupView: View {
                 isLoading: isDiscoveringModels
             )
 
-            Button("刷新模型", systemImage: "arrow.clockwise") {
+            Button("Làm mới mô hình", systemImage: "arrow.clockwise") {
                 Task {
                     await discoverModels(forceRefresh: true)
                 }
@@ -435,19 +435,19 @@ struct SetupView: View {
                     .foregroundStyle(.red)
             }
         } header: {
-            Text("模型")
+            Text("Mô hình")
         } footer: {
             Text(
                 mode == .onboarding
-                    ? "可从目录选择或直接填写模型 ID；刷新目录只临时使用当前 Key。"
-                    : "目录之外的模型可直接填写。刷新时，当前输入的 Key 只用于本次同源 /models 请求；请求完成后该字段会清空，保存前需要重新输入。"
+                    ? "Có thể chọn từ danh mục hoặc điền thẳng ID mô hình; làm mới danh mục chỉ tạm dùng Key hiện tại."
+                    : "Mô hình ngoài danh mục có thể điền trực tiếp. Khi làm mới, Key đang nhập chỉ dùng cho yêu cầu /models cùng nguồn lần này; yêu cầu xong trường này sẽ xóa sạch, cần nhập lại trước khi lưu."
             )
         }
     }
 
     private var inferenceSection: some View {
         Section {
-            Picker("思考模式", selection: $draft.reasoningMode) {
+            Picker("Chế độ suy luận", selection: $draft.reasoningMode) {
                 ForEach(draft.supportedReasoningModes
                     ?? ReasoningMode.supportedModes(for: draft.providerID)) { mode in
                     Text(mode.title).tag(mode)
@@ -455,29 +455,29 @@ struct SetupView: View {
             }
 
             if provider.wireProtocol == .openAIChatCompletions {
-                Picker("兼容协议", selection: wireProfileBinding) {
+                Picker("Giao thức tương thích", selection: wireProfileBinding) {
                     ForEach(OpenAICompatibleWireProfile.allCases) { profile in
                         Text(profile.title).tag(profile)
                     }
                 }
-                Text("私有网关默认使用保守模式；只有网关明确支持时才开启 OpenAI 或 DeepSeek 扩展字段。")
+                Text("Cổng riêng mặc định dùng chế độ thận trọng; chỉ bật trường mở rộng OpenAI hoặc DeepSeek khi cổng tường minh hỗ trợ.")
                     .font(.footnote)
                     .foregroundStyle(.secondary)
 
-                DisclosureGroup("高级网关兼容") {
+                DisclosureGroup("Tương thích cổng nâng cao") {
                     Toggle(
-                        "发送 reasoning_effort",
+                        "Gửi reasoning_effort",
                         isOn: compatibilityBoolBinding(\.supportsReasoningEffort)
                     )
                     Toggle(
-                        "流式返回用量",
+                        "Trả mức dùng theo stream",
                         isOn: compatibilityBoolBinding(\.supportsUsageInStreaming)
                     )
                     Toggle(
-                        "使用 developer 角色",
+                        "Dùng vai trò developer",
                         isOn: compatibilityBoolBinding(\.supportsDeveloperRole)
                     )
-                    Picker("输出 Token 字段", selection: maxTokensFieldBinding) {
+                    Picker("Trường Token đầu ra", selection: maxTokensFieldBinding) {
                         Text("max_tokens").tag(
                             OpenAICompletionsCompatibility.MaxTokensField.maxTokens
                         )
@@ -486,64 +486,64 @@ struct SetupView: View {
                         )
                     }
                     Toggle(
-                        "工具结果附带 name",
+                        "Kết quả công cụ kèm name",
                         isOn: compatibilityBoolBinding(\.requiresToolResultName)
                     )
                     Toggle(
-                        "工具结果后补 assistant",
+                        "Bổ sung assistant sau kết quả công cụ",
                         isOn: compatibilityBoolBinding(\.requiresAssistantAfterToolResult)
                     )
                     Toggle(
-                        "思考内容转为文本标签",
+                        "Chuyển nội dung suy luận thành thẻ văn bản",
                         isOn: compatibilityBoolBinding(\.requiresThinkingAsText)
                     )
                     Toggle(
-                        "回放 reasoning_content",
+                        "Phát lại reasoning_content",
                         isOn: compatibilityBoolBinding(
                             \.requiresReasoningContentOnAssistantMessages
                         )
                     )
-                    Button("恢复预设兼容项") {
+                    Button("Khôi phục mục tương thích preset") {
                         draft.openAICompatibility = nil
                     }
                 }
             }
 
-            Picker("失败重试", selection: retryModeBinding) {
+            Picker("Thử lại khi lỗi", selection: retryModeBinding) {
                 ForEach(ProviderRetryPolicyConfiguration.Mode.allCases) { mode in
                     Text(mode.title).tag(mode)
                 }
             }
             if effectiveRetryPolicy.mode == .normal {
-                TextField("最大重试次数", value: retryCountBinding, format: .number)
+                TextField("Số lần thử lại tối đa", value: retryCountBinding, format: .number)
                     .keyboardType(.numberPad)
             } else {
-                Text("持续重试会在每次失败后有界退避，直到成功、手动停止或 App 终止；每次重试仍写入轨迹。")
+                Text("Thử lại liên tục sẽ lùi giới hạn mỗi lần lỗi, cho đến thành công, dừng thủ công hoặc App kết thúc; mỗi lần thử lại vẫn ghi vào quỹ đạo.")
                     .font(.footnote)
                     .foregroundStyle(.orange)
             }
 
-            LabeledContent("Agent 循环", value: "无 App 总步数限制")
-            Text("单次模型响应建议最多调用 8 个工具，手机同时执行最多 2 个并发安全工具，其余自动排队。Anthropic 扩展思考需保存签名块，当前仅开放服务默认和关闭。")
+            LabeledContent("Vòng lặp Agent", value: "Không giới hạn tổng số bước trong App")
+            Text("Mỗi phản hồi mô hình đề xuất gọi tối đa 8 công cụ, điện thoại thực thi đồng thời tối đa 2 công cụ an toàn song song, còn lại tự xếp hàng. Suy luận mở rộng Anthropic cần lưu khối ký, hiện chỉ mở mặc định dịch vụ và tắt.")
                 .font(.footnote)
                 .foregroundStyle(.secondary)
         } header: {
-            Label("推理", systemImage: "cpu")
+            Label("Suy luận", systemImage: "cpu")
         }
     }
 
     private var securitySection: some View {
         Section {
             Label(
-                "API Key 与 OAuth grant 仅保存在本机 Keychain，不进入会话、日志或工具环境。",
+                "API Key và OAuth grant chỉ lưu trong Keychain trên máy, không vào phiên, nhật ký hay môi trường công cụ.",
                 systemImage: "lock.shield"
             )
             Label(
-                "移动端 BYOK 无法像自有后端那样完全隐藏 Key；建议使用独立、限额、可撤销的密钥。",
+                "BYOK trên di động không thể ẩn Key hoàn toàn như backend riêng; đề xuất dùng khóa riêng, có hạn mức, thu hồi được.",
                 systemImage: "exclamationmark.shield"
             )
         } header: {
-            Text("安全边界")
+            Text("Ranh giới an toàn")
         }
     }
 
@@ -882,9 +882,9 @@ private struct ModelCatalogStatusView: View {
             if isLoading {
                 ProgressView()
                     .controlSize(.small)
-                Text("正在获取模型…")
+                Text("Đang lấy mô hình…")
             } else {
-                Label("\(sourceTitle) · \(catalog.models.count) 项", systemImage: sourceIcon)
+                Label("\(sourceTitle) · \(catalog.models.count) mục", systemImage: sourceIcon)
             }
             Spacer()
             if let fetchedAt = catalog.fetchedAt, !isLoading {
@@ -900,11 +900,11 @@ private struct ModelCatalogStatusView: View {
     private var sourceTitle: String {
         switch catalog.source {
         case .builtIn:
-            return "内建目录"
+            return "Danh mục tích hợp"
         case .remote:
-            return "服务商返回"
+            return "Nhà cung cấp trả về"
         case .cache:
-            return "本机缓存"
+            return "Bộ nhớ đệm trên máy"
         }
     }
 
@@ -953,9 +953,9 @@ private struct ModelSelectionView: View {
                 HarnessContentUnavailableView.search(text: searchText)
             }
         }
-        .navigationTitle("选择模型")
+        .navigationTitle("Chọn mô hình")
         .navigationBarTitleDisplayMode(.inline)
-        .searchable(text: $searchText, prompt: "搜索模型 ID 或名称")
+        .searchable(text: $searchText, prompt: "Tìm ID hoặc tên mô hình")
     }
 }
 
@@ -994,10 +994,10 @@ private struct ModelSelectionRow: View {
     private var capacityDescription: String? {
         var parts: [String] = []
         if let contextWindow = model.contextWindow {
-            parts.append("上下文 \(contextWindow.formatted())")
+            parts.append("Ngữ cảnh \(contextWindow.formatted())")
         }
         if let maxOutputTokens = model.maxOutputTokens {
-            parts.append("最大输出 \(maxOutputTokens.formatted())")
+            parts.append("Đầu ra tối đa \(maxOutputTokens.formatted())")
         }
         return parts.isEmpty ? nil : parts.joined(separator: " · ")
     }
@@ -1012,13 +1012,13 @@ private enum SetupOAuthError: LocalizedError {
     var errorDescription: String? {
         switch self {
         case .accessTokenRequired:
-            "填写 refresh token 或过期时间前，请先填写 access token。"
+            "Trước khi điền refresh token hoặc thời gian hết hạn, hãy điền access token trước."
         case .invalidExpiry:
-            "OAuth 过期时间必须是 ISO 8601 格式。"
+            "Thời gian hết hạn OAuth phải đúng định dạng ISO 8601."
         case .invalidEndpoint:
-            "OAuth token endpoint URL 无效。"
+            "URL endpoint token OAuth không hợp lệ."
         case .endpointAndClientIDRequired:
-            "填写 token endpoint 时必须同时填写 client ID，反之亦然。"
+            "Khi điền token endpoint phải điền đồng thời client ID, ngược lại cũng vậy."
         }
     }
 }

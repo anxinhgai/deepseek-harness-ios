@@ -542,45 +542,45 @@ enum ProviderProfileError: LocalizedError, Sendable, Equatable {
     var errorDescription: String? {
         switch self {
         case .invalidID:
-            return "Provider ID 必须以小写字母开头，只能包含小写字母、数字和连字符，且保存后不可修改。"
+            return "Provider ID phải bắt đầu bằng chữ thường, chỉ chứa chữ thường, số và dấu gạch ngang, lưu xong không sửa được."
         case let .duplicateID(id):
-            return "Provider ID“\(id)”已经存在。"
+            return "Provider ID “\(id)” đã tồn tại."
         case let .duplicateCredentialReference(reference):
-            return "凭据引用“\(reference.rawValue)”已经被另一个 Provider Profile 使用。"
+            return "Tham chiếu thông tin đăng nhập “\(reference.rawValue)” đã được Provider Profile khác dùng."
         case .invalidDisplayName:
-            return "服务商显示名称不能为空，且不能超过 96 字节。"
+            return "Tên hiển thị nhà cung cấp không được trống, và không vượt quá 96 byte."
         case .invalidCredentialReference:
-            return "服务商凭据引用无效。"
+            return "Tham chiếu thông tin đăng nhập nhà cung cấp không hợp lệ."
         case .invalidModelID:
-            return "模型 ID 不能为空，且不能超过 256 字节。"
+            return "ID mô hình không được trống, và không vượt quá 256 byte."
         case let .invalidModelInputModalities(id):
-            return "模型 ID“\(id)”的输入类型必须包含 text，且不能重复。"
+            return "Loại đầu vào của ID mô hình “\(id)” phải chứa text, và không trùng lặp."
         case let .invalidModelReasoningModes(id):
-            return "模型 ID“\(id)”的 reasoning 能力声明无效。"
+            return "Khai báo năng lực reasoning của ID mô hình “\(id)” không hợp lệ."
         case let .duplicateModelID(id):
-            return "模型 ID“\(id)”重复。"
+            return "ID mô hình “\(id)” trùng lặp."
         case .emptyDefaultModel:
-            return "默认模型不能为空。"
+            return "Mô hình mặc định không được trống."
         case .customProviderRequiresModel:
-            return "自定义服务商至少需要声明一个模型。"
+            return "Nhà cung cấp tùy chỉnh ít nhất cần khai báo một mô hình."
         case .catalogProtocolMismatch:
-            return "目录服务商不能改成与其内建适配器不同的 API 协议。"
+            return "Nhà cung cấp danh mục không đổi thành giao thức API khác với bộ chuyển đổi tích hợp của nó được."
         case .unsupportedWireProtocol:
-            return "当前原生客户端只支持 OpenAI-compatible Chat Completions 协议。"
+            return "Client native hiện tại chỉ hỗ trợ giao thức OpenAI-compatible Chat Completions."
         case .unsupportedWireCompatibility:
-            return "只有 OpenAI Chat Completions Profile 可以设置兼容协议。"
+            return "Chỉ Profile OpenAI Chat Completions mới thiết lập được giao thức tương thích."
         case .missingActiveProfile:
-            return "默认服务商指向了不存在的 Provider Profile。"
+            return "Nhà cung cấp mặc định trỏ tới Provider Profile không tồn tại."
         case let .missingProfile(id):
-            return "Provider Profile“\(id)”不存在。"
+            return "Provider Profile “\(id)” không tồn tại."
         case .profileIdentityChanged:
-            return "Provider ID 和凭据引用是永久标识，编辑时不能修改。"
+            return "Provider ID và tham chiếu thông tin đăng nhập là định danh vĩnh viễn, khi sửa không đổi được."
         case .profileBusy:
-            return "当前任务仍在运行，停止任务后才能移除这个 Provider Profile。"
+            return "Tác vụ hiện tại vẫn đang chạy, dừng tác vụ rồi mới gỡ Provider Profile này được."
         case .profileRemovalRollbackFailed:
-            return "Provider Profile 删除失败，且无法恢复原目录。请重新启动 App 后检查服务商配置。"
+            return "Xóa Provider Profile thất bại, và không khôi phục được danh mục gốc. Hãy khởi động lại App rồi kiểm tra cấu hình nhà cung cấp."
         case let .unsupportedDirectorySchema(version):
-            return "不支持 Provider Profile 目录版本 \(version)。"
+            return "Không hỗ trợ phiên bản danh mục Provider Profile \(version)."
         }
     }
 }

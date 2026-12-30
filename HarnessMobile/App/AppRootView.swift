@@ -28,7 +28,7 @@ struct AppRootView: View {
     var body: some View {
         Group {
             if !model.isReady {
-                ProgressView("正在载入本地会话…")
+                ProgressView("Đang tải phiên cục bộ…")
             } else if isPluginMarketPreviewRequested {
                 NavigationStack {
                     CommunityPluginMarketView()
@@ -182,26 +182,26 @@ private struct HarnessToolsView: View {
 
     var body: some View {
         List {
-            Section("工作") {
+            Section("Làm việc") {
                 toolRow(
-                    title: "iSH 终端",
-                    detail: "在手机 Alpine 沙箱中执行命令",
+                    title: "Terminal iSH",
+                    detail: "Chạy lệnh trong sandbox Alpine trên điện thoại",
                     systemImage: "terminal.fill",
                     tint: .primary,
                     accessibilityIdentifier: "tool-route-terminal",
                     route: .terminal
                 )
                 toolRow(
-                    title: "任务与轨迹",
-                    detail: "目标、计划、待办与 Harness 调用链",
+                    title: "Tác vụ & Quỹ đạo",
+                    detail: "Mục tiêu, kế hoạch, việc cần làm và chuỗi gọi Harness",
                     systemImage: "rectangle.3.group",
                     tint: .blue,
                     accessibilityIdentifier: "tool-route-console",
                     route: .console
                 )
                 toolRow(
-                    title: "工作区",
-                    detail: "导入、查看与导出本机会话文件",
+                    title: "Không gian làm việc",
+                    detail: "Nhập, xem và xuất tệp phiên trên máy",
                     systemImage: "folder.fill",
                     tint: .orange,
                     accessibilityIdentifier: "tool-route-workspace",
@@ -209,18 +209,18 @@ private struct HarnessToolsView: View {
                 )
             }
 
-            Section("扩展") {
+            Section("Mở rộng") {
                 toolRow(
-                    title: "Cordis 插件",
-                    detail: "管理原生插件、社区插件与动态贡献",
+                    title: "Plugin Cordis",
+                    detail: "Quản lý plugin native, plugin cộng đồng và đóng góp động",
                     systemImage: "puzzlepiece.extension.fill",
                     tint: .purple,
                     accessibilityIdentifier: "tool-route-plugins",
                     route: .plugins
                 )
                 toolRow(
-                    title: "设置",
-                    detail: "模型服务商、权限、后台任务与运行环境",
+                    title: "Cài đặt",
+                    detail: "Nhà cung cấp mô hình, quyền, tác vụ nền và môi trường chạy",
                     systemImage: "gearshape.fill",
                     tint: .gray,
                     accessibilityIdentifier: "tool-route-settings",
@@ -229,7 +229,7 @@ private struct HarnessToolsView: View {
             }
         }
         .harnessCompactListChrome()
-        .navigationTitle("工具")
+        .navigationTitle("Công cụ")
         .navigationBarTitleDisplayMode(.inline)
     }
 

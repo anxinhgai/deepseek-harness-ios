@@ -139,13 +139,13 @@ actor MCPStdioClient {
         switch state {
         case .running:
             guard let initializeResult else {
-                throw MCPClientError.invalidState("客户端正在启动")
+                throw MCPClientError.invalidState("Client đang khởi động")
             }
             return initializeResult
         case .idle, .stopped:
             break
         case .stopping:
-            throw MCPClientError.invalidState("客户端正在停止")
+            throw MCPClientError.invalidState("Client đang dừng")
         }
 
         state = .running
@@ -232,7 +232,7 @@ actor MCPStdioClient {
         arguments: [String: JSONValue]
     ) async throws -> MCPToolCallResult {
         guard state == .running, initializeResult != nil else {
-            throw MCPClientError.invalidState("客户端尚未完成 initialize")
+            throw MCPClientError.invalidState("Client chưa hoàn thành initialize")
         }
         guard let tool = toolsByRawName[rawName] else {
             throw MCPClientError.toolNotFound(rawName)
@@ -328,10 +328,10 @@ actor MCPStdioClient {
             for tool in page.tools {
                 guard !tool.name.isEmpty, tool.name.utf8.count <= 512,
                       !tool.name.contains("\0"), !tool.name.contains("\n"), !tool.name.contains("\r") else {
-                    throw MCPClientError.invalidJSONRPC("tools/list 含有非法工具名称")
+                    throw MCPClientError.invalidJSONRPC("tools/list chứa tên công cụ bất hợp lệ")
                 }
                 guard names.insert(tool.name).inserted else {
-                    throw MCPClientError.invalidJSONRPC("tools/list 重复工具 (tool.name)")
+                    throw MCPClientError.invalidJSONRPC("tools/list trùng lặp công cụ (tool.name)")
                 }
                 discovered.append(tool)
                 guard discovered.count <= configuration.limits.maximumToolCount else {
@@ -349,7 +349,7 @@ actor MCPStdioClient {
                 )
             }
             guard seenCursors.insert(next).inserted else {
-                throw MCPClientError.invalidJSONRPC("tools/list cursor 循环")
+                throw MCPClientError.invalidJSONRPC("tools/list cursor lặp vòng")
             }
             cursor = next
         }
@@ -363,7 +363,7 @@ actor MCPStdioClient {
         timeout: Duration
     ) async throws -> JSONValue {
         guard state == .running else {
-            throw MCPClientError.invalidState("stdio 通道未运行")
+            throw MCPClientError.invalidState("Kênh stdio chưa chạy")
         }
         let requestID = String(nextRequestNumber)
         nextRequestNumber += 1
@@ -495,12 +495,12 @@ actor MCPStdioClient {
             throw MCPClientError.malformedJSON
         }
         guard envelope.jsonrpc == "2.0" else {
-            throw MCPClientError.invalidJSONRPC("jsonrpc 必须是 2.0")
+            throw MCPClientError.invalidJSONRPC("jsonrpc phải là 2.0")
         }
 
         if let method = envelope.method {
             guard envelope.id == nil else {
-                throw MCPClientError.invalidJSONRPC("不支持服务端请求")
+                throw MCPClientError.invalidJSONRPC("Không hỗ trợ yêu cầu phía máy chủ")
             }
             _ = method
             _ = envelope.params
@@ -508,14 +508,14 @@ actor MCPStdioClient {
         }
 
         guard let id = envelope.id else {
-            throw MCPClientError.invalidJSONRPC("响应缺少 id")
+            throw MCPClientError.invalidJSONRPC("Phản hồi thiếu id")
         }
         let key = id.stringValue
         guard let request = pending[key] else {
-            throw MCPClientError.invalidJSONRPC("响应 id 不匹配")
+            throw MCPClientError.invalidJSONRPC("id phản hồi không khớp")
         }
         guard (envelope.result == nil) != (envelope.error == nil) else {
-            throw MCPClientError.invalidJSONRPC("响应必须恰好包含 result 或 error")
+            throw MCPClientError.invalidJSONRPC("Phản hồi phải chứa đúng result hoặc error")
         }
 
         if let remote = envelope.error {
@@ -532,7 +532,7 @@ actor MCPStdioClient {
         }
 
         guard let result = envelope.result else {
-            throw MCPClientError.invalidJSONRPC("响应 result 缺失")
+            throw MCPClientError.invalidJSONRPC("Phản hồi thiếu result")
         }
         let resultBytes = try encodedBytes(result)
         guard resultBytes.count <= configuration.limits.maximumResultPayloadBytes else {
@@ -654,7 +654,7 @@ actor MCPStdioClient {
         do {
             return try decoder.decode(type, from: encodedBytes(value))
         } catch {
-            throw MCPClientError.invalidJSONRPC("结果结构不符合预期")
+            throw MCPClientError.invalidJSONRPC("Cấu trúc kết quả không như kỳ vọng")
         }
     }
 

@@ -291,8 +291,8 @@ enum AgentPresetRegistry {
             id: "standard",
             trust: .system,
             manifest: AgentPresetManifest(
-                name: "标准模式",
-                description: "功能完整的编码 Agent，支持文件编辑、Shell、计划、目标和普通插件贡献工具。",
+                name: "Chế độ Chuẩn",
+                description: "Agent lập trình đầy đủ chức năng, hỗ trợ sửa tệp, Shell, kế hoạch, mục tiêu và công cụ đóng góp plugin thông thường.",
                 order: 1
             ),
             composition: AgentPresetNativeComposition(
@@ -306,8 +306,8 @@ enum AgentPresetRegistry {
             id: "code",
             trust: .system,
             manifest: AgentPresetManifest(
-                name: "PTC 模式",
-                description: "通过生成的 Python Code Mode SDK 在手机 iSH 中组合多步本机工具。",
+                name: "Chế độ PTC",
+                description: "Kết hợp nhiều bước công cụ trên máy trong iSH điện thoại qua SDK Python Code Mode được tạo.",
                 order: 2
             ),
             composition: AgentPresetNativeComposition(
@@ -321,8 +321,8 @@ enum AgentPresetRegistry {
             id: "minimal",
             trust: .system,
             manifest: AgentPresetManifest(
-                name: "极简模式",
-                description: "仅保留本机 iSH Shell 与工作区文件工具的精简编码 Agent。",
+                name: "Chế độ Tối giản",
+                description: "Agent lập trình tinh gọn chỉ giữ Shell iSH trên máy và công cụ tệp không gian làm việc.",
                 order: 3
             ),
             composition: AgentPresetNativeComposition(
@@ -353,8 +353,8 @@ enum AgentPresetRegistry {
             id: "cordis",
             trust: .system,
             manifest: AgentPresetManifest(
-                name: "创造模式",
-                description: "标准能力加上运行时检查、插件实验与可撤销的 Harness 自修改工具。",
+                name: "Chế độ Sáng tạo",
+                description: "Năng lực chuẩn cộng thêm kiểm tra runtime, thí nghiệm plugin và công cụ tự sửa Harness thu hồi được.",
                 order: 4
             ),
             composition: AgentPresetNativeComposition(
@@ -599,36 +599,36 @@ enum AgentPresetError: LocalizedError, Sendable, Equatable {
     var errorDescription: String? {
         switch self {
         case let .invalidID(id):
-            return "Agent preset ID \(id.debugDescription) 必须匹配 [a-z0-9][a-z0-9-]*。"
+            return "ID preset Agent \(id.debugDescription) phải khớp [a-z0-9][a-z0-9-]*."
         case .invalidOrder:
-            return "Agent preset 的 order 必须是有限数值。"
+            return "order của preset Agent phải là số hữu hạn."
         case .invalidPrompt:
-            return "Agent preset Prompt 不能为空或超过 64 KiB。"
+            return "Prompt preset Agent không được trống hoặc vượt quá 64 KiB."
         case .inheritedPromptHasText:
-            return "继承 Prompt 的 preset 不能同时携带替换文本。"
+            return "Preset kế thừa Prompt không mang đồng thời văn bản thay thế được."
         case .invalidToolSelection:
-            return "Agent preset 的工具组合无效。"
+            return "Tổ hợp công cụ của preset Agent không hợp lệ."
         case .invalidPermissionComposition:
-            return "Agent preset 的默认权限高于它允许的最高权限。"
+            return "Quyền mặc định của preset Agent cao hơn quyền cao nhất nó cho phép."
         case .invalidCommandSelection:
-            return "Agent preset 的命令组合无效。"
+            return "Tổ hợp lệnh của preset Agent không hợp lệ."
         case let .unknownPreset(id, available):
-            let choices = available.isEmpty ? "无" : available.joined(separator: "、")
-            return "找不到 Agent preset \(id.debugDescription)；可用：\(choices)。"
+            let choices = available.isEmpty ? "Không" : available.joined(separator: "、")
+            return "Không tìm thấy preset Agent \(id.debugDescription); khả dụng: \(choices)."
         case let .brokenPreset(id, reason):
-            return "Agent preset \(id.debugDescription) 无法挂载：\(reason)"
+            return "Không gắn được preset Agent \(id.debugDescription): \(reason)"
         case .presetLocked:
-            return "Agent preset 当前正在运行中，停止任务后才能切换。"
+            return "Preset Agent hiện đang chạy, dừng tác vụ rồi mới chuyển được."
         case let .presetAlreadyExists(id):
-            return "Agent preset \(id.debugDescription) 已存在，安装不会覆盖。"
+            return "Preset Agent \(id.debugDescription) đã tồn tại, cài sẽ không ghi đè."
         case let .systemPresetIsReserved(id):
-            return "Agent preset \(id.debugDescription) 由 App 提供，用户 registry 不能遮蔽它。"
+            return "Preset Agent \(id.debugDescription) do App cung cấp, sổ đăng ký người dùng không che được nó."
         case .userStoreRequiresUserTrust:
-            return "用户 registry 只接受 trust=user 的 Agent preset。"
+            return "Sổ đăng ký người dùng chỉ nhận preset Agent trust=user."
         case let .unsupportedRegistryVersion(version):
-            return "不支持的 Agent preset registry 版本：\(version)。"
+            return "Phiên bản sổ đăng ký preset Agent không hỗ trợ: \(version)."
         case .corruptRegistry:
-            return "Agent preset registry 已损坏。"
+            return "Sổ đăng ký preset Agent đã hỏng."
         }
     }
 }

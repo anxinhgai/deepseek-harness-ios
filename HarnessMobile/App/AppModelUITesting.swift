@@ -22,7 +22,7 @@ extension AppModel {
 
     func presentLongConversationForUITesting() {
         messages = (0..<1_000).map { index in
-            let payload = "长对话性能夹具"
+            let payload = "Bộ dữ liệu kiểm thử hiệu năng hội thoại dài"
             if index.isMultiple(of: 2) {
                 return AgentMessage.user("perf-message-\(index) \(payload)")
             }
@@ -41,7 +41,7 @@ extension AppModel {
             )
         }
         var presentation = uiTestingRunPresentation()
-        presentation.streamingText = String(repeating: "流式尾部 ", count: 160)
+        presentation.streamingText = String(repeating: "Đuôi stream ", count: 160)
             + "perf-stream-tail"
         presentation.streamingPresentationRevision &+= 1
         selectedRunPresentation = presentation
@@ -50,19 +50,19 @@ extension AppModel {
     func presentChatErrorForUITesting() {
         isConfigured = true
         messages = [
-            AgentMessage.user("继续完成当前任务"),
-            AgentMessage.assistant("当前进度已经保留在这个会话里。")
+            AgentMessage.user("Tiếp tục hoàn thành tác vụ hiện tại"),
+            AgentMessage.assistant("Tiến độ hiện tại đã được giữ trong phiên này.")
         ]
-        errorMessage = "切换应用后连接中断，请重试上一条消息。"
+        errorMessage = "Kết nối gián đoạn sau khi chuyển ứng dụng, hãy thử lại tin nhắn trước."
     }
 
     func presentReasoningForUITesting() {
         isConfigured = true
         messages = [
-            AgentMessage.user("检查当前实现"),
+            AgentMessage.user("Kiểm tra cài đặt hiện tại"),
             AgentMessage.assistant(
-                "检查完成，没有修改模型原始推理内容。",
-                reasoning: "先核对入口，再检查状态与可见操作。"
+                "Kiểm tra xong, không sửa nội dung suy luận gốc của mô hình.",
+                reasoning: "Trước hết đối chiếu điểm vào, rồi kiểm tra trạng thái và thao tác nhìn thấy được."
             )
         ]
     }
@@ -82,7 +82,7 @@ extension AppModel {
             for: firstIdentity
         )
 
-        await createConversation(title: "并发会话 B")
+        await createConversation(title: "Phiên đồng thời B")
         guard let secondSessionID = activeSessionID else { return }
         let secondIdentity = await sessionRunRegistry.allocateIdentity(sessionID: secondSessionID)
         let second = try? await sessionRunRegistry.register(identity: secondIdentity) {
@@ -269,8 +269,8 @@ extension AppModel {
                     name: "Git Tools",
                     repositoryURL: "https://github.com/example/git-tools",
                     repositoryKey: "example/git-tools",
-                    description: "在本机 iSH 中整理提交、分支和变更摘要。",
-                    category: "工具与能力",
+                    description: "Trong iSH trên máy này, sắp xếp commit, nhánh và tóm tắt thay đổi.",
+                    category: "Công cụ & Năng lực",
                     compatibility: .supported,
                     unsupportedReason: nil,
                     installed: false,
@@ -282,10 +282,10 @@ extension AppModel {
                     name: "Memory Notes",
                     repositoryURL: "https://github.com/example/memory-notes",
                     repositoryKey: "example/memory-notes",
-                    description: "为 Agent 提供可插拔的本地 Markdown 记忆索引。",
-                    category: "记忆",
+                    description: "Cung cấp chỉ mục bộ nhớ Markdown cục bộ có thể cắm cho Agent.",
+                    category: "Bộ nhớ",
                     compatibility: .review,
-                    unsupportedReason: "安装时会在手机内校验 Host 服务兼容性。",
+                    unsupportedReason: "Khi cài sẽ kiểm tra tính tương thích dịch vụ Host trong điện thoại.",
                     installed: true,
                     installedPluginID: "memory-notes",
                     installedVersion: "1.2.0"
@@ -295,8 +295,8 @@ extension AppModel {
                     name: "File Memory Native",
                     repositoryURL: "https://github.com/example/file-memory",
                     repositoryKey: "example/file-memory",
-                    description: "按对话隔离、可动态注入上下文的原生文件记忆插件。",
-                    category: "记忆",
+                    description: "Plugin bộ nhớ tệp native cách ly theo hội thoại, có thể tiêm ngữ cảnh động.",
+                    category: "Bộ nhớ",
                     compatibility: .supported,
                     unsupportedReason: nil,
                     installed: true,
@@ -308,10 +308,10 @@ extension AppModel {
                     name: "Desktop Theme",
                     repositoryURL: "https://github.com/example/desktop-theme",
                     repositoryKey: "example/desktop-theme",
-                    description: "仅提供桌面 Web Client 主题，手机 Host 不执行。",
-                    category: "主题与外观",
+                    description: "Chỉ cung cấp chủ đề Web Client desktop, Host điện thoại không thực thi.",
+                    category: "Chủ đề & Ngoại hình",
                     compatibility: .unsupported,
-                    unsupportedReason: "该分类主要注入 DSH 桌面 Web UI，当前手机端不兼容。",
+                    unsupportedReason: "Danh mục này chủ yếu tiêm vào Web UI desktop DSH, bản điện thoại hiện tại không tương thích.",
                     installed: false,
                     installedPluginID: nil,
                     installedVersion: nil
@@ -323,7 +323,7 @@ extension AppModel {
                 id: "memory-notes",
                 name: "Memory Notes",
                 version: "1.2.0",
-                description: "为 Agent 提供可插拔的本地 Markdown 记忆索引。",
+                description: "Cung cấp chỉ mục bộ nhớ Markdown cục bộ có thể cắm cho Agent.",
                 license: "MIT",
                 source: ISHMarketplacePluginSource(
                     kind: .market,
@@ -342,7 +342,7 @@ extension AppModel {
             id: "native-agent.file-memory",
             name: "File Memory Native",
             version: "1.0.0-native",
-            description: "按对话隔离的原生文件记忆插件。",
+            description: "Plugin bộ nhớ tệp native cách ly theo hội thoại.",
             source: ISHMarketplacePluginSource(
                 kind: .github,
                 location: "https://github.com/example/file-memory"
@@ -370,8 +370,8 @@ extension AppModel {
                     "properties": .object([
                         "maxRecallChars": .object([
                             "type": .string("integer"),
-                            "title": .string("最大回忆字符数"),
-                            "description": .string("单次注入到上下文的字符上限。"),
+                            "title": .string("Số ký tự hồi tưởng tối đa"),
+                            "description": .string("Giới hạn ký tự mỗi lần tiêm vào ngữ cảnh."),
                             "minimum": .number(256),
                             "maximum": .number(32_768),
                             "default": .number(6_000)
@@ -386,8 +386,8 @@ extension AppModel {
             tools: [],
             toolGuards: [],
             compatibilityNotes: [
-                "桌面 Node fs 已替换为 iPhone 工作区文件系统。",
-                "每个对话使用独立存储目录。"
+                "Node fs trên desktop đã thay bằng hệ thống tệp không gian làm việc iPhone.",
+                "Mỗi hội thoại dùng thư mục lưu trữ riêng."
             ]
         )
         nativeAgentPlugins = [nativePlugin]
@@ -409,14 +409,14 @@ extension AppModel {
                         "properties": .object([
                             "autoIndex": .object([
                                 "type": .string("boolean"),
-                                "title": .string("自动索引"),
-                                "description": .string("保存文件后自动更新本地记忆索引。"),
+                                "title": .string("Tự động lập chỉ mục"),
+                                "description": .string("Sau khi lưu tệp tự động cập nhật chỉ mục bộ nhớ cục bộ."),
                                 "default": .bool(true)
                             ]),
                             "maxItems": .object([
                                 "type": .string("integer"),
-                                "title": .string("最大记录数"),
-                                "description": .string("单个命名空间保留的记录上限。"),
+                                "title": .string("Số bản ghi tối đa"),
+                                "description": .string("Giới hạn bản ghi mỗi không gian tên giữ lại."),
                                 "minimum": .number(10),
                                 "maximum": .number(500),
                                 "default": .number(50)
@@ -447,35 +447,35 @@ extension AppModel {
             now: timestamp
         )
         trace.finishedAt = timestamp.addingTimeInterval(12)
-        trace.outcome = "失败：检测到未审计的 Web client contribution。"
+        trace.outcome = "Thất bại: phát hiện đóng góp Web client chưa kiểm toán."
         trace.diagnostic = NativeAgentCompilationDiagnostic(
             code: "UNSUPPORTED_CLIENT_CONTRIBUTION",
             stage: NativePluginCompilationStage.validation.rawValue,
-            message: "该插件请求 Web client slot；手机端不动态加载 Web 或 Swift 代码。",
+            message: "Plugin này yêu cầu slot Web client; bản điện thoại không nạp động mã Web hay Swift.",
             retryable: false,
-            suggestedAction: "删除 Web client contribution，改用受控 native manifest 后重新编译。"
+            suggestedAction: "Xóa đóng góp Web client, đổi dùng manifest native có kiểm soát rồi biên dịch lại."
         )
         trace.steps = trace.steps.map { step in
             var updated = step
             switch step.stage {
             case .sourceAcquisition:
                 updated.state = .succeeded
-                updated.detail = "源码快照已完成，凭据仍留在 Keychain。"
+                updated.detail = "Ảnh chụp mã nguồn đã hoàn thành, thông tin đăng nhập vẫn nằm trong Keychain."
             case .sourceAnalysis:
                 updated.state = .succeeded
-                updated.detail = "已识别插件贡献和本机 Host 边界。"
+                updated.detail = "Đã nhận diện đóng góp plugin và ranh giới Host trên máy."
             case .adaptability:
                 updated.state = .succeeded
-                updated.detail = "核心能力可投影为受控原生清单。"
+                updated.detail = "Năng lực cốt lõi có thể chiếu thành manifest native có kiểm soát."
             case .modelCompilation:
                 updated.state = .succeeded
-                updated.detail = "Agent 已返回候选原生插件清单。"
+                updated.detail = "Agent đã trả manifest plugin native ứng viên."
             case .validation:
                 updated.state = .failed
-                updated.detail = "拒绝未审计的 Web client contribution。"
+                updated.detail = "Từ chối đóng góp Web client chưa được kiểm toán."
             case .nativeInstallation, .ishFallback:
                 updated.state = .skipped
-                updated.detail = "校验失败，未继续执行。"
+                updated.detail = "Kiểm tra thất bại, chưa tiếp tục thực thi."
             }
             updated.updatedAt = timestamp
             return updated
@@ -486,14 +486,14 @@ extension AppModel {
                 timestamp: timestamp,
                 stage: .sourceAcquisition,
                 state: .succeeded,
-                message: "源码快照已完成，凭据仍留在 Keychain。"
+                message: "Ảnh chụp mã nguồn đã hoàn thành, thông tin đăng nhập vẫn nằm trong Keychain."
             ),
             NativePluginCompilationLogEntry(
                 id: UUID(uuidString: "00000000-0000-0000-0000-000000000010")!,
                 timestamp: timestamp.addingTimeInterval(12),
                 stage: .validation,
                 state: .failed,
-                message: "拒绝未审计的 Web client contribution。"
+                message: "Từ chối đóng góp Web client chưa được kiểm toán."
             ),
         ]
         nativePluginCompilationTrace = trace

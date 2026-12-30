@@ -39,7 +39,7 @@ struct AgentProviderBundleInstallStatus: Sendable, Equatable {
         Self(
             bundleID: id,
             phase: .unknown,
-            message: "尚未检查手机 iSH 中的安装状态。",
+            message: "Chưa kiểm tra trạng thái cài trong iSH trên điện thoại.",
             installedVersion: nil,
             didInstall: false
         )
@@ -66,21 +66,21 @@ enum AgentProviderBundleInstallError: LocalizedError, Sendable, Equatable {
     var errorDescription: String? {
         switch self {
         case .alreadyInstalling:
-            "这个 Profile Bundle 已在安装。"
+            "Profile Bundle này đang cài."
         case .invalidCatalogContract:
-            "内置 Profile Bundle 安装清单不一致，已拒绝安装。"
+            "Manifest cài đặt Profile Bundle tích hợp không nhất quán, đã từ chối cài."
         case .checksumMismatch:
-            "下载文件的 SHA-256 与内置清单不一致，已拒绝安装并保留旧版本。"
+            "SHA-256 của tệp tải xuống lệch manifest tích hợp, đã từ chối cài và giữ bản cũ."
         case let .packageIdentityMismatch(detail):
-            "npm 包身份与内置清单不一致：\(detail)"
+            "Danh tính gói npm lệch manifest tích hợp: \(detail)"
         case let .packageDoesNotDeclareCLI(detail):
-            "npm 包不能忠实安装为声明的 CLI：\(detail)"
+            "Gói npm không cài trung thực thành CLI đã khai báo được: \(detail)"
         case let .unsupportedGuestRuntime(detail):
-            "这个 CLI 不支持当前手机 iSH 运行时：\(detail)"
+            "CLI này không hỗ trợ runtime iSH điện thoại hiện tại: \(detail)"
         case let .installationFailed(detail):
-            "Profile Bundle 本机安装失败：\(detail)"
+            "Cài Profile Bundle trên máy thất bại: \(detail)"
         case .invalidInstallReceipt:
-            "安装事务完成后没有得到可信的本机安装回执。"
+            "Sau khi giao dịch cài đặt hoàn thành không nhận được biên nhận cài trên máy đáng tin."
         }
     }
 }
@@ -160,7 +160,7 @@ actor AgentProviderBundleInstaller {
               Self.hasConsistentCatalogContract(bundle) else {
             return statuses[id] ?? .unknown(id)
         }
-        let checking = Self.status(id, .checking, "正在检查手机 iSH 固定安装目录。")
+        let checking = Self.status(id, .checking, "Đang kiểm tra thư mục cài cố định iSH trên điện thoại.")
         await publish(checking, observer: onEvent)
         do {
             let result = try await execute(
@@ -176,7 +176,7 @@ actor AgentProviderBundleInstaller {
             let failed = Self.status(
                 id,
                 .failed,
-                "无法检查手机 iSH：\(Self.safeDetail(error.localizedDescription))"
+                "Không kiểm tra được iSH trên điện thoại: \(Self.safeDetail(error.localizedDescription))"
             )
             await publish(failed, observer: onEvent)
             return failed
@@ -201,7 +201,7 @@ actor AgentProviderBundleInstaller {
         defer { activeBundleIDs.remove(id) }
 
         await publish(
-            Self.status(id, .preparingRuntime, "正在手机 iSH 中准备受约束安装事务。"),
+            Self.status(id, .preparingRuntime, "Đang chuẩn bị giao dịch cài đặt bị ràng buộc trong iSH trên điện thoại."),
             observer: onEvent
         )
         let command = Self.installCommand(bundle, reinstall: reinstall)
@@ -218,18 +218,18 @@ actor AgentProviderBundleInstaller {
                 }
             )
         } catch is CancellationError {
-            let cancelled = Self.status(id, .cancelled, "安装已取消；旧版本已保留或恢复。")
+            let cancelled = Self.status(id, .cancelled, "Cài đặt đã hủy; phiên bản cũ đã được giữ lại hoặc khôi phục.")
             await publish(cancelled, observer: onEvent)
             throw CancellationError()
         } catch let error as ISHSandboxError where error == .cancelled {
-            let cancelled = Self.status(id, .cancelled, "安装已取消；旧版本已保留或恢复。")
+            let cancelled = Self.status(id, .cancelled, "Cài đặt đã hủy; phiên bản cũ đã được giữ lại hoặc khôi phục.")
             await publish(cancelled, observer: onEvent)
             throw CancellationError()
         } catch {
             let failed = Self.status(
                 id,
                 .failed,
-                "安装进程未完成：\(Self.safeDetail(error.localizedDescription))"
+                "Tiến trình cài chưa hoàn thành: \(Self.safeDetail(error.localizedDescription))"
             )
             await publish(failed, observer: onEvent)
             throw error
@@ -251,7 +251,7 @@ actor AgentProviderBundleInstaller {
         let installed = Self.status(
             id,
             .installed,
-            receipt.didInstall ? "已在手机 iSH 中安装并验证。" : "手机 iSH 中的固定版本已经验证。",
+            receipt.didInstall ? "Đã cài và kiểm chứng trong iSH trên điện thoại." : "Phiên bản cố định trong iSH trên điện thoại đã được kiểm chứng.",
             version: receipt.version,
             didInstall: receipt.didInstall
         )
@@ -261,7 +261,7 @@ actor AgentProviderBundleInstaller {
 
     func cancel(_ id: AgentProviderBundleID, onEvent: AgentProviderBundleInstallObserver = { _ in }) async {
         guard activeBundleIDs.contains(id) else { return }
-        await publish(Self.status(id, .cancelling, "正在取消并回滚安装事务。"), observer: onEvent)
+        await publish(Self.status(id, .cancelling, "Đang hủy và hoàn tác giao dịch cài đặt."), observer: onEvent)
         await cancelExecution(Self.sessionID(id))
     }
 
@@ -322,12 +322,12 @@ actor AgentProviderBundleInstaller {
     ) -> AgentProviderBundleInstallStatus {
         guard result.exitCode == 0,
               result.stdout.contains("HARNESS_PROFILE_INSPECT:installed:\(bundle.installPayload.version)") else {
-            return status(bundle.id, .notInstalled, "手机 iSH 中尚未安装这个固定版本。")
+            return status(bundle.id, .notInstalled, "Trong iSH trên điện thoại chưa cài phiên bản cố định này.")
         }
         return status(
             bundle.id,
             .installed,
-            "手机 iSH 中已安装并验证固定版本。",
+            "Trong iSH trên điện thoại đã cài và kiểm chứng phiên bản cố định.",
             version: bundle.installPayload.version
         )
     }

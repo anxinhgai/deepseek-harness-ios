@@ -574,7 +574,12 @@ actor SessionRunRegistry {
     @discardableResult
     func cancel(_ identity: RunIdentity) async throws -> Bool {
         let entry = try requireExactEntry(identity)
-        let accepted = await entry.handle.cancel()
+        var accepted = await entry.handle.cancel()
+        // The handle deliberately no-ops cancellation while idle (handoff
+        // windows). A user Stop must still land, so force the owned task and
+        // any approval/question waits directly at the state level.
+        if await entry.state.cancelTask(for: identity) { accepted = true }
+        if await entry.state.cancelAllWaits(for: identity) { accepted = true }
         _ = await refreshedSnapshot(for: entry)
         return accepted
     }

@@ -89,16 +89,16 @@ struct SessionModelPickerView: View {
             .environment(\.defaultMinListRowHeight, 44)
             .scrollContentBackground(.hidden)
             .background(HarnessTheme.pageBackground)
-            .navigationTitle("本会话模型")
+            .navigationTitle("Mô hình của phiên này")
             .navigationBarTitleDisplayMode(.inline)
             .searchable(
                 text: $searchText,
                 placement: .navigationBarDrawer(displayMode: .always),
-                prompt: "搜索模型 ID 或名称"
+                prompt: "Tìm ID hoặc tên mô hình"
             )
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) {
-                    Button("取消") {
+                    Button("Hủy") {
                         dismiss()
                     }
                     .disabled(isSaving)
@@ -111,7 +111,7 @@ struct SessionModelPickerView: View {
                             ProgressView()
                                 .controlSize(.small)
                         } else {
-                            Text("完成")
+                            Text("Hoàn thành")
                         }
                     }
                     .disabled(saveIsDisabled)
@@ -124,8 +124,8 @@ struct SessionModelPickerView: View {
             .onChange(of: model.providerDirectory) { _ in
                 reconcileSelectedProfile()
             }
-            .alert("无法保存本会话模型", isPresented: saveErrorPresented) {
-                Button("好") {
+            .alert("Không lưu được mô hình của phiên này", isPresented: saveErrorPresented) {
+                Button("OK") {
                     saveError = nil
                 }
             } message: {
@@ -136,18 +136,18 @@ struct SessionModelPickerView: View {
 
     private var scopeSection: some View {
         Section {
-            Toggle("跟随默认模型设置", isOn: followingGlobalBinding)
+            Toggle("Theo cài đặt mô hình mặc định", isOn: followingGlobalBinding)
                 .accessibilityIdentifier("session-model-follow-global")
 
             if !isFollowingGlobal {
-                Label("该选择只覆盖当前会话，不改变默认服务商配置。", systemImage: "arrow.triangle.2.circlepath")
+                Label("Lựa chọn này chỉ áp dụng cho phiên hiện tại, không đổi cấu hình nhà cung cấp mặc định.", systemImage: "arrow.triangle.2.circlepath")
                     .font(.footnote)
                     .foregroundStyle(.secondary)
             }
         } header: {
-            Text("应用范围")
+            Text("Phạm vi áp dụng")
         } footer: {
-            Text("切换会在下一次模型请求时生效；正在进行的请求不会中途更换服务商。")
+            Text("Việc đổi sẽ có hiệu lực từ yêu cầu mô hình tiếp theo; yêu cầu đang chạy sẽ không đổi nhà cung cấp giữa chừng.")
         }
     }
 
@@ -155,13 +155,13 @@ struct SessionModelPickerView: View {
         Section {
             if model.providerProfiles.isEmpty {
                 HarnessContentUnavailableView(
-                    "没有服务商配置",
+                    "Chưa có cấu hình nhà cung cấp",
                     systemImage: "server.rack",
-                    description: Text("请先在模型与服务商中添加连接。")
+                    description: Text("Hãy thêm kết nối trong mục Mô hình & Nhà cung cấp trước.")
                 )
                 .listRowBackground(Color.clear)
             } else {
-                Picker("服务商配置", selection: profileSelection) {
+                Picker("Cấu hình nhà cung cấp", selection: profileSelection) {
                     ForEach(model.providerProfiles) { profile in
                         Text(profile.displayName)
                             .tag(profile.id)
@@ -216,19 +216,19 @@ struct SessionModelPickerView: View {
             NavigationLink {
                 ProviderProfilesView()
             } label: {
-                Label("管理模型与服务商", systemImage: "slider.horizontal.3")
+                Label("Quản lý mô hình & nhà cung cấp", systemImage: "slider.horizontal.3")
             }
         } header: {
-            Text("服务商")
+            Text("Nhà cung cấp")
         } footer: {
-            Text("这里只能选择已保存的服务商配置；API Key 不会显示，也不能在会话页修改。")
+            Text("Tại đây chỉ chọn được các cấu hình nhà cung cấp đã lưu; API Key không hiển thị và không sửa được tại trang phiên.")
         }
     }
 
     @ViewBuilder
     private var modelSection: some View {
         Section {
-            TextField("手动模型 ID", text: modelIDBinding)
+            TextField("Nhập ID mô hình thủ công", text: modelIDBinding)
                 .textInputAutocapitalization(.never)
                 .autocorrectionDisabled()
                 .disabled(isSaving || model.isRunning || selectedProfile == nil)
@@ -238,7 +238,7 @@ struct SessionModelPickerView: View {
                 HStack(spacing: 8) {
                     ProgressView()
                         .controlSize(.small)
-                    Text("正在获取模型目录…")
+                    Text("Đang lấy danh mục mô hình…")
                 }
                 .font(.footnote)
                 .foregroundStyle(.secondary)
@@ -246,15 +246,15 @@ struct SessionModelPickerView: View {
                 HarnessContentUnavailableView {
                     Label(
                         searchText.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
-                            ? "没有可用模型"
-                            : "没有匹配的模型",
+                            ? "Không có mô hình khả dụng"
+                            : "Không có mô hình phù hợp",
                         systemImage: "tray"
                     )
                 } description: {
                     Text(
                         searchText.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
-                            ? "可在上方手动输入模型 ID。"
-                            : "可修改搜索词，或直接输入模型 ID。"
+                            ? "Có thể nhập ID mô hình thủ công ở phía trên."
+                            : "Có thể sửa từ tìm kiếm hoặc nhập trực tiếp ID mô hình."
                     )
                 }
                 .listRowBackground(Color.clear)
@@ -280,7 +280,7 @@ struct SessionModelPickerView: View {
 
             if !draft.model.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty,
                !selectedModelIsInCatalog {
-                Label("使用手动模型 ID：\(draft.model)", systemImage: "keyboard")
+                Label("Dùng ID mô hình thủ công: \(draft.model)", systemImage: "keyboard")
                     .font(.footnote)
                     .foregroundStyle(.secondary)
                     .fixedSize(horizontal: false, vertical: true)
@@ -305,7 +305,7 @@ struct SessionModelPickerView: View {
                     .fixedSize(horizontal: false, vertical: true)
             }
 
-            Button("刷新模型目录", systemImage: "arrow.clockwise") {
+            Button("Làm mới danh mục mô hình", systemImage: "arrow.clockwise") {
                 Task {
                     await discoverModels(forceRefresh: true)
                 }
@@ -313,9 +313,9 @@ struct SessionModelPickerView: View {
             .disabled(!canRefreshModels || isSaving || model.isRunning)
             .accessibilityIdentifier("session-model-refresh")
         } header: {
-            Text("模型")
+            Text("Mô hình")
         } footer: {
-            Text("刷新只使用该服务商配置已保存在 Keychain 中的同源 API Key。目录之外的模型可直接填写 ID。")
+            Text("Việc làm mới chỉ dùng API Key cùng nguồn đã lưu trong Keychain của cấu hình đó. Mô hình ngoài danh mục có thể điền trực tiếp ID.")
         }
     }
 
@@ -333,16 +333,16 @@ struct SessionModelPickerView: View {
 
     private var inferenceSection: some View {
         Section {
-            Picker("思考模式", selection: $draft.reasoningMode) {
+            Picker("Chế độ suy luận", selection: $draft.reasoningMode) {
                 ForEach(draft.supportedReasoningModes
                     ?? ReasoningMode.supportedModes(for: draft.providerID)) { mode in
                     Text(mode.title).tag(mode)
                 }
             }
         } header: {
-            Text("推理")
+            Text("Suy luận")
         } footer: {
-            Text("可选模式会按当前服务商协议过滤；Anthropic 扩展思考暂不用于需要工具续轮的会话。")
+            Text("Các chế độ tùy chọn sẽ lọc theo giao thức của nhà cung cấp hiện tại; suy luận mở rộng Anthropic tạm thời không dùng cho phiên cần vòng lặp công cụ tiếp nối.")
         }
     }
 
@@ -390,11 +390,11 @@ struct SessionModelPickerView: View {
     private var catalogSourceTitle: String {
         switch visibleCatalog.source {
         case .builtIn:
-            return "配置目录 · \(visibleCatalog.models.count) 项"
+            return "Danh mục cấu hình · \(visibleCatalog.models.count) mục"
         case .remote:
-            return "服务商目录 · \(visibleCatalog.models.count) 项"
+            return "Danh mục nhà cung cấp · \(visibleCatalog.models.count) mục"
         case .cache:
-            return "本机缓存 · \(visibleCatalog.models.count) 项"
+            return "Bộ nhớ đệm trên máy · \(visibleCatalog.models.count) mục"
         }
     }
 
@@ -516,7 +516,7 @@ struct SessionModelPickerView: View {
     }
 
     private func endpointHost(_ baseURL: String) -> String {
-        URLComponents(string: baseURL)?.host ?? "无效地址"
+        URLComponents(string: baseURL)?.host ?? "Địa chỉ không hợp lệ"
     }
 }
 
@@ -636,16 +636,16 @@ private struct SessionProviderStatusView: View {
     }
 
     private var title: String {
-        guard supportsInference else { return "当前协议尚未接入原生推理客户端" }
+        guard supportsInference else { return "Giao thức hiện tại chưa được nối vào client suy luận gốc" }
         switch credentialStatus {
         case .unknown:
-            return "正在检查 API Key"
+            return "Đang kiểm tra API Key"
         case .configured:
-            return "API Key 已配置"
+            return "Đã cấu hình API Key"
         case .missing:
-            return "缺少 API Key，请先编辑该配置"
+            return "Thiếu API Key, hãy chỉnh sửa cấu hình này trước"
         case .originMismatch:
-            return "API 地址已变化，需要重新输入 API Key"
+            return "Địa chỉ API đã đổi, cần nhập lại API Key"
         }
     }
 
@@ -719,10 +719,10 @@ private struct SessionModelRow: View {
     private var capacityDescription: String? {
         var parts: [String] = []
         if let contextWindow = model.contextWindow {
-            parts.append("上下文 \(contextWindow.formatted())")
+            parts.append("Ngữ cảnh \(contextWindow.formatted())")
         }
         if let maxOutputTokens = model.maxOutputTokens {
-            parts.append("最大输出 \(maxOutputTokens.formatted())")
+            parts.append("Đầu ra tối đa \(maxOutputTokens.formatted())")
         }
         return parts.isEmpty ? nil : parts.joined(separator: " · ")
     }

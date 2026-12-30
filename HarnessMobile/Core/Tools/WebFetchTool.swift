@@ -100,33 +100,33 @@ enum WebFetchError: LocalizedError, Sendable, Equatable {
     var errorDescription: String? {
         switch self {
         case .invalidURL:
-            "网址格式无效。"
+            "Định dạng URL không hợp lệ."
         case let .urlTooLong(limit):
-            "网址超过 \(limit) 字节上限。"
+            "URL vượt quá giới hạn \(limit) byte."
         case let .unsupportedScheme(scheme):
-            "不支持 \(scheme)://，web_fetch 只允许 HTTP 和 HTTPS。"
+            "Không hỗ trợ \(scheme)://, web_fetch chỉ cho phép HTTP và HTTPS."
         case .credentialsNotAllowed:
-            "网址中不能包含用户名或密码。"
+            "URL không chứa tên người dùng hoặc mật khẩu được."
         case let .redirectLimitExceeded(limit):
-            "网页跳转超过 \(limit) 次上限。"
+            "Chuyển hướng web vượt quá giới hạn \(limit) lần."
         case let .redirectMissingLocation(status):
-            "HTTP \(status) 跳转响应缺少 Location。"
+            "Phản hồi chuyển hướng HTTP \(status) thiếu Location."
         case let .crossOriginRedirect(origin):
-            "网页跳转到了新的来源 \(origin)，请对该网址单独调用 web_fetch。"
+            "Web chuyển hướng tới nguồn mới \(origin), hãy gọi web_fetch riêng cho URL đó."
         case let .unsupportedContentType(contentType):
-            "不支持网页响应类型：\(contentType)。"
+            "Loại phản hồi web không được hỗ trợ: \(contentType)."
         case let .unsupportedCharset(charset):
-            "不支持网页字符集：\(charset)。"
+            "Bộ ký tự web không được hỗ trợ: \(charset)."
         case let .responseTooLarge(limit):
-            "网页响应超过 \(limit) 字节上限。"
+            "Phản hồi web vượt quá giới hạn \(limit) byte."
         case .invalidResponse:
-            "网页服务返回了无效的 HTTP 响应。"
+            "Dịch vụ web trả về phản hồi HTTP không hợp lệ."
         case let .decodingFailed(charset):
-            "无法使用字符集 \(charset) 解码网页正文。"
+            "Không giải mã thân web bằng bộ ký tự \(charset) được."
         case .timedOut:
-            "网页请求超时。"
+            "Yêu cầu web hết giờ."
         case let .networkFailure(message):
-            "网页请求失败：\(message)"
+            "Yêu cầu web thất bại: \(message)"
         }
     }
 }
@@ -172,9 +172,9 @@ struct WebFetchTool: LocalAgentTool {
         guard let rawURL = arguments["url"]?.stringValue,
               let url = try? WebFetchURLPolicy.validate(rawURL, limits: client.limits),
               let origin = try? WebFetchURLPolicy.normalizedOrigin(for: url) else {
-            return "从手机访问网页"
+            return "Truy cập web từ điện thoại"
         }
-        return "从手机访问网页：\(origin)"
+        return "Truy cập web từ điện thoại: \(origin)"
     }
 
     func isConcurrencySafe(arguments: [String: JSONValue]) throws -> Bool {
@@ -350,7 +350,7 @@ struct WebSearchTool: LocalAgentTool {
 
     func summary(arguments: [String: JSONValue]) -> String {
         let queries = (try? parsedQueries(arguments: arguments)) ?? []
-        return "联网搜索：\(String(queries.joined(separator: ", ").prefix(72)))"
+        return "Tìm kiếm trực tuyến: \(String(queries.joined(separator: ", ").prefix(72)))"
     }
 
     func concurrencyResources(arguments: [String: JSONValue]) throws -> Set<String> {
@@ -393,7 +393,7 @@ struct WebSearchTool: LocalAgentTool {
             "source_count": .number(Double(merged.sources.count)),
             "truncated": .bool(merged.truncated),
             "query_count": .number(Double(queries.count)),
-            "note": .string("搜索在手机上并发执行；结果按查询 round-robin 合并并按 URL 去重。使用 web_fetch 获取页面正文并核对来源。")
+            "note": .string("Tìm kiếm thực thi song song trên điện thoại; kết quả hợp nhất theo vòng round-robin theo truy vấn và khử trùng theo URL. Dùng web_fetch lấy thân trang và đối chiếu nguồn.")
         ]).displayText
     }
 
@@ -498,7 +498,7 @@ struct WebSearchTool: LocalAgentTool {
 
             guard failures.isEmpty else {
                 throw WebFetchError.networkFailure(
-                    "手机直连搜索源均不可用（\(failures.joined(separator: "; "))）"
+                    "Mọi nguồn tìm kiếm kết nối trực tiếp bằng điện thoại đều không khả dụng (\(failures.joined(separator: "; ")))"
                 )
             }
             return []
@@ -868,7 +868,7 @@ enum DeepSeekSearchTransport {
             let detail = String(decoding: data.prefix(400), as: UTF8.self)
             throw DeepSeekSearchError.endpoint(
                 status: http.statusCode,
-                detail: "端点 \(endpoint) 返回 \(http.statusCode)：\(detail)"
+                detail: "Endpoint \(endpoint) trả về \(http.statusCode): \(detail)"
             )
         }
         return try JSONDecoder().decode(JSONValue.self, from: data)
@@ -1309,7 +1309,7 @@ enum ExaSearchTransport {
             let detail = String(decoding: data.prefix(400), as: UTF8.self)
             throw ExaSearchError.endpoint(
                 status: http.statusCode,
-                detail: "端点 \(baseURL) 返回 \(http.statusCode)：\(detail)"
+                detail: "Endpoint \(baseURL) trả về \(http.statusCode): \(detail)"
             )
         }
         return try JSONDecoder().decode(JSONValue.self, from: data)
@@ -1356,7 +1356,7 @@ enum PerplexitySearchTransport {
             let detail = String(decoding: data.prefix(400), as: UTF8.self)
             throw PerplexitySearchError.endpoint(
                 status: http.statusCode,
-                detail: "端点 \(baseURL) 返回 \(http.statusCode)：\(detail)"
+                detail: "Endpoint \(baseURL) trả về \(http.statusCode): \(detail)"
             )
         }
         return try JSONDecoder().decode(JSONValue.self, from: data)

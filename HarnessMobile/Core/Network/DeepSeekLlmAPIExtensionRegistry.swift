@@ -23,11 +23,11 @@ final class DeepSeekLlmAPIExtensionRegistry: @unchecked Sendable {
         var errorDescription: String? {
             switch self {
             case let .malformedField(name):
-                "DeepSeek 请求扩展字段名不合法：\(name)。"
+                "Tên trường mở rộng yêu cầu DeepSeek không hợp lệ: \(name)."
             case let .duplicateField(name):
-                "DeepSeek 请求扩展字段已被认领：\(name)。"
+                "Trường mở rộng yêu cầu DeepSeek đã bị chiếm: \(name)."
             case .capacityReached:
-                "DeepSeek 请求扩展字段数量已达上限。"
+                "Số trường mở rộng yêu cầu DeepSeek đã đạt giới hạn."
             }
         }
     }

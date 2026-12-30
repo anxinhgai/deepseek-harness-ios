@@ -20,7 +20,7 @@ struct TrajectoryView: View {
     @StateObject private var state: TrajectoryViewState
 
     init(
-        navigationTitle: String = "轨迹",
+        navigationTitle: String = "Quỹ đạo",
         state: TrajectoryViewState? = nil
     ) {
         self.navigationTitle = navigationTitle
@@ -49,7 +49,7 @@ struct TrajectoryView: View {
                 )
             }
 
-            Picker("轨迹视图", selection: $state.mode) {
+            Picker("Chế độ xem quỹ đạo", selection: $state.mode) {
                 ForEach(TrajectoryLedgerMode.allCases) { candidate in
                     Label(candidate.title, systemImage: candidate.systemImage)
                         .tag(candidate)
@@ -76,7 +76,7 @@ struct TrajectoryView: View {
         .searchable(
             text: $state.query,
             placement: .navigationBarDrawer(displayMode: .always),
-            prompt: "搜索类型、内容、工具或 Call ID"
+            prompt: "Tìm loại, nội dung, công cụ hoặc Call ID"
         )
         .toolbar {
             ToolbarItemGroup(placement: .topBarTrailing) {
@@ -94,8 +94,8 @@ struct TrajectoryView: View {
                     .frame(width: 24, height: 24)
                 }
                 .disabled(state.isRefreshing)
-                .accessibilityLabel("刷新轨迹")
-                .help("刷新轨迹")
+                .accessibilityLabel("Làm mới quỹ đạo")
+                .help("Làm mới quỹ đạo")
             }
         }
         .sheet(item: $state.selectedEvent) { event in
@@ -117,15 +117,15 @@ struct TrajectoryView: View {
         if projection.isEmpty(for: state.mode) {
             HarnessContentUnavailableView(
                 state.query.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
-                    ? "暂无轨迹"
-                    : "没有匹配的轨迹",
+                    ? "Chưa có quỹ đạo"
+                    : "Không có quỹ đạo phù hợp",
                 systemImage: state.query.isEmpty
                     ? "point.3.connected.trianglepath.dotted"
                     : "magnifyingglass",
                 description: Text(
                     state.query.isEmpty
-                        ? "会话运行后，请求、消息和本机工具事件会显示在这里。"
-                        : "尝试搜索事件类型、模型、工具名或 Call ID。"
+                        ? "Sau khi phiên chạy, yêu cầu, tin nhắn và sự kiện công cụ trên máy sẽ hiển thị tại đây."
+                        : "Hãy thử tìm loại sự kiện, mô hình, tên công cụ hoặc Call ID."
                 )
             )
             .frame(maxWidth: .infinity, maxHeight: .infinity)
@@ -144,7 +144,7 @@ struct TrajectoryView: View {
                                 } else {
                                     Image(systemName: "clock.arrow.trianglehead.counterclockwise.rotate.90")
                                 }
-                                Text(model.isLoadingOlderTrajectory ? "正在加载" : "加载更早轨迹")
+                                Text(model.isLoadingOlderTrajectory ? "Đang tải" : "Tải quỹ đạo cũ hơn")
                             }
                             .frame(maxWidth: .infinity)
                             .padding(.vertical, 10)
@@ -228,7 +228,7 @@ struct TrajectoryView: View {
                 .refreshable {
                     await refreshNow()
                 }
-                .accessibilityLabel("轨迹时间线")
+                .accessibilityLabel("Dòng thời gian quỹ đạo")
                 .onChange(of: state.pendingTurnSequence) { sequence in
                     guard let sequence else { return }
                     withAnimation {
@@ -261,30 +261,30 @@ struct TrajectoryView: View {
                     Button {
                         state.collapsedTurnIDs.formUnion(projection.turns.map(\.id))
                     } label: {
-                        Label("折叠所有回合", systemImage: "rectangle.compress.vertical")
+                        Label("Thu gọn mọi vòng", systemImage: "rectangle.compress.vertical")
                     }
                     Button {
                         state.collapsedTurnIDs.subtract(projection.turns.map(\.id))
                     } label: {
-                        Label("展开所有回合", systemImage: "rectangle.expand.vertical")
+                        Label("Mở rộng mọi vòng", systemImage: "rectangle.expand.vertical")
                     }
                 case .calls:
                     Button {
                         state.collapsedCallIDs.formUnion(projection.calls.map(\.id))
                     } label: {
-                        Label("折叠所有调用", systemImage: "rectangle.compress.vertical")
+                        Label("Thu gọn mọi lượt gọi", systemImage: "rectangle.compress.vertical")
                     }
                     Button {
                         state.collapsedCallIDs.subtract(projection.calls.map(\.id))
                     } label: {
-                        Label("展开所有调用", systemImage: "rectangle.expand.vertical")
+                        Label("Mở rộng mọi lượt gọi", systemImage: "rectangle.expand.vertical")
                     }
                 }
             } label: {
                 Image(systemName: "rectangle.compress.vertical")
             }
-            .accessibilityLabel("折叠选项")
-            .help("折叠选项")
+            .accessibilityLabel("Tùy chọn thu gọn")
+            .help("Tùy chọn thu gọn")
         }
     }
 
@@ -332,9 +332,9 @@ enum TrajectoryLedgerMode: String, CaseIterable, Identifiable {
 
     var title: String {
         switch self {
-        case .duration: "耗时"
-        case .turns: "回合"
-        case .calls: "调用"
+        case .duration: "Thời lượng"
+        case .turns: "Vòng"
+        case .calls: "Lượt gọi"
         }
     }
 
@@ -448,7 +448,7 @@ private struct HarnessTraceStrip: View {
                 )
 
                 VStack(alignment: .leading, spacing: 2) {
-                    Text("Harness 运行时")
+                    Text("Runtime Harness")
                         .font(.subheadline.weight(.semibold))
                     Text(detail)
                         .font(.caption2.monospaced())
@@ -467,14 +467,14 @@ private struct HarnessTraceStrip: View {
         .buttonStyle(.plain)
         .background(HarnessTheme.secondarySurface)
         .accessibilityIdentifier("harness-trace-strip")
-        .accessibilityLabel("Harness 运行时轨迹")
+        .accessibilityLabel("Quỹ đạo runtime Harness")
         .accessibilityValue(detail)
     }
 
     private var detail: String {
-        let base = "\(checkpointCount) 个检查点 · \(pluginCount) 个插件"
+        let base = "\(checkpointCount) điểm kiểm tra · \(pluginCount) plugin"
         if failureCount > 0 {
-            return base + " · \(failureCount) 个错误"
+            return base + " · \(failureCount) lỗi"
         }
         if let summary {
             return base + " · " + TrajectoryFormat.duration(summary.durationMilliseconds)
@@ -497,10 +497,10 @@ private struct TrajectoryMetricsHeader: View {
                     HStack(spacing: 0) {
                         durationMetric
                         Divider().frame(height: 36)
-                        TrajectoryPrimaryMetric(title: "回合", value: String(summary.turns))
+                        TrajectoryPrimaryMetric(title: "Vòng", value: String(summary.turns))
                     }
                     HStack(spacing: 0) {
-                        TrajectoryPrimaryMetric(title: "调用", value: String(summary.calls))
+                        TrajectoryPrimaryMetric(title: "Lượt gọi", value: String(summary.calls))
                     }
                 }
             }
@@ -512,34 +512,34 @@ private struct TrajectoryMetricsHeader: View {
                 VStack(spacing: 6) {
                     HStack(spacing: 14) {
                         TrajectorySecondaryMetric(
-                            title: "模型",
+                            title: "Mô hình",
                             value: TrajectoryFormat.duration(summary.modelMilliseconds)
                         )
                         TrajectorySecondaryMetric(
-                            title: "工具",
+                            title: "Công cụ",
                             value: TrajectoryFormat.duration(summary.toolMilliseconds)
                         )
                         TrajectorySecondaryMetric(
-                            title: "首字延迟",
+                            title: "Độ trễ token đầu",
                             value: summary.averageTTFTMilliseconds.map(TrajectoryFormat.duration) ?? "—"
                         )
                         TrajectorySecondaryMetric(
-                            title: "解码",
+                            title: "Giải mã",
                             value: TrajectoryFormat.duration(summary.decodeMilliseconds)
                                 + " · " + TrajectoryFormat.count(summary.decodeTokens) + " tok"
                         )
                     }
                     HStack(spacing: 14) {
                         TrajectorySecondaryMetric(
-                            title: "吞吐",
+                            title: "Thông lượng",
                             value: summary.tokensPerSecond.map { String(format: "%.1f tok/s", $0) } ?? "—"
                         )
                         TrajectorySecondaryMetric(
-                            title: "输出",
+                            title: "Đầu ra",
                             value: TrajectoryFormat.count(summary.outputTokens) + " tok"
                         )
                         TrajectorySecondaryMetric(
-                            title: "缓存",
+                            title: "Bộ nhớ đệm",
                             value: summary.cacheHitRate.map(TrajectoryFormat.percent) ?? "—"
                         )
                     }
@@ -550,39 +550,39 @@ private struct TrajectoryMetricsHeader: View {
         .padding(.vertical, 10)
         .background(HarnessTheme.surface)
         .accessibilityElement(children: .contain)
-        .accessibilityLabel("轨迹统计")
+        .accessibilityLabel("Thống kê quỹ đạo")
     }
 
     @ViewBuilder private var secondaryMetrics: some View {
         TrajectorySecondaryMetric(
-            title: "模型",
+            title: "Mô hình",
             value: TrajectoryFormat.duration(summary.modelMilliseconds)
         )
         TrajectorySecondaryMetric(
-            title: "工具",
+            title: "Công cụ",
             value: TrajectoryFormat.duration(summary.toolMilliseconds)
         )
         TrajectorySecondaryMetric(
-            title: "首字延迟",
+            title: "Độ trễ token đầu",
             value: summary.averageTTFTMilliseconds.map(TrajectoryFormat.duration) ?? "—"
         )
         // Upstream session-stats also folds decode wall time and the tokens
         // that arrived during it, which is what makes throughput derivable.
         TrajectorySecondaryMetric(
-            title: "解码",
+            title: "Giải mã",
             value: TrajectoryFormat.duration(summary.decodeMilliseconds)
                 + " · " + TrajectoryFormat.count(summary.decodeTokens) + " tok"
         )
         TrajectorySecondaryMetric(
-            title: "吞吐",
+            title: "Thông lượng",
             value: summary.tokensPerSecond.map { String(format: "%.1f tok/s", $0) } ?? "—"
         )
         TrajectorySecondaryMetric(
-            title: "输出",
+            title: "Đầu ra",
             value: TrajectoryFormat.count(summary.outputTokens) + " tok"
         )
         TrajectorySecondaryMetric(
-            title: "缓存",
+            title: "Bộ nhớ đệm",
             value: summary.cacheHitRate.map(TrajectoryFormat.percent) ?? "—"
         )
     }
@@ -591,15 +591,15 @@ private struct TrajectoryMetricsHeader: View {
         HStack(spacing: 0) {
             durationMetric
             Divider().frame(height: 36)
-            TrajectoryPrimaryMetric(title: "回合", value: String(summary.turns))
+            TrajectoryPrimaryMetric(title: "Vòng", value: String(summary.turns))
             Divider().frame(height: 36)
-            TrajectoryPrimaryMetric(title: "调用", value: String(summary.calls))
+            TrajectoryPrimaryMetric(title: "Lượt gọi", value: String(summary.calls))
         }
     }
 
     private var durationMetric: some View {
         TrajectoryPrimaryMetric(
-            title: "耗时",
+            title: "Thời lượng",
             value: TrajectoryFormat.duration(summary.durationMilliseconds)
         )
     }
@@ -621,7 +621,7 @@ private struct SessionTurnOutlineRail: View {
                     Button { action(entry) } label: {
                         VStack(alignment: .leading, spacing: 3) {
                             HStack(spacing: 4) {
-                                Text("回合 \(entry.turn)")
+                                Text("Vòng \(entry.turn)")
                                     .font(.caption.weight(.semibold))
                                 Text("#\(entry.seq)")
                                     .font(.caption2.monospaced())
@@ -637,7 +637,7 @@ private struct SessionTurnOutlineRail: View {
                                     .foregroundStyle(.secondary)
                                     .lineLimit(1)
                             } else {
-                                Text("尚无摘要")
+                                Text("Chưa có tóm tắt")
                                     .font(.caption2)
                                     .foregroundStyle(.secondary)
                             }
@@ -654,18 +654,18 @@ private struct SessionTurnOutlineRail: View {
                     }
                     .buttonStyle(.plain)
                     .accessibilityElement(children: .ignore)
-                    .accessibilityLabel("回合 \(entry.turn)")
+                    .accessibilityLabel("Vòng \(entry.turn)")
                     .accessibilityValue(
-                        [entry.prompt, entry.response].first(where: { !$0.isEmpty }) ?? "尚无摘要"
+                        [entry.prompt, entry.response].first(where: { !$0.isEmpty }) ?? "Chưa có tóm tắt"
                     )
-                    .accessibilityHint("定位到此回合")
+                    .accessibilityHint("Đi tới vòng này")
                 }
             }
             .padding(.horizontal, 14)
             .padding(.vertical, 8)
         }
         .background(HarnessTheme.secondarySurface)
-        .accessibilityLabel("回合大纲")
+        .accessibilityLabel("Đại cương vòng")
     }
 }
 
@@ -826,11 +826,11 @@ private struct TrajectoryTurnSection: Identifiable {
     let events: [SessionEvent]
 
     var title: String {
-        turn.map { "回合 " + String($0) } ?? "回合之间"
+        turn.map { "Vòng " + String($0) } ?? "Giữa các vòng"
     }
 
     var detail: String {
-        String(events.count) + " 个事件 · " + TrajectoryFormat.duration(durationMilliseconds)
+        String(events.count) + " sự kiện · " + TrajectoryFormat.duration(durationMilliseconds)
     }
 
     private var durationMilliseconds: Double {
@@ -850,11 +850,11 @@ private struct TrajectoryCallSection: Identifiable {
     var id: String { callID }
 
     var title: String {
-        events.compactMap(\.toolCallData).first?.name ?? "工具调用"
+        events.compactMap(\.toolCallData).first?.name ?? "Lượt gọi công cụ"
     }
 
     var detail: String {
-        let status = isError ? "错误" : events.contains { $0.toolResultData != nil } ? "已完成" : "运行中"
+        let status = isError ? "Lỗi" : events.contains { $0.toolResultData != nil } ? "Đã xong" : "Đang chạy"
         return status + " · " + TrajectoryFormat.duration(durationMilliseconds) + " · " + callID
     }
 
@@ -911,8 +911,8 @@ private struct TrajectorySectionHeader: View {
         }
         .buttonStyle(.plain)
         .accessibilityLabel(title)
-        .accessibilityValue(isCollapsed ? "已折叠" : "已展开")
-        .accessibilityHint(isCollapsed ? "展开事件" : "折叠事件")
+        .accessibilityValue(isCollapsed ? "Đã thu gọn" : "Đã mở rộng")
+        .accessibilityHint(isCollapsed ? "Mở rộng sự kiện" : "Thu gọn sự kiện")
     }
 }
 
@@ -972,8 +972,8 @@ private struct TrajectoryEventRow: View {
         .buttonStyle(.plain)
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(presentation.kind + "，" + presentation.title)
-        .accessibilityValue("事件 " + String(event.seq))
-        .accessibilityHint("查看事件详情")
+        .accessibilityValue("Sự kiện " + String(event.seq))
+        .accessibilityHint("Xem chi tiết sự kiện")
     }
 }
 
@@ -987,77 +987,77 @@ private struct TrajectoryEventPresentation {
     init(event: SessionEvent) {
         switch event.type {
         case SessionEventVocabulary.requestHeader:
-            kind = "系统"
-            title = "请求头"
-            subtitle = event.requestHeaderData.map { "原因: " + $0.reason.rawValue }
+            kind = "Hệ thống"
+            title = "Header yêu cầu"
+            subtitle = event.requestHeaderData.map { "Lý do: " + $0.reason.rawValue }
             systemImage = "slider.horizontal.3"
             tint = .indigo
 
         case SessionEventVocabulary.requestContext:
-            kind = "上下文"
+            kind = "Ngữ cảnh"
             if let context = event.requestContextData {
                 title = context.provider + " / " + context.model
-                subtitle = context.contextWindow.map { "上下文: " + TrajectoryFormat.count($0) }
+                subtitle = context.contextWindow.map { "Ngữ cảnh: " + TrajectoryFormat.count($0) }
             } else {
-                title = "请求上下文"
+                title = "Ngữ cảnh yêu cầu"
                 subtitle = nil
             }
             systemImage = "brain.head.profile"
             tint = .teal
 
         case SessionEventVocabulary.questionRequested:
-            kind = "提问"
+            kind = "Câu hỏi"
             if let request = event.questionRequestedData {
-                title = request.questions.first?.question ?? "Agent 请求用户输入"
-                subtitle = String(request.questionCount) + " 个问题 · 等待回答"
+                title = request.questions.first?.question ?? "Agent yêu cầu người dùng nhập"
+                subtitle = String(request.questionCount) + " câu hỏi · đang chờ trả lời"
             } else {
-                title = "Agent 请求用户输入"
+                title = "Agent yêu cầu người dùng nhập"
                 subtitle = nil
             }
             systemImage = "questionmark.bubble.fill"
             tint = .orange
 
         case SessionEventVocabulary.questionResolved:
-            kind = "提问"
+            kind = "Câu hỏi"
             if let resolved = event.questionResolvedData {
-                title = resolved.outcome == "answered" ? "用户已回答" : "问题已取消"
+                title = resolved.outcome == "answered" ? "Người dùng đã trả lời" : "Câu hỏi đã hủy"
                 let skipped = resolved.skippedIDs.isEmpty
                     ? nil
-                    : "已跳过: " + resolved.skippedIDs.joined(separator: ", ")
+                    : "Đã bỏ qua: " + resolved.skippedIDs.joined(separator: ", ")
                 subtitle = [resolved.requestID, skipped].compactMap { $0 }.joined(separator: " · ")
             } else {
-                title = "问题已处理"
+                title = "Câu hỏi đã xử lý"
                 subtitle = nil
             }
             systemImage = "checkmark.bubble.fill"
             tint = .green
 
         case SessionEventVocabulary.userMessage:
-            kind = "用户"
-            title = event.data.trajectoryPreview(fallback: "用户消息")
+            kind = "Người dùng"
+            title = event.data.trajectoryPreview(fallback: "Tin nhắn người dùng")
             subtitle = event.surfaceOp?.trajectoryDescription
             systemImage = "person.fill"
             tint = .blue
 
         case SessionEventVocabulary.assistantMessage:
-            kind = "助手"
+            kind = "Trợ lý"
             if let assistant = event.assistantMessageData {
-                title = assistant.message.trajectoryPreview(fallback: "助手消息")
-                subtitle = "回合 " + String(assistant.turn) + " · 步骤 " + String(assistant.step)
+                title = assistant.message.trajectoryPreview(fallback: "Tin nhắn trợ lý")
+                subtitle = "Vòng " + String(assistant.turn) + " · Bước " + String(assistant.step)
             } else {
-                title = "助手消息"
+                title = "Tin nhắn trợ lý"
                 subtitle = nil
             }
             systemImage = "sparkles"
             tint = .purple
 
         case SessionEventVocabulary.toolCall:
-            kind = "工具调用"
+            kind = "Lượt gọi công cụ"
             if let call = event.toolCallData {
                 title = call.name
                 subtitle = call.callID + " · " + call.arguments.trajectorySingleLine(limit: 160)
             } else {
-                title = "工具调用"
+                title = "Lượt gọi công cụ"
                 subtitle = nil
             }
             systemImage = "wrench.and.screwdriver.fill"
@@ -1065,22 +1065,22 @@ private struct TrajectoryEventPresentation {
 
         case SessionEventVocabulary.toolResult:
             let result = event.toolResultData
-            kind = result?.trajectoryIsError == true ? "工具错误" : "工具结果"
-            title = result?.message.trajectoryPreview(fallback: "工具结果") ?? "工具结果"
+            kind = result?.trajectoryIsError == true ? "Lỗi công cụ" : "Kết quả công cụ"
+            title = result?.message.trajectoryPreview(fallback: "Kết quả công cụ") ?? "Kết quả công cụ"
             subtitle = result?.callID
             systemImage = result?.trajectoryIsError == true ? "xmark.circle.fill" : "checkmark.circle.fill"
             tint = result?.trajectoryIsError == true ? .red : .green
 
         case SessionEventVocabulary.turnStart:
-            kind = "回合"
-            title = "回合 " + String(event.turnStartData?.turn ?? 0) + " 开始"
+            kind = "Vòng"
+            title = "Vòng " + String(event.turnStartData?.turn ?? 0) + " Bắt đầu"
             subtitle = nil
             systemImage = "play.circle"
             tint = .secondary
 
         case SessionEventVocabulary.turnEnd:
-            kind = "回合"
-            title = "回合 " + String(event.turnEndData?.turn ?? 0) + " 结束"
+            kind = "Vòng"
+            title = "Vòng " + String(event.turnEndData?.turn ?? 0) + " Kết thúc"
             subtitle = event.turnEndData?.reason.trajectoryPreview(fallback: nil)
             systemImage = "stop.circle"
             tint = .secondary
@@ -1089,26 +1089,26 @@ private struct TrajectoryEventPresentation {
             let route = event.data.objectValue
             let provider = route?["provider"]?.stringValue
             let model = route?["model"]?.stringValue
-            kind = "模型"
+            kind = "Mô hình"
             let joinedRoute = [provider, model].compactMap { $0 }.joined(separator: " / ")
-            title = joinedRoute.isEmpty ? "模型选择" : joinedRoute.trajectorySingleLine(limit: 240)
-            subtitle = route?["reasoningEffort"]?.stringValue.map { "推理强度 \($0)" }
+            title = joinedRoute.isEmpty ? "Lựa chọn mô hình" : joinedRoute.trajectorySingleLine(limit: 240)
+            subtitle = route?["reasoningEffort"]?.stringValue.map { "Cường độ suy luận \($0)" }
             systemImage = "cpu"
             tint = .purple
 
         case SessionEventVocabulary.stepStart, SessionEventVocabulary.stepEnd:
-            kind = "步骤"
+            kind = "Bước"
             if let step = event.stepData {
-                title = "回合 " + String(step.turn) + " · 步骤 " + String(step.step)
+                title = "Vòng " + String(step.turn) + " · Bước " + String(step.step)
             } else {
                 title = event.type
             }
-            subtitle = event.type == SessionEventVocabulary.stepStart ? "开始" : "结束"
+            subtitle = event.type == SessionEventVocabulary.stepStart ? "Bắt đầu" : "Kết thúc"
             systemImage = event.type == SessionEventVocabulary.stepStart ? "arrow.right.circle" : "checkmark.circle"
             tint = .secondary
 
         default:
-            kind = "事件"
+            kind = "Sự kiện"
             title = event.type
             subtitle = event.data.trajectoryPreview(fallback: nil)
             systemImage = "point.3.connected.trianglepath.dotted"
@@ -1130,19 +1130,19 @@ private struct HarnessTraceInspectorView: View {
             List {
                 if let summary {
                     Section {
-                        LabeledContent("耗时", value: TrajectoryFormat.duration(summary.durationMilliseconds))
-                        LabeledContent("回合", value: String(summary.turns))
-                        LabeledContent("调用", value: String(summary.calls))
+                        LabeledContent("Thời lượng", value: TrajectoryFormat.duration(summary.durationMilliseconds))
+                        LabeledContent("Vòng", value: String(summary.turns))
+                        LabeledContent("Lượt gọi", value: String(summary.calls))
                         LabeledContent(
-                            "首字延迟",
+                            "Độ trễ token đầu",
                             value: summary.averageFirstTokenMilliseconds.map(TrajectoryFormat.duration) ?? "—"
                         )
                         LabeledContent(
-                            "缓存",
+                            "Bộ nhớ đệm",
                             value: summary.cacheHitRate.map(TrajectoryFormat.percent) ?? "—"
                         )
                     } header: {
-                        Label("运行", systemImage: "chart.bar.xaxis")
+                        Label("Chạy", systemImage: "chart.bar.xaxis")
                     }
                 }
 
@@ -1160,15 +1160,15 @@ private struct HarnessTraceInspectorView: View {
                         }
                     }
                 } header: {
-                    Label("Harness 事件", systemImage: "point.3.connected.trianglepath.dotted")
+                    Label("Sự kiện Harness", systemImage: "point.3.connected.trianglepath.dotted")
                 }
             }
             .navigationTitle("Harness F12")
             .navigationBarTitleDisplayMode(.inline)
-            .searchable(text: $query, prompt: "搜索 checkpoint、插件或 handler")
+            .searchable(text: $query, prompt: "Tìm checkpoint, plugin hoặc handler")
             .toolbar {
                 ToolbarItem(placement: .confirmationAction) {
-                    Button("完成") { dismiss() }
+                    Button("Hoàn thành") { dismiss() }
                 }
             }
             .sheet(item: $selectedEvent) { event in
@@ -1244,72 +1244,72 @@ private struct HarnessTracePresentation {
         let handlers = event.harnessHandlerDescriptions
         switch event.kind {
         case .checkpointStarted:
-            kind = "检查点"
-            subtitle = handlers.isEmpty ? "默认 Handler" : handlers.joined(separator: " → ")
+            kind = "Điểm kiểm tra"
+            subtitle = handlers.isEmpty ? "Handler mặc định" : handlers.joined(separator: " → ")
             systemImage = "arrow.right.circle"
             tint = .teal
         case .checkpointFinished:
-            kind = "检查点"
-            subtitle = handlers.isEmpty ? "已完成" : handlers.joined(separator: " → ")
+            kind = "Điểm kiểm tra"
+            subtitle = handlers.isEmpty ? "Đã xong" : handlers.joined(separator: " → ")
             systemImage = "checkmark.circle.fill"
             tint = .green
         case .checkpointFailed:
-            kind = "检查点错误"
+            kind = "Lỗi điểm kiểm tra"
             subtitle = event.error ?? handlers.joined(separator: " → ")
             systemImage = "xmark.circle.fill"
             tint = .red
         case .pluginStateChanged:
-            kind = "插件"
+            kind = "Plugin"
             subtitle = [event.pluginID, event.attributes["previousState"]?.stringValue]
                 .compactMap { $0 }
                 .joined(separator: " · ")
             systemImage = "shippingbox.fill"
             tint = .indigo
         case .pluginCleanupFailed:
-            kind = "插件错误"
+            kind = "Lỗi plugin"
             subtitle = event.error ?? event.pluginID
             systemImage = "exclamationmark.triangle.fill"
             tint = .red
         case .settingsRead:
-            kind = "设置"
-            subtitle = event.error ?? event.attributes["namespace"]?.stringValue ?? "配置已加载"
+            kind = "Cài đặt"
+            subtitle = event.error ?? event.attributes["namespace"]?.stringValue ?? "Đã tải cấu hình"
             systemImage = "slider.horizontal.3"
             tint = event.error == nil ? .blue : .red
         case .settingsWrite:
-            kind = "设置"
+            kind = "Cài đặt"
             subtitle = event.error
                 ?? event.attributes["namespace"]?.stringValue
                 ?? event.attributes["status"]?.stringValue
-                ?? "配置已更新"
+                ?? "Đã cập nhật cấu hình"
             systemImage = "slider.horizontal.3"
             tint = event.error == nil ? .blue : .red
         case .settingsConflict:
-            kind = "设置冲突"
+            kind = "Xung đột cài đặt"
             subtitle = event.error ?? event.attributes["namespace"]?.stringValue
             systemImage = "arrow.trianglehead.2.clockwise.rotate.90"
             tint = .orange
         case .modelRequest, .modelFirstToken, .modelCompleted:
-            kind = "模型"
+            kind = "Mô hình"
             subtitle = event.modelStepDescription
             systemImage = "brain.head.profile"
             tint = .purple
         case .toolStarted, .toolFinished:
-            kind = "工具"
+            kind = "Công cụ"
             subtitle = event.callID
             systemImage = "wrench.and.screwdriver.fill"
             tint = .orange
         case .runStarted, .runFinished, .turnStarted, .turnFinished, .stepStarted, .stepFinished:
-            kind = "运行时"
+            kind = "Runtime"
             subtitle = event.modelStepDescription
             systemImage = "point.3.connected.trianglepath.dotted"
             tint = .secondary
         case .backgroundTask:
-            kind = "后台"
+            kind = "Nền"
             subtitle = event.name ?? event.modelStepDescription
             systemImage = "clock.arrow.trianglehead.counterclockwise.rotate.90"
             tint = .teal
         case .error:
-            kind = "错误"
+            kind = "Lỗi"
             subtitle = event.error
             systemImage = "exclamationmark.triangle.fill"
             tint = .red
@@ -1328,29 +1328,29 @@ private struct HarnessTraceEventInspectorView: View {
         NavigationStack {
             List {
                 Section {
-                    LabeledContent("序号", value: String(event.sequence))
-                    LabeledContent("类型", value: event.kind.rawValue)
-                    LabeledContent("名称", value: event.name ?? "—")
-                    LabeledContent("时间") {
+                    LabeledContent("Số thứ tự", value: String(event.sequence))
+                    LabeledContent("Loại", value: event.kind.rawValue)
+                    LabeledContent("Tên", value: event.name ?? "—")
+                    LabeledContent("Thời gian") {
                         Text(event.timestamp, format: .dateTime.year().month().day().hour().minute().second())
                             .monospacedDigit()
                     }
                     if let duration = event.durationMilliseconds {
-                        LabeledContent("耗时", value: TrajectoryFormat.duration(duration))
+                        LabeledContent("Thời lượng", value: TrajectoryFormat.duration(duration))
                     }
                     if let turn = event.turn {
-                        LabeledContent("回合", value: String(turn))
+                        LabeledContent("Vòng", value: String(turn))
                     }
                     if let step = event.step {
-                        LabeledContent("步骤", value: String(step))
+                        LabeledContent("Bước", value: String(step))
                     }
                     if let pluginID = event.pluginID {
-                        LabeledContent("插件") {
+                        LabeledContent("Plugin") {
                             Text(pluginID).font(.footnote.monospaced()).textSelection(.enabled)
                         }
                     }
                 } header: {
-                    Label("事件", systemImage: presentation.systemImage)
+                    Label("Sự kiện", systemImage: presentation.systemImage)
                 }
 
                 if !event.harnessHandlerDescriptions.isEmpty {
@@ -1366,7 +1366,7 @@ private struct HarnessTraceEventInspectorView: View {
                             }
                         }
                     } header: {
-                        Label("Handler 链", systemImage: "link")
+                        Label("Chuỗi Handler", systemImage: "link")
                     }
                 }
 
@@ -1379,7 +1379,7 @@ private struct HarnessTraceEventInspectorView: View {
                                 .frame(maxWidth: .infinity, alignment: .leading)
                         }
                     } header: {
-                        Label("输入", systemImage: "arrow.down.doc")
+                        Label("Đầu vào", systemImage: "arrow.down.doc")
                     }
                 }
 
@@ -1392,7 +1392,7 @@ private struct HarnessTraceEventInspectorView: View {
                                 .frame(maxWidth: .infinity, alignment: .leading)
                         }
                     } header: {
-                        Label("输出", systemImage: "arrow.up.doc")
+                        Label("Đầu ra", systemImage: "arrow.up.doc")
                     }
                 }
 
@@ -1403,7 +1403,7 @@ private struct HarnessTraceEventInspectorView: View {
                             .foregroundStyle(.red)
                             .textSelection(.enabled)
                     } header: {
-                        Label("错误", systemImage: "exclamationmark.triangle")
+                        Label("Lỗi", systemImage: "exclamationmark.triangle")
                     }
                 }
 
@@ -1419,14 +1419,14 @@ private struct HarnessTraceEventInspectorView: View {
                         ProgressView().controlSize(.small)
                     }
                 } header: {
-                    Label("原始 JSON", systemImage: "curlybraces.square")
+                    Label("JSON thô", systemImage: "curlybraces.square")
                 }
             }
             .navigationTitle(presentation.kind)
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .confirmationAction) {
-                    Button("完成") { dismiss() }
+                    Button("Hoàn thành") { dismiss() }
                 }
             }
         }
@@ -1436,7 +1436,7 @@ private struct HarnessTraceEventInspectorView: View {
             formattedEvent = await Task.detached(priority: .userInitiated) {
                 let encoder = JSONEncoder()
                 encoder.outputFormatting = [.prettyPrinted, .sortedKeys, .withoutEscapingSlashes]
-                guard let data = try? encoder.encode(event) else { return "无法编码事件。" }
+                guard let data = try? encoder.encode(event) else { return "Không mã hóa được sự kiện." }
                 return String(decoding: data, as: UTF8.self)
             }.value
         }
@@ -1460,9 +1460,9 @@ private struct TrajectoryEventInspectorView: View {
         NavigationStack {
             List {
                 Section {
-                    LabeledContent("序号", value: String(event.seq))
-                    LabeledContent("类型", value: event.type)
-                    LabeledContent("时间") {
+                    LabeledContent("Số thứ tự", value: String(event.seq))
+                    LabeledContent("Loại", value: event.type)
+                    LabeledContent("Thời gian") {
                         Text(event.trajectoryDate.formatted(
                             .dateTime.year().month().day().hour().minute().second()
                                 .locale(Locale(identifier: "zh_CN"))
@@ -1470,17 +1470,17 @@ private struct TrajectoryEventInspectorView: View {
                             .monospacedDigit()
                     }
                     if event.isIgnorable {
-                        LabeledContent("策略", value: "Ignorable")
+                        LabeledContent("Chính sách", value: "Ignorable")
                     }
                     if let sourceEventSeqs = event.sourceEventSeqs, !sourceEventSeqs.isEmpty {
-                        LabeledContent("来源序号") {
+                        LabeledContent("Số thứ tự nguồn") {
                             Text(sourceEventSeqs.map(String.init).joined(separator: ", "))
                                 .font(.footnote.monospaced())
                                 .textSelection(.enabled)
                         }
                     }
                 } header: {
-                    Label("事件", systemImage: presentation.systemImage)
+                    Label("Sự kiện", systemImage: presentation.systemImage)
                 }
 
                 typedDetailSections
@@ -1496,19 +1496,19 @@ private struct TrajectoryEventInspectorView: View {
                     } else {
                         HStack(spacing: 10) {
                             ProgressView().controlSize(.small)
-                            Text("正在格式化…")
+                            Text("Đang định dạng…")
                                 .foregroundStyle(.secondary)
                         }
                     }
                 } header: {
-                    Label("原始 JSON", systemImage: "curlybraces.square")
+                    Label("JSON thô", systemImage: "curlybraces.square")
                 }
             }
             .navigationTitle(presentation.kind)
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .confirmationAction) {
-                    Button("完成") { dismiss() }
+                    Button("Hoàn thành") { dismiss() }
                 }
             }
         }
@@ -1522,12 +1522,12 @@ private struct TrajectoryEventInspectorView: View {
     private var typedDetailSections: some View {
         if let header = event.requestHeaderData {
             Section {
-                LabeledContent("原因", value: header.reason.rawValue)
+                LabeledContent("Lý do", value: header.reason.rawValue)
                 if let formattedRequestHeader {
                     inspectorPayload(formattedRequestHeader)
                 }
             } header: {
-                Label("请求头", systemImage: "arrow.up.doc")
+                Label("Header yêu cầu", systemImage: "arrow.up.doc")
             }
         }
 
@@ -1536,26 +1536,26 @@ private struct TrajectoryEventInspectorView: View {
             Section {
                 inspectorPayload(formattedUserMessage)
             } header: {
-                Label("用户", systemImage: "person")
+                Label("Người dùng", systemImage: "person")
             }
         }
 
         if let context = event.requestContextData {
             Section {
-                LabeledContent("服务商", value: context.provider)
-                LabeledContent("模型", value: context.model)
+                LabeledContent("Nhà cung cấp", value: context.provider)
+                LabeledContent("Mô hình", value: context.model)
                 if let contextWindow = context.contextWindow {
-                    LabeledContent("上下文窗口", value: TrajectoryFormat.count(contextWindow))
+                    LabeledContent("Cửa sổ ngữ cảnh", value: TrajectoryFormat.count(contextWindow))
                 }
             } header: {
-                Label("请求上下文", systemImage: "contextualmenu.and.cursorarrow")
+                Label("Ngữ cảnh yêu cầu", systemImage: "contextualmenu.and.cursorarrow")
             }
         }
 
         if let assistant = event.assistantMessageData {
             Section {
-                LabeledContent("回合", value: String(assistant.turn))
-                LabeledContent("步骤", value: String(assistant.step))
+                LabeledContent("Vòng", value: String(assistant.turn))
+                LabeledContent("Bước", value: String(assistant.step))
                 if let usage = assistant.usage {
                     usageDetails(usage)
                 }
@@ -1563,7 +1563,7 @@ private struct TrajectoryEventInspectorView: View {
                     inspectorPayload(formattedAssistantMessage)
                 }
             } header: {
-                Label("助手", systemImage: "sparkles")
+                Label("Trợ lý", systemImage: "sparkles")
             }
         }
 
@@ -1571,13 +1571,13 @@ private struct TrajectoryEventInspectorView: View {
             Section {
                 usageDetails(usage)
             } header: {
-                Label("用量", systemImage: "chart.bar")
+                Label("Mức dùng", systemImage: "chart.bar")
             }
         }
 
         if let call = event.toolCallData {
             Section {
-                LabeledContent("名称", value: call.name)
+                LabeledContent("Tên", value: call.name)
                 LabeledContent("Call ID") {
                     Text(call.callID)
                         .font(.footnote.monospaced())
@@ -1592,12 +1592,12 @@ private struct TrajectoryEventInspectorView: View {
                     }
                 }
             } header: {
-                Label("工具调用", systemImage: "wrench.and.screwdriver")
+                Label("Lượt gọi công cụ", systemImage: "wrench.and.screwdriver")
             }
         }
 
         if let result = event.toolResultData {
-            Section(result.trajectoryIsError ? "工具错误" : "工具结果") {
+            Section(result.trajectoryIsError ? "Lỗi công cụ" : "Kết quả công cụ") {
                 if let callID = result.callID {
                     LabeledContent("Call ID") {
                         Text(callID)
@@ -1606,7 +1606,7 @@ private struct TrajectoryEventInspectorView: View {
                     }
                 }
                 if result.trajectoryIsError {
-                    Label("工具返回错误", systemImage: "exclamationmark.triangle.fill")
+                    Label("Công cụ trả về lỗi", systemImage: "exclamationmark.triangle.fill")
                         .foregroundStyle(.red)
                 }
                 if let formattedToolResult {
@@ -1618,17 +1618,17 @@ private struct TrajectoryEventInspectorView: View {
 
     @ViewBuilder
     private func usageDetails(_ usage: SessionTokenUsage) -> some View {
-        LabeledContent("未缓存输入", value: TrajectoryFormat.count(usage.inputTokens))
-        LabeledContent("输出", value: TrajectoryFormat.count(usage.outputTokens))
+        LabeledContent("Đầu vào không đệm", value: TrajectoryFormat.count(usage.inputTokens))
+        LabeledContent("Đầu ra", value: TrajectoryFormat.count(usage.outputTokens))
         if let cacheRead = usage.cacheReadTokens {
-            LabeledContent("缓存读取", value: TrajectoryFormat.count(cacheRead))
+            LabeledContent("Đọc bộ đệm", value: TrajectoryFormat.count(cacheRead))
         }
         if let cacheWrite = usage.cacheWriteTokens {
-            LabeledContent("缓存写入", value: TrajectoryFormat.count(cacheWrite))
+            LabeledContent("Ghi bộ đệm", value: TrajectoryFormat.count(cacheWrite))
         }
-        LabeledContent("缓存命中", value: TrajectoryFormat.cachePercent(usage) ?? "—")
+        LabeledContent("Trúng bộ đệm", value: TrajectoryFormat.cachePercent(usage) ?? "—")
         if let reasoning = usage.reasoningTokens {
-            LabeledContent("思考", value: TrajectoryFormat.count(reasoning))
+            LabeledContent("Suy luận", value: TrajectoryFormat.count(reasoning))
         }
     }
 
@@ -1671,7 +1671,7 @@ private enum TrajectoryJSONFormatter {
     static func event(_ event: SessionEvent) -> String {
         let encoder = JSONEncoder()
         encoder.outputFormatting = [.prettyPrinted, .sortedKeys, .withoutEscapingSlashes]
-        guard let data = try? encoder.encode(event) else { return "无法编码事件。" }
+        guard let data = try? encoder.encode(event) else { return "Không mã hóa được sự kiện." }
         return String(decoding: data, as: UTF8.self)
     }
 

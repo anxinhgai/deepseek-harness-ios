@@ -54,7 +54,7 @@ struct HarnessLiveActivityState: Codable, Hashable, Sendable {
 
         if privacyModeEnabled {
             return HarnessLiveActivityState(
-                sessionTitle: "Harness 任务",
+                sessionTitle: "Tác vụ Harness",
                 phase: phase,
                 detail: phase.privateDetail,
                 toolName: nil,
@@ -67,7 +67,7 @@ struct HarnessLiveActivityState: Codable, Hashable, Sendable {
         }
 
         return HarnessLiveActivityState(
-            sessionTitle: normalized(sessionTitle, fallback: "Harness 任务", limit: 80),
+            sessionTitle: normalized(sessionTitle, fallback: "Tác vụ Harness", limit: 80),
             phase: phase,
             detail: normalized(detail, fallback: phase.privateDetail, limit: 160),
             toolName: normalizedOptional(toolName, limit: 48),
@@ -132,17 +132,17 @@ private extension HarnessLiveActivityPhase {
     var privateDetail: String {
         switch self {
         case .preparing:
-            "正在准备本机任务"
+            "Đang chuẩn bị tác vụ trên máy"
         case .working:
-            "任务正在本机执行"
+            "Tác vụ đang thực thi trên máy"
         case .usingTool:
-            "正在执行已批准的本机工具"
+            "Đang thực thi công cụ trên máy đã phê duyệt"
         case .completed:
-            "任务已完成"
+            "Tác vụ đã hoàn thành"
         case .failed:
-            "任务未完成"
+            "Tác vụ chưa hoàn thành"
         case .interrupted:
-            "任务已被系统中断"
+            "Tác vụ đã bị hệ thống gián đoạn"
         }
     }
 }

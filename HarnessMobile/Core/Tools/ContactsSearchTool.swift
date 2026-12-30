@@ -60,9 +60,9 @@ struct ContactsSearchTool: LocalAgentTool {
 
     func summary(arguments: [String: JSONValue]) -> String {
         guard let parsed = try? parsedArguments(arguments) else {
-            return "搜索本机联系人"
+            return "Tìm danh bạ trên máy"
         }
-        return "在本机联系人中搜索“\(parsed.query)”，最多返回 \(parsed.limit) 项；结果会发送给模型"
+        return "Tìm trong danh bạ trên máy “\(parsed.query)”, tối đa trả \(parsed.limit) mục; kết quả sẽ gửi cho mô hình"
     }
 
     func approvalResources(arguments: [String: JSONValue]) throws -> Set<String> {
@@ -212,11 +212,11 @@ struct SystemDeviceContactSearcher: DeviceContactSearching {
         } catch {
             switch CNContactStore.authorizationStatus(for: .contacts) {
             case .denied:
-                throw MobileNativeToolError.permissionDenied("联系人")
+                throw MobileNativeToolError.permissionDenied("Danh bạ")
             case .restricted:
-                throw MobileNativeToolError.restricted("联系人")
+                throw MobileNativeToolError.restricted("Danh bạ")
             default:
-                throw MobileNativeToolError.operationFailed("联系人搜索")
+                throw MobileNativeToolError.operationFailed("Tìm kiếm danh bạ")
             }
         }
     }
@@ -226,27 +226,27 @@ struct SystemDeviceContactSearcher: DeviceContactSearching {
         case .authorized, .limited:
             return
         case .denied:
-            throw MobileNativeToolError.permissionDenied("联系人")
+            throw MobileNativeToolError.permissionDenied("Danh bạ")
         case .restricted:
-            throw MobileNativeToolError.restricted("联系人")
+            throw MobileNativeToolError.restricted("Danh bạ")
         case .notDetermined:
             do {
                 _ = try await CNContactStore().requestAccess(for: .contacts)
             } catch {
-                throw MobileNativeToolError.operationFailed("联系人授权")
+                throw MobileNativeToolError.operationFailed("Ủy quyền Danh bạ")
             }
             switch CNContactStore.authorizationStatus(for: .contacts) {
             case .authorized, .limited:
                 return
             case .restricted:
-                throw MobileNativeToolError.restricted("联系人")
+                throw MobileNativeToolError.restricted("Danh bạ")
             case .denied, .notDetermined:
-                throw MobileNativeToolError.permissionDenied("联系人")
+                throw MobileNativeToolError.permissionDenied("Danh bạ")
             @unknown default:
-                throw MobileNativeToolError.operationFailed("联系人授权")
+                throw MobileNativeToolError.operationFailed("Ủy quyền Danh bạ")
             }
         @unknown default:
-            throw MobileNativeToolError.operationFailed("联系人授权")
+            throw MobileNativeToolError.operationFailed("Ủy quyền Danh bạ")
         }
     }
 

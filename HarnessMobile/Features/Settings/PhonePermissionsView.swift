@@ -18,14 +18,14 @@ struct PhonePermissionsView: View {
 
     var body: some View {
         Form {
-            permissionSection("隐私访问", capabilities: [
+            permissionSection("Truy cập riêng tư", capabilities: [
                 .camera, .microphone, .speech, .location, .motion,
                 .contacts, .photos, .calendar, .reminders, .mediaLibrary,
             ])
-            permissionSection("系统连接", capabilities: [
+            permissionSection("Kết nối hệ thống", capabilities: [
                 .notifications, .bluetooth, .localNetwork,
             ])
-            permissionSection("额外能力", capabilities: [
+            permissionSection("Năng lực bổ sung", capabilities: [
                 .healthKit, .homeKit, .nfc,
             ])
 
@@ -33,17 +33,17 @@ struct PhonePermissionsView: View {
                 Button {
                     openURL(URL(string: UIApplication.openSettingsURLString)!)
                 } label: {
-                    Label("打开 iOS 设置", systemImage: "gear")
+                    Label("Mở Cài đặt iOS", systemImage: "gear")
                 }
             } footer: {
-                Text("此页面只读取当前状态。权限只会在你主动使用对应功能或批准相关工具调用时由 iOS 请求。")
+                Text("Trang này chỉ đọc trạng thái hiện tại. Quyền chỉ do iOS yêu cầu khi bạn chủ động dùng chức năng tương ứng hoặc phê duyệt lượt gọi công cụ liên quan.")
             }
         }
         .listStyle(.insetGrouped)
         .environment(\.defaultMinListRowHeight, 44)
         .scrollContentBackground(.hidden)
         .background(HarnessTheme.pageBackground)
-        .navigationTitle("手机权限")
+        .navigationTitle("Quyền điện thoại")
         .navigationBarTitleDisplayMode(.inline)
         .refreshable {
             await refresh()
@@ -63,8 +63,8 @@ struct PhonePermissionsView: View {
                     Image(systemName: "arrow.clockwise")
                 }
                 .disabled(isRefreshing)
-                .accessibilityLabel("刷新权限状态")
-                .help("刷新权限状态")
+                .accessibilityLabel("Làm mới trạng thái quyền")
+                .help("Làm mới trạng thái quyền")
             }
         }
     }
@@ -88,8 +88,8 @@ struct PhonePermissionsView: View {
 
     private func sectionIcon(for title: String) -> String {
         switch title {
-        case "隐私访问": return "hand.raised"
-        case "系统连接": return "point.3.connected.trianglepath.dotted"
+        case "Truy cập riêng tư": return "hand.raised"
+        case "Kết nối hệ thống": return "point.3.connected.trianglepath.dotted"
         default: return "sparkles"
         }
     }
@@ -139,19 +139,19 @@ private struct DevicePermissionRow: View {
 private extension DevicePermissionCapability {
     var title: String {
         switch self {
-        case .camera: "相机"
-        case .microphone: "麦克风"
-        case .speech: "语音识别"
-        case .location: "定位"
-        case .motion: "运动与健身"
-        case .notifications: "通知"
-        case .bluetooth: "蓝牙"
-        case .localNetwork: "本地网络"
-        case .contacts: "联系人"
-        case .photos: "照片"
-        case .calendar: "日历"
-        case .reminders: "提醒事项"
-        case .mediaLibrary: "媒体资料库"
+        case .camera: "Máy ảnh"
+        case .microphone: "Micrô"
+        case .speech: "Nhận dạng giọng nói"
+        case .location: "Vị trí"
+        case .motion: "Vận động & Thể dục"
+        case .notifications: "Thông báo"
+        case .bluetooth: "Bluetooth"
+        case .localNetwork: "Mạng cục bộ"
+        case .contacts: "Danh bạ"
+        case .photos: "Ảnh"
+        case .calendar: "Lịch"
+        case .reminders: "Nhắc việc"
+        case .mediaLibrary: "Thư viện đa phương tiện"
         case .healthKit: "HealthKit"
         case .homeKit: "HomeKit"
         case .nfc: "NFC"
@@ -160,30 +160,30 @@ private extension DevicePermissionCapability {
 
     func purpose(for status: DevicePermissionStatus) -> String {
         switch self {
-        case .camera: "用于拍照和本机 OCR。"
-        case .microphone: "用于手机上的语音输入。"
-        case .speech: "用于把语音转换为文字。"
-        case .location: "定位工具只获取一次当前位置。"
-        case .motion: "读取有限时间范围内的活动估计。"
-        case .notifications: "用于本地提醒和任务完成通知。"
-        case .bluetooth: "用于批准后的 BLE 设备操作。"
-        case .localNetwork: "iOS 没有只读状态查询；实际局域网操作才会触发系统流程。"
-        case .contacts: "联系人搜索只返回有限的姓名、电话和邮箱。"
-        case .photos: "区分照片读写、有限访问和仅添加权限。"
-        case .calendar: "支持只写或完全访问，按工具实际请求。"
-        case .reminders: "支持只写或完全访问，按工具实际请求。"
-        case .mediaLibrary: "用于访问本机音乐资料库。"
+        case .camera: "Dùng để chụp ảnh và OCR trên máy."
+        case .microphone: "Dùng cho nhập giọng nói trên điện thoại."
+        case .speech: "Dùng để chuyển giọng nói thành văn bản."
+        case .location: "Công cụ vị trí chỉ lấy vị trí hiện tại một lần."
+        case .motion: "Đọc ước lượng hoạt động trong khoảng thời gian giới hạn."
+        case .notifications: "Dùng cho nhắc cục bộ và thông báo hoàn thành tác vụ."
+        case .bluetooth: "Dùng cho thao tác thiết bị BLE sau khi phê duyệt."
+        case .localNetwork: "iOS không có truy vấn trạng thái chỉ đọc; thao tác LAN thật mới kích hoạt quy trình hệ thống."
+        case .contacts: "Tìm danh bạ chỉ trả về tên, điện thoại và email giới hạn."
+        case .photos: "Phân biệt quyền đọc/ghi ảnh, truy cập giới hạn và chỉ thêm."
+        case .calendar: "Hỗ trợ chỉ ghi hoặc truy cập đầy đủ tùy theo yêu cầu thật của công cụ."
+        case .reminders: "Hỗ trợ chỉ ghi hoặc truy cập đầy đủ tùy theo yêu cầu thật của công cụ."
+        case .mediaLibrary: "Dùng để truy cập thư viện nhạc trên máy."
         case .healthKit:
             switch status {
             case .notIntegrated:
-                "当前签名未包含 HealthKit capability；请使用启用该 entitlement 的设备构建。"
+                "Chữ ký hiện tại không chứa năng lực HealthKit; hãy dùng bản dựng thiết bị bật entitlement này."
             case .unavailable:
-                "此设备不支持 HealthKit。"
+                "Thiết bị này không hỗ trợ HealthKit."
             default:
-                "已接入 typed Swift HealthKit 查询；具体数据类型仍由健康 App 管理授权。"
+                "Đã nối truy vấn typed Swift HealthKit; loại dữ liệu cụ thể vẫn do app Sức khỏe quản lý quyền."
             }
-        case .homeKit: "当前未配置 HomeKit capability。"
-        case .nfc: "没有永久授权；每次扫描使用系统会话。"
+        case .homeKit: "Hiện chưa cấu hình năng lực HomeKit."
+        case .nfc: "Không có quyền vĩnh viễn; mỗi lần quét dùng phiên hệ thống."
         }
     }
 
@@ -227,16 +227,16 @@ private extension DevicePermissionCapability {
 private extension DevicePermissionStatus {
     var title: String {
         switch self {
-        case .notDetermined: "尚未请求"
-        case .authorized: "已允许"
-        case .limited: "有限访问"
-        case .writeOnly: "仅添加/写入"
-        case .denied: "已拒绝"
-        case .restricted: "受限制"
-        case .unavailable: "不可用"
-        case .notIntegrated: "未接入"
-        case .systemManaged: "系统管理"
-        case .sessionOnly: "会话授权"
+        case .notDetermined: "Chưa yêu cầu"
+        case .authorized: "Đã cho phép"
+        case .limited: "Truy cập giới hạn"
+        case .writeOnly: "Chỉ thêm/ghi"
+        case .denied: "Đã từ chối"
+        case .restricted: "Bị hạn chế"
+        case .unavailable: "Không khả dụng"
+        case .notIntegrated: "Chưa nối"
+        case .systemManaged: "Hệ thống quản lý"
+        case .sessionOnly: "Quyền phiên"
         }
     }
 

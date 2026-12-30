@@ -217,9 +217,9 @@ private enum ISHTerminalMode: String, CaseIterable, Identifiable {
     var title: String {
         switch self {
         case .commands:
-            return "命令"
+            return "Lệnh"
         case .terminal:
-            return "终端"
+            return "Terminal"
         }
     }
 }
@@ -231,7 +231,7 @@ struct ISHTerminalView: View {
 
     var body: some View {
         VStack(spacing: 0) {
-            Picker("iSH 模式", selection: $mode) {
+            Picker("Chế độ iSH", selection: $mode) {
                 ForEach(ISHTerminalMode.allCases) { mode in
                     Text(mode.title).tag(mode)
                 }
@@ -276,9 +276,9 @@ private struct ISHCommandConsoleView: View {
 
                     if terminal.records.isEmpty {
                         HarnessContentUnavailableView(
-                            "iSH 命令沙箱",
+                            "Sandbox lệnh iSH",
                             systemImage: "terminal",
-                            description: Text("ARM64 Alpine 在手机本机运行；工作目录是 /workspace。")
+                            description: Text("Alpine ARM64 chạy trên điện thoại này; thư mục làm việc là /workspace.")
                         )
                     } else {
                         ForEach(terminal.records) { record in
@@ -304,7 +304,7 @@ private struct ISHCommandConsoleView: View {
                 Button {
                     terminal.clearCompleted()
                 } label: {
-                    Label("清除已完成记录", systemImage: "trash")
+                    Label("Xóa bản ghi đã hoàn thành", systemImage: "trash")
                         .frame(minWidth: 44, minHeight: 44)
                 }
                 .disabled(terminal.records.allSatisfy { record in
@@ -320,9 +320,9 @@ private struct ISHCommandConsoleView: View {
 
     private var commandBar: some View {
         HStack(alignment: .bottom, spacing: 8) {
-            TextField("输入 Alpine 命令", text: $command, axis: .vertical)
+            TextField("Nhập lệnh Alpine", text: $command, axis: .vertical)
                 .accessibilityIdentifier("ish-command-field")
-                .accessibilityLabel("Alpine 命令")
+                .accessibilityLabel("Lệnh Alpine")
                 .focused($isCommandFocused)
                 .lineLimit(1...5)
                 .textInputAutocapitalization(.never)
@@ -343,7 +343,7 @@ private struct ISHCommandConsoleView: View {
                         .frame(width: 44, height: 44)
                         .background(.red, in: Circle())
                 }
-                .accessibilityLabel("停止命令")
+                .accessibilityLabel("Dừng lệnh")
                 .accessibilityIdentifier("ish-stop-command")
             } else {
                 Button(action: runCommand) {
@@ -353,7 +353,7 @@ private struct ISHCommandConsoleView: View {
                         .background(Color.accentColor, in: Circle())
                 }
                 .disabled(!canRun)
-                .accessibilityLabel("执行命令")
+                .accessibilityLabel("Chạy lệnh")
                 .accessibilityIdentifier("ish-run-command")
             }
         }
@@ -391,9 +391,9 @@ private struct ISHSandboxStatusView: View {
                 switch state {
                 case .idle, .preparing:
                     ProgressView()
-                    Text("正在准备 Alpine")
+                    Text("Đang chuẩn bị Alpine")
                 case .ready:
-                    Label("ARM64 Alpine 已就绪", systemImage: "checkmark.circle.fill")
+                    Label("Alpine ARM64 đã sẵn sàng", systemImage: "checkmark.circle.fill")
                         .foregroundStyle(.green)
                         .accessibilityIdentifier("ish-ready-status")
                 case let .failed(message):
@@ -404,13 +404,13 @@ private struct ISHSandboxStatusView: View {
             }
 
             HStack(spacing: 8) {
-                Label("Linux 网络", systemImage: "network")
+                Label("Mạng Linux", systemImage: "network")
 
                 Spacer()
 
-                Toggle("Linux 网络", isOn: $isGuestNetworkEnabled)
+                Toggle("Mạng Linux", isOn: $isGuestNetworkEnabled)
                     .labelsHidden()
-                    .accessibilityLabel("Linux 网络")
+                    .accessibilityLabel("Mạng Linux")
                     .accessibilityIdentifier("ish-network-toggle")
                     .disabled(state != .ready)
             }
@@ -459,16 +459,16 @@ private struct ISHConsoleRecordView: View {
         case .running:
             ProgressView()
                 .controlSize(.small)
-                .accessibilityLabel("运行中")
+                .accessibilityLabel("Đang chạy")
         case let .completed(code):
             Text("exit \(code)")
                 .foregroundStyle(code == 0 ? .green : .orange)
         case .failed:
             Image(systemName: "exclamationmark.triangle.fill")
                 .foregroundStyle(.red)
-                .accessibilityLabel("执行失败")
+                .accessibilityLabel("Thực thi thất bại")
         case .cancelled:
-            Text("已停止")
+            Text("Đã dừng")
                 .foregroundStyle(.secondary)
         }
     }

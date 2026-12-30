@@ -53,7 +53,7 @@ struct ChatInputBar: View {
 
             if hasStagedImage {
                 HarnessStatusPill(
-                    title: "图片已就绪，可供本机 OCR 工具读取",
+                    title: "Ảnh đã sẵn sàng, công cụ OCR trên máy có thể đọc",
                     systemImage: "text.viewfinder",
                     tint: .accentColor
                 )
@@ -62,7 +62,7 @@ struct ChatInputBar: View {
 
             if hasStagedFile {
                 HarnessStatusPill(
-                    title: "文件已就绪；将只发送类型、名称和大小说明",
+                    title: "Tệp đã sẵn sàng; chỉ gửi thông tin loại, tên và dung lượng",
                     systemImage: "doc.badge.plus",
                     tint: .orange
                 )
@@ -73,13 +73,13 @@ struct ChatInputBar: View {
                 HStack(spacing: 8) {
                     ProgressView()
                         .controlSize(.small)
-                    Text(submissionStatus ?? "正在准备请求")
+                    Text(submissionStatus ?? "Đang chuẩn bị yêu cầu")
                         .font(.caption)
                         .foregroundStyle(.secondary)
                     Spacer()
                 }
                 .accessibilityElement(children: .combine)
-                .accessibilityLabel(submissionStatus ?? "正在准备请求")
+                .accessibilityLabel(submissionStatus ?? "Đang chuẩn bị yêu cầu")
                 .padding(.horizontal, 10)
                 .padding(.vertical, 5)
                 .background(Color.accentColor.opacity(0.08), in: Capsule())
@@ -107,16 +107,16 @@ struct ChatInputBar: View {
         HStack(alignment: .bottom, spacing: 6) {
             Menu {
                 PhotosPicker(selection: $selectedPhoto, matching: .images) {
-                    Label("选择图片", systemImage: "photo")
+                    Label("Chọn ảnh", systemImage: "photo")
                 }
 
                 Button(action: onCamera) {
-                    Label("拍照", systemImage: "camera")
+                    Label("Chụp ảnh", systemImage: "camera")
                 }
                 .disabled(!UIImagePickerController.isSourceTypeAvailable(.camera))
 
                 Button(action: onPickFile) {
-                    Label("选择 PDF、音频或视频", systemImage: "doc")
+                    Label("Chọn tệp đính kèm (PDF, âm thanh, video hoặc bất kỳ tệp nào)", systemImage: "doc")
                 }
             } label: {
                 Image(systemName: "plus")
@@ -124,7 +124,7 @@ struct ChatInputBar: View {
                     .frame(width: 44, height: 44)
                     .background(Color(uiColor: .secondarySystemBackground), in: Circle())
             }
-            .accessibilityLabel("添加内容")
+            .accessibilityLabel("Thêm nội dung")
 
             // Commands are a high-frequency developer action. Keep the
             // standalone entry visible at large Dynamic Type and in VoiceOver.
@@ -135,16 +135,16 @@ struct ChatInputBar: View {
                     .background(Color(uiColor: .secondarySystemBackground), in: Circle())
             }
             .buttonStyle(.plain)
-            .accessibilityLabel("命令")
-            .accessibilityHint("打开开发者命令")
+            .accessibilityLabel("Lệnh")
+            .accessibilityHint("Mở lệnh dành cho nhà phát triển")
 
             TextField(
-                isRunning ? "输入后加入队列" : "输入任务",
+                isRunning ? "Nhập để thêm vào hàng đợi" : "Nhập tác vụ",
                 text: $draft,
                 axis: .vertical
             )
             .accessibilityIdentifier("chat-input")
-            .accessibilityLabel(isRunning ? "排队消息" : "任务输入")
+            .accessibilityLabel(isRunning ? "Tin nhắn trong hàng đợi" : "Nội dung tác vụ")
             .lineLimit(1...6)
             .padding(.horizontal, 12)
             .padding(.vertical, 9)
@@ -169,8 +169,8 @@ struct ChatInputBar: View {
                         .background(Color.orange.opacity(0.12), in: Circle())
                 }
                 .disabled(!hasDraft || isSubmitting)
-                .accessibilityLabel("作为 steer 发送")
-                .accessibilityHint("在下一个安全步骤改变当前任务方向")
+                .accessibilityLabel("Gửi dạng điều hướng (steer)")
+                .accessibilityHint("Đổi hướng tác vụ hiện tại ở bước an toàn tiếp theo")
                 .accessibilityIdentifier("chat-steer-button")
             }
 
@@ -196,7 +196,7 @@ struct ChatInputBar: View {
                 )
             }
             .disabled(!canSend || isSubmitting)
-            .accessibilityLabel(isRunning ? "加入队列" : "发送")
+            .accessibilityLabel(isRunning ? "Thêm vào hàng đợi" : "Gửi")
             .accessibilityIdentifier("chat-send-button")
 
             if isRunning {
@@ -207,7 +207,7 @@ struct ChatInputBar: View {
                         .frame(width: 44, height: 44)
                         .background(Color.red, in: Circle())
                 }
-                .accessibilityLabel("停止当前运行")
+                .accessibilityLabel("Dừng lần chạy hiện tại")
                 .accessibilityIdentifier("chat-stop-button")
             }
         }
@@ -270,20 +270,20 @@ private struct InputTriggerPalette: View {
         .padding(.horizontal, 8)
         .padding(.vertical, 6)
         .background(Color(uiColor: .secondarySystemBackground), in: .rect(cornerRadius: 14))
-        .accessibilityLabel("输入建议")
+        .accessibilityLabel("Gợi ý nhập")
     }
 
     private func title(for source: String) -> String {
         switch source {
-        case "command": "命令"
+        case "command": "Lệnh"
         case "skill": "Skills"
-        case "file": "文件"
-        case "history": "历史会话"
-        case "subagent": "子 Agent"
-        case "model": "模型"
+        case "file": "Tệp"
+        case "history": "Phiên cũ"
+        case "subagent": "Agent con"
+        case "model": "Mô hình"
         case "agent": "Agent"
-        case "plugin": "插件"
-        case "session": "会话"
+        case "plugin": "Plugin"
+        case "session": "Phiên"
         default: source
         }
     }
@@ -316,7 +316,7 @@ struct SlashCommandInteractionSheet: View {
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) {
-                    Button("取消") { onResolve(.cancelled) }
+                    Button("Hủy") { onResolve(.cancelled) }
                 }
             }
         }
@@ -328,7 +328,7 @@ struct SlashCommandInteractionSheet: View {
     ) -> some View {
         List {
             Section {
-                TextField("搜索", text: $search)
+                TextField("Tìm kiếm", text: $search)
             } header: {
                 Text(title)
             }
@@ -418,14 +418,14 @@ private struct QueuedInputList: View {
     var body: some View {
         VStack(spacing: 6) {
             HStack {
-                Label("排队 \(inputs.count)", systemImage: "text.line.last.and.arrowtriangle.forward")
+                Label("Hàng đợi \(inputs.count)", systemImage: "text.line.last.and.arrowtriangle.forward")
                     .font(.caption.weight(.semibold))
                 Spacer()
                 Button(action: onSteerAll) {
                     Image(systemName: "arrow.triangle.branch")
                 }
                 .disabled(inputs.allSatisfy { $0.disposition == .steer })
-                .accessibilityLabel("将全部排队消息设为 steer")
+                .accessibilityLabel("Đặt tất cả tin nhắn trong hàng đợi thành steer")
             }
             .foregroundStyle(.secondary)
 
@@ -442,26 +442,26 @@ private struct QueuedInputList: View {
                         Button {
                             onEdit(input)
                         } label: {
-                            Label("编辑排队消息", systemImage: "pencil")
+                            Label("Sửa tin nhắn trong hàng đợi", systemImage: "pencil")
                         }
 
                         Button {
                             onSteer(input.id)
                         } label: {
-                            Label("将排队消息设为 steer", systemImage: "arrow.triangle.branch")
+                            Label("Đặt tin nhắn trong hàng đợi thành steer", systemImage: "arrow.triangle.branch")
                         }
                         .disabled(input.disposition == .steer)
 
                         Button(role: .destructive) {
                             onRemove(input.id)
                         } label: {
-                            Label("移除排队消息", systemImage: "trash")
+                            Label("Xóa tin nhắn khỏi hàng đợi", systemImage: "trash")
                         }
                     } label: {
                         Image(systemName: "ellipsis.circle")
                             .frame(width: 44, height: 44)
                     }
-                    .accessibilityLabel("排队消息操作")
+                    .accessibilityLabel("Thao tác hàng đợi")
                 }
                 .padding(.horizontal, 8)
                 .padding(.vertical, 6)
@@ -487,19 +487,19 @@ struct EditQueuedInputView: View {
     var body: some View {
         NavigationStack {
             Form {
-                Section(disposition == .steer ? "Steer" : "排队消息") {
-                    TextField("内容", text: $text, axis: .vertical)
+                Section(disposition == .steer ? "Steer" : "Tin nhắn trong hàng đợi") {
+                    TextField("Nội dung", text: $text, axis: .vertical)
                         .lineLimit(3...10)
                 }
             }
-            .navigationTitle("编辑消息")
+            .navigationTitle("Sửa tin nhắn")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) {
-                    Button("取消") { dismiss() }
+                    Button("Hủy") { dismiss() }
                 }
                 ToolbarItem(placement: .confirmationAction) {
-                    Button("保存", action: onSave)
+                    Button("Lưu", action: onSave)
                         .disabled(text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
                 }
             }
@@ -526,7 +526,7 @@ struct DirectCommandOutputView: View {
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .confirmationAction) {
-                    Button("完成") { dismiss() }
+                    Button("Hoàn thành") { dismiss() }
                 }
             }
         }

@@ -29,7 +29,7 @@ struct SkillLoadTool: LocalAgentTool {
     }
 
     func summary(arguments: [String: JSONValue]) -> String {
-        "加载本机 Skill：\(arguments["name"]?.stringValue ?? "未知")"
+        "Tải Skill trên máy: \(arguments["name"]?.stringValue ?? "Không rõ")"
     }
 
     func approvalResources(arguments: [String: JSONValue]) throws -> Set<String> {

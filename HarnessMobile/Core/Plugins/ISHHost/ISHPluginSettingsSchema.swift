@@ -11,17 +11,17 @@ enum ISHPluginSettingsSchemaError: LocalizedError, Sendable, Equatable {
     var errorDescription: String? {
         switch self {
         case .missingSchema:
-            return "这个配置分节没有可读取的 schema。"
+            return "Phân mục cấu hình này không có schema đọc được."
         case .malformedEnvelope:
-            return "配置 schema 的序列化结构无效。"
+            return "Cấu trúc tuần tự hóa của schema cấu hình không hợp lệ."
         case let .missingReference(reference):
-            return "配置 schema 缺少引用 \(reference)。"
+            return "Schema cấu hình thiếu tham chiếu \(reference)."
         case let .recursiveReference(reference):
-            return "配置 schema 包含当前不支持的递归引用 \(reference)。"
+            return "Schema cấu hình chứa tham chiếu đệ quy hiện không hỗ trợ \(reference)."
         case let .unsupportedType(type):
-            return "当前不支持 \(type) 类型的动态配置。"
+            return "Hiện không hỗ trợ cấu hình động loại \(type)."
         case .invalidConstantUnion:
-            return "选项 schema 必须完全由常量组成。"
+            return "Schema tùy chọn phải hoàn toàn gồm hằng số."
         }
     }
 }

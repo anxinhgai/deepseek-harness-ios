@@ -24,7 +24,7 @@ struct ISHCommandResult: Sendable, Equatable {
         let sections = [stdout, stderr]
             .map { $0.trimmingCharacters(in: .whitespacesAndNewlines) }
             .filter { !$0.isEmpty }
-        return sections.isEmpty ? "(命令执行完成，没有输出)" : sections.joined(separator: "\n")
+        return sections.isEmpty ? "(Lệnh thực thi xong, không có đầu ra)" : sections.joined(separator: "\n")
     }
 }
 
@@ -77,27 +77,27 @@ enum ISHSandboxError: LocalizedError, Sendable, Equatable {
     var errorDescription: String? {
         switch self {
         case .unavailable:
-            return "当前构建没有包含 iSH 本机沙箱。"
+            return "Bản dựng hiện tại không chứa sandbox iSH trên máy."
         case let .bootFailed(code):
-            return "iSH 内核启动失败（\(code)）。"
+            return "Khởi động nhân iSH thất bại (\(code))."
         case let .workspaceMountFailed(code):
-            return "无法把 App 工作区挂载到 iSH（\(code)）。"
+            return "Không gắn được không gian làm việc App vào iSH (\(code))."
         case .processCreationFailed:
-            return "iSH 无法创建进程。"
+            return "iSH không tạo được tiến trình."
         case .execFailed:
-            return "iSH 无法执行 /bin/sh。"
+            return "iSH không thực thi được /bin/sh."
         case let .timedOut(seconds):
-            return "命令超过 \(Int(seconds)) 秒，已终止整个进程组。"
+            return "Lệnh vượt quá \(Int(seconds)) giây, đã kết thúc toàn bộ nhóm tiến trình."
         case .cancelled:
-            return "命令已取消。"
+            return "Lệnh đã bị hủy."
         case .sessionBusy:
-            return "这个会话已有命令在运行。"
+            return "Phiên này đã có lệnh đang chạy."
         case .capacityReached:
-            return "iSH 已达到同时执行两条命令的上限。"
+            return "iSH đã đạt giới hạn đồng thời hai lệnh."
         case .invalidCommand:
-            return "命令为空或超过 64 KiB。"
+            return "Lệnh trống hoặc vượt quá 64 KiB."
         case let .policyUnavailable(mode):
-            return "iSH 当前无法按 \(mode.rawValue) 文件策略隔离本次调用，已拒绝执行（不会降级为未隔离执行）。"
+            return "iSH hiện không cách ly được lần gọi này theo chính sách tệp \(mode.rawValue), đã từ chối thực thi (sẽ không hạ cấp thành thực thi không cách ly)."
         }
     }
 }
@@ -722,6 +722,15 @@ private final class ISHCommandExecutionBox: @unchecked Sendable {
 
     private func install(_ continuation: CheckedContinuation<ISHCommandResult, Error>) {
         lock.lock()
+        if completed || cancelRequested {
+            // Cancellation (or completion) already won the race before the
+            // continuation existed. Resume immediately instead of stranding
+            // the await forever: finish() already ran with no continuation
+            // installed, and the setPID failure path bails out silently.
+            lock.unlock()
+            continuation.resume(throwing: ISHSandboxError.cancelled)
+            return
+        }
         self.continuation = continuation
         lock.unlock()
     }

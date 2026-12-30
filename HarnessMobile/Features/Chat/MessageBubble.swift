@@ -52,7 +52,7 @@ struct MessageBubble: View, Equatable {
                                 )
                             } label: {
                                 Label(
-                                    "显示前面的 \(min(hiddenToolCallCount, Self.toolCallPageSize)) 个工具调用",
+                                    "Hiển thị \(min(hiddenToolCallCount, Self.toolCallPageSize)) lượt gọi công cụ đầu tiên",
                                     systemImage: "arrow.up.circle"
                                 )
                             }
@@ -60,7 +60,7 @@ struct MessageBubble: View, Equatable {
                             .buttonStyle(.plain)
                             .foregroundStyle(.secondary)
                             .accessibilityIdentifier("load-earlier-tool-calls")
-                            .accessibilityValue("尚有 \(hiddenToolCallCount) 个较早工具调用")
+                            .accessibilityValue("Còn \(hiddenToolCallCount) lượt gọi công cụ cũ hơn")
                         }
 
                         ForEach(visibleToolCalls) { call in
@@ -135,7 +135,7 @@ struct MessageBubble: View, Equatable {
         .contextMenu {
             if message.role != .tool, !message.content.isEmpty {
                 Button(action: copyMessage) {
-                    Label("复制", systemImage: "doc.on.doc")
+                    Label("Sao chép", systemImage: "doc.on.doc")
                 }
             }
 
@@ -144,7 +144,7 @@ struct MessageBubble: View, Equatable {
                     onRetryUserMessage(retryUserMessageID)
                 } label: {
                     Label(
-                        message.role == .assistant ? "重新生成回答" : "重试此消息",
+                        message.role == .assistant ? "Tạo lại câu trả lời" : "Thử lại tin nhắn này",
                         systemImage: "arrow.clockwise"
                     )
                 }
@@ -155,7 +155,7 @@ struct MessageBubble: View, Equatable {
                 Button {
                     onEditUserMessage(message)
                 } label: {
-                    Label("编辑并重新运行", systemImage: "pencil")
+                    Label("Sửa và chạy lại", systemImage: "pencil")
                 }
                 .disabled(!canRerunUserMessage)
             }
@@ -178,7 +178,7 @@ struct MessageBubble: View, Equatable {
         HStack(spacing: 2) {
             actionButton(
                 systemImage: copied ? "checkmark" : "doc.on.doc",
-                label: copied ? "已复制" : "复制",
+                label: copied ? "Đã sao chép" : "Sao chép",
                 disabled: message.content.isEmpty,
                 action: copyMessage
             )
@@ -186,7 +186,7 @@ struct MessageBubble: View, Equatable {
             if let retryUserMessageID {
                 actionButton(
                     systemImage: "arrow.clockwise",
-                    label: message.role == .assistant ? "重新生成回答" : "重试此消息",
+                    label: message.role == .assistant ? "Tạo lại câu trả lời" : "Thử lại tin nhắn này",
                     disabled: !canRerunUserMessage
                 ) {
                     onRetryUserMessage(retryUserMessageID)
@@ -196,7 +196,7 @@ struct MessageBubble: View, Equatable {
             if message.role == .user {
                 actionButton(
                     systemImage: "pencil",
-                    label: "编辑并重新运行",
+                    label: "Sửa và chạy lại",
                     disabled: !canRerunUserMessage
                 ) {
                     onEditUserMessage(message)
@@ -207,12 +207,12 @@ struct MessageBubble: View, Equatable {
                 feedbackButton(
                     rating: .positive,
                     systemImage: "hand.thumbsup",
-                    label: "有帮助"
+                    label: "Hữu ích"
                 )
                 feedbackButton(
                     rating: .negative,
                     systemImage: "hand.thumbsdown",
-                    label: "需要改进"
+                    label: "Cần cải thiện"
                 )
             }
 
@@ -225,8 +225,8 @@ struct MessageBubble: View, Equatable {
                 }
                 .buttonStyle(.plain)
                 .foregroundStyle(.secondary)
-                .accessibilityLabel(feedback.note == nil ? "添加反馈备注" : "编辑反馈备注")
-                .help(feedback.note == nil ? "添加反馈备注" : "编辑反馈备注")
+                .accessibilityLabel(feedback.note == nil ? "Thêm ghi chú phản hồi" : "Sửa ghi chú phản hồi")
+                .help(feedback.note == nil ? "Thêm ghi chú phản hồi" : "Sửa ghi chú phản hồi")
             }
         }
         .font(.caption.weight(.medium))
@@ -249,7 +249,7 @@ struct MessageBubble: View, Equatable {
                 .frame(width: 44, height: 44)
         }
         .buttonStyle(.plain)
-        .foregroundStyle(copied && label == "已复制" ? Color.accentColor : Color.secondary)
+        .foregroundStyle(copied && label == "Đã sao chép" ? Color.accentColor : Color.secondary)
         .disabled(disabled)
         .accessibilityLabel(label)
         .help(label)
@@ -357,14 +357,14 @@ struct EditUserMessageView: View {
         NavigationStack {
             TextEditor(text: $text)
                 .padding(.horizontal, 12)
-                .navigationTitle("编辑消息")
+                .navigationTitle("Sửa tin nhắn")
                 .navigationBarTitleDisplayMode(.inline)
                 .toolbar {
                     ToolbarItem(placement: .cancellationAction) {
-                        Button("取消") { dismiss() }
+                        Button("Hủy") { dismiss() }
                     }
                     ToolbarItem(placement: .confirmationAction) {
-                        Button("重新运行") {
+                        Button("Chạy lại") {
                             onRerun()
                             dismiss()
                         }
@@ -400,7 +400,7 @@ private struct MessageFeedbackNoteSheet: View {
                 Section {
                     TextEditor(text: $note)
                         .frame(minHeight: 120)
-                        .accessibilityLabel("反馈备注")
+                        .accessibilityLabel("Ghi chú phản hồi")
 
                     Text("\(note.utf8.count) / \(MessageFeedback.maximumNoteUTF8Bytes) bytes")
                         .font(.caption.monospacedDigit())
@@ -410,17 +410,17 @@ private struct MessageFeedbackNoteSheet: View {
                                 : Color.secondary
                         )
                 } header: {
-                    Label("备注", systemImage: "note.text")
+                    Label("Ghi chú", systemImage: "note.text")
                 }
             }
-            .navigationTitle("反馈备注")
+            .navigationTitle("Ghi chú phản hồi")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) {
-                    Button("取消") { dismiss() }
+                    Button("Hủy") { dismiss() }
                 }
                 ToolbarItem(placement: .confirmationAction) {
-                    Button("保存") {
+                    Button("Lưu") {
                         onSave(note)
                         dismiss()
                     }
@@ -481,7 +481,7 @@ private struct ReasoningDisclosure: View {
                 HStack(spacing: 7) {
                     Image(systemName: "brain.head.profile")
                         .foregroundStyle(.secondary)
-                    Text("思考")
+                    Text("Suy luận")
                         .fontWeight(.semibold)
                     Text(summary)
                         .foregroundStyle(.secondary)
@@ -501,9 +501,9 @@ private struct ReasoningDisclosure: View {
                 .contentShape(.rect)
             }
             .buttonStyle(.plain)
-            .accessibilityLabel(isStreaming ? "正在思考" : "思考过程")
+            .accessibilityLabel(isStreaming ? "Đang suy nghĩ" : "Quá trình suy luận")
             .accessibilityValue(summary)
-            .accessibilityHint(isExpanded ? "折叠完整思考过程" : "展开完整思考过程")
+            .accessibilityHint(isExpanded ? "Thu gọn toàn bộ quá trình suy luận" : "Mở rộng toàn bộ quá trình suy luận")
 
             if isExpanded {
                 if isStreaming {
@@ -545,10 +545,10 @@ private struct ReasoningDisclosure: View {
             .split(whereSeparator: \Character.isNewline)
             .map { $0.trimmingCharacters(in: .whitespacesAndNewlines) }
             .filter { !$0.isEmpty }
-        guard !lines.isEmpty else { return isStreaming ? "正在推理" : "已完成" }
+        guard !lines.isEmpty else { return isStreaming ? "Đang suy luận" : "Đã xong" }
         let value: String
         if isStreaming {
-            value = lines.last ?? "正在推理"
+            value = lines.last ?? "Đang suy luận"
         } else {
             value = lines.first(where: { !$0.hasPrefix("[") }) ?? lines[0]
         }

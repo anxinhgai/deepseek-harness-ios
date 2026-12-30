@@ -120,15 +120,15 @@ enum HarnessBrowserServiceError: Error, LocalizedError, Sendable, Equatable {
 
     var errorDescription: String? {
         switch self {
-        case .unavailable: "本机浏览器服务当前不可用。"
-        case .invalidSession: "浏览器会话标识无效。"
-        case .invalidAction: "浏览器动作不受支持。"
-        case .invalidURL: "浏览器仅允许不含凭据的 HTTP/HTTPS 地址。"
-        case .tabNotFound: "找不到当前会话的浏览器标签页。"
-        case .webContentTerminated: "浏览器页面进程已终止，标签页已关闭。"
-        case .downloadStorageUnavailable: "浏览器下载目录当前不可用。"
-        case .resultTooLarge: "浏览器结果超过本机输出上限。"
-        case .backendFailure: "本机浏览器页面未能完成动作。"
+        case .unavailable: "Dịch vụ trình duyệt trên máy hiện không khả dụng."
+        case .invalidSession: "Định danh phiên trình duyệt không hợp lệ."
+        case .invalidAction: "Hành động trình duyệt không được hỗ trợ."
+        case .invalidURL: "Trình duyệt chỉ cho phép địa chỉ HTTP/HTTPS không chứa thông tin đăng nhập."
+        case .tabNotFound: "Không tìm thấy tab trình duyệt của phiên hiện tại."
+        case .webContentTerminated: "Tiến trình trang trình duyệt đã kết thúc, tab đã đóng."
+        case .downloadStorageUnavailable: "Thư mục tải xuống của trình duyệt hiện không khả dụng."
+        case .resultTooLarge: "Kết quả trình duyệt vượt quá giới hạn đầu ra trên máy."
+        case .backendFailure: "Trang trình duyệt trên máy không hoàn thành được hành động."
         }
     }
 }

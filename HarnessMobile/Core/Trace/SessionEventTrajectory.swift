@@ -475,11 +475,11 @@ struct ModelVisibleEventAuditFailure: LocalizedError, Sendable, Equatable {
     var errorDescription: String? {
         switch kind {
         case .missingMessageSource:
-            return "模型请求包含未记录的会话消息，已停止发送。"
+            return "Yêu cầu mô hình chứa tin nhắn phiên chưa ghi lại, đã dừng gửi."
         case .missingToolResultSource:
-            return "模型请求包含未记录的工具响应，已停止发送。"
+            return "Yêu cầu mô hình chứa phản hồi công cụ chưa ghi lại, đã dừng gửi."
         case .missingRequestHeader:
-            return "模型请求的系统提示或工具定义未记录，已停止发送。"
+            return "Prompt hệ thống hoặc định nghĩa công cụ của yêu cầu mô hình chưa ghi lại, đã dừng gửi."
         }
     }
 }

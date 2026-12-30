@@ -51,9 +51,9 @@ struct BackgroundSettingsView: View {
                     Text(persistenceErrorDescription)
                         .foregroundStyle(.red)
                 } header: {
-                    Text("偏好存储")
+                    Text("Lưu trữ tùy chọn")
                 } footer: {
-                    Text("这项设置没有成功保存到本机。")
+                    Text("Cài đặt này đã không lưu thành công trên máy.")
                 }
             }
         }
@@ -61,7 +61,7 @@ struct BackgroundSettingsView: View {
         .environment(\.defaultMinListRowHeight, 44)
         .scrollContentBackground(.hidden)
         .background(HarnessTheme.pageBackground)
-        .navigationTitle("后台任务")
+        .navigationTitle("Tác vụ nền")
         .navigationBarTitleDisplayMode(.inline)
         .task {
             notificationAuthorization = await notifier.authorizationStatus()
@@ -120,48 +120,48 @@ private struct BackgroundSystemProjectionSection: View {
             HStack(spacing: HarnessTheme.Spacing.medium) {
                 HarnessIconTile(systemImage: "bolt.horizontal.circle", tint: .accentColor)
                 VStack(alignment: .leading, spacing: 3) {
-                    Text("活动任务")
-                    Text("\(projection.activeRunCount) 个")
+                    Text("Tác vụ đang hoạt động")
+                    Text("\(projection.activeRunCount) mục")
                         .font(.caption)
                         .foregroundStyle(.secondary)
                 }
                 Spacer(minLength: 8)
                 HarnessStatusPill(title: tierLabel, systemImage: tierIcon, tint: tierTint)
             }
-            statusRow("通知权限", value: projection.notificationAuthorization, icon: "bell.badge")
-            statusRow("定位权限", value: projection.locationAuthorization, icon: "location.fill")
+            statusRow("Quyền thông báo", value: projection.notificationAuthorization, icon: "bell.badge")
+            statusRow("Quyền vị trí", value: projection.locationAuthorization, icon: "location.fill")
             statusRow(
-                "实时活动权限",
+                "Quyền Live Activity",
                 value: projection.liveActivitySupported
-                    ? (projection.liveActivityEnabled ? "已启用" : "已关闭")
-                    : "不可用",
+                    ? (projection.liveActivityEnabled ? "Đã bật" : "Đã tắt")
+                    : "Không khả dụng",
                 icon: "rectangle.topthird.inset.filled"
             )
             if !projection.degradedReasons.isEmpty {
-                statusRow("当前降级", value: degradedLabel, icon: "exclamationmark.triangle", tint: .orange)
+                statusRow("Đang hạ cấp", value: degradedLabel, icon: "exclamationmark.triangle", tint: .orange)
             }
             if !projection.degradedDetails.isEmpty {
-                LabeledContent("故障证据", value: projection.degradedDetails.joined(separator: "、"))
+                LabeledContent("Bằng chứng sự cố", value: projection.degradedDetails.joined(separator: "、"))
                     .font(.caption)
                     .foregroundStyle(.secondary)
             }
             BackgroundDetailsRow(
-                title: "投影范围",
-                text: "这里显示所有并行任务的汇总状态。不会显示提示词、工具参数、工具输出或模型正文；降级只表示对应系统能力当前不可用。"
+                title: "Phạm vi chiếu",
+                text: "Tại đây hiển thị trạng thái tổng hợp của mọi tác vụ song song. Không hiển thị prompt, tham số công cụ, đầu ra công cụ hay nội dung mô hình; hạ cấp chỉ có nghĩa năng lực hệ thống tương ứng hiện không khả dụng."
             )
         } header: {
-            Label("当前系统投影", systemImage: "waveform.path.ecg")
+            Label("Chiếu hệ thống hiện tại", systemImage: "waveform.path.ecg")
         }
     }
 
     private var tierLabel: String {
         switch projection.survivalTier {
-        case .foreground: "前台"
-        case .finiteBackgroundTask: "短时后台"
+        case .foreground: "Tiền cảnh"
+        case .finiteBackgroundTask: "Nền ngắn hạn"
         case .continuedProcessing: "Continued Processing"
-        case .extendedAudio: "音频延展"
-        case .extendedLocation: "定位延展"
-        case .degraded: "降级"
+        case .extendedAudio: "Mở rộng âm thanh nền"
+        case .extendedLocation: "Mở rộng vị trí nền"
+        case .degraded: "Hạ cấp"
         }
     }
 
@@ -206,10 +206,10 @@ private struct BackgroundSystemProjectionSection: View {
     private var degradedLabel: String {
         projection.degradedReasons.map {
             switch $0 {
-            case .lowPowerMode: "低电量模式"
-            case .thermalPressure: "温度压力"
-            case .audioUnavailable: "音频不可用"
-            case .locationUnavailable: "定位不可用"
+            case .lowPowerMode: "Chế độ pin yếu"
+            case .thermalPressure: "Áp lực nhiệt"
+            case .audioUnavailable: "Âm thanh không khả dụng"
+            case .locationUnavailable: "Vị trí không khả dụng"
             }
         }.sorted().joined(separator: "、")
     }
@@ -223,23 +223,23 @@ private struct BackgroundLiveActivitySettingsSection: View {
     var body: some View {
         Section {
             if isSystemSupported {
-                Toggle("实时活动", isOn: $isEnabled)
+                Toggle("Hoạt động trực tiếp (Live Activity)", isOn: $isEnabled)
                 LabeledContent(
-                    "系统权限",
-                    value: areActivitiesEnabled ? "已允许" : "已在系统设置中关闭"
+                    "Quyền hệ thống",
+                    value: areActivitiesEnabled ? "Đã cho phép" : "Đã tắt trong Cài đặt hệ thống"
                 )
             } else {
-                Toggle("实时活动", isOn: .constant(false))
+                Toggle("Hoạt động trực tiếp (Live Activity)", isOn: .constant(false))
                     .disabled(true)
             }
             BackgroundDetailsRow(
-                title: "实时活动说明",
+                title: "Thuyết minh Live Activity",
                 text: isSystemSupported
-                    ? "显示当前会话、步骤、工具和真实进度。它只投影任务状态，不会让 App 获得永久后台执行能力；关闭后会立即移除当前实时活动。"
-                    : "当前设备环境不支持 ActivityKit 实时活动。"
+                    ? "Hiển thị phiên hiện tại, bước, công cụ và tiến độ thật. Nó chỉ chiếu trạng thái tác vụ, không giúp App có năng lực chạy nền vĩnh viễn; tắt sẽ loại bỏ Live Activity hiện tại ngay."
+                    : "Môi trường thiết bị hiện tại không hỗ trợ Live Activity của ActivityKit."
             )
         } header: {
-            Label("锁屏与灵动岛", systemImage: "rectangle.topthird.inset.filled")
+            Label("Màn hình khóa & Dynamic Island", systemImage: "rectangle.topthird.inset.filled")
         }
     }
 }
@@ -251,19 +251,19 @@ private struct BackgroundExecutionSettingsSection: View {
     var body: some View {
         Section {
             if isSystemSupported {
-                Toggle("增强后台处理", isOn: $isEnabled)
+                Toggle("Xử lý nền nâng cao", isOn: $isEnabled)
             } else {
-                Toggle("增强后台处理", isOn: .constant(false))
+                Toggle("Xử lý nền nâng cao", isOn: .constant(false))
                     .disabled(true)
             }
             BackgroundDetailsRow(
-                title: "工作方式与限制",
+                title: "Cách hoạt động & giới hạn",
                 text: isSystemSupported
-                    ? "组合使用 iOS 26 Continued Processing 与任务期间的音频/定位延展。系统后台时间配额到期时，只要延展层仍健康，就结束旧 lease、续挂新的有限 lease，并继续同一个任务和上下文；这不是模型服务商额度续期，系统仍可因资源、温度或用户操作终止 App。"
-                    : "当前系统不支持 Continued Processing。iOS 18–25 下只使用系统提供的短时后台时间，不承诺持续运行。"
+                    ? "Kết hợp Continued Processing của iOS 26 với mở rộng âm thanh/vị trí trong lúc chạy. Khi hạn ngạch thời gian nền hệ thống hết, miễn là lớp mở rộng còn khỏe sẽ kết thúc lease cũ, gia hạn lease giới hạn mới và tiếp tục cùng tác vụ và ngữ cảnh; đây không phải gia hạn hạn mức nhà cung cấp mô hình, hệ thống vẫn có thể chấm dứt App vì tài nguyên, nhiệt độ hoặc thao tác người dùng."
+                    : "Hệ thống hiện tại không hỗ trợ Continued Processing. Trên iOS 18–25 chỉ dùng thời gian nền ngắn hạn hệ thống cung cấp, không đảm bảo chạy liên tục."
             )
         } header: {
-            Label("后台执行", systemImage: "arrow.clockwise.icloud")
+            Label("Thực thi nền", systemImage: "arrow.clockwise.icloud")
         }
     }
 }
@@ -275,39 +275,39 @@ private struct BackgroundLocationKeepAliveSettingsSection: View {
 
     var body: some View {
         Section {
-            Toggle("后台粗略定位保活", isOn: $isEnabled)
-            LabeledContent("定位权限", value: authorizationLabel)
+            Toggle("Giữ sống bằng vị trí thô ở nền", isOn: $isEnabled)
+            LabeledContent("Quyền vị trí", value: authorizationLabel)
             if isEnabled && (snapshot.authorization == .notDetermined || snapshot.authorization == .whenInUse) {
-                Button("请求 Always 定位授权", action: requestAuthorization)
+                Button("Yêu cầu quyền vị trí Luôn luôn (Always)", action: requestAuthorization)
             }
-            LabeledContent("当前状态", value: phaseLabel)
+            LabeledContent("Trạng thái hiện tại", value: phaseLabel)
             BackgroundDetailsRow(
-                title: "定位用途与隐私",
-                text: "仅在开启此开关、已允许 Always 定位、后台停留约 15 秒且仍有任务运行时使用约 3 公里精度的位置服务。不会保存、显示或上传坐标；普通一次定位工具不会触发此授权。"
+                title: "Mục đích vị trí & quyền riêng tư",
+                text: "Chỉ khi bật công tắc này, đã cho phép vị trí Luôn luôn, ở nền khoảng 15 giây mà vẫn còn tác vụ chạy thì mới dùng dịch vụ vị trí chính xác khoảng 3 km. Không lưu, hiển thị hay tải lên tọa độ; công cụ lấy vị trí một lần thông thường sẽ không kích hoạt quyền này."
             )
         } header: {
-            Label("可选定位保活", systemImage: "location.fill")
+            Label("Giữ sống bằng vị trí tùy chọn", systemImage: "location.fill")
         }
     }
 
     private var authorizationLabel: String {
         switch snapshot.authorization {
-        case .notDetermined: "尚未请求"
-        case .whenInUse: "仅使用期间"
-        case .always: "始终允许"
-        case .denied: "已拒绝"
-        case .restricted: "受系统限制"
-        case .unavailable: "不可用"
+        case .notDetermined: "Chưa yêu cầu"
+        case .whenInUse: "Chỉ khi đang dùng"
+        case .always: "Luôn cho phép"
+        case .denied: "Đã từ chối"
+        case .restricted: "Bị hệ thống hạn chế"
+        case .unavailable: "Không khả dụng"
         }
     }
 
     private var phaseLabel: String {
         switch snapshot.phase {
-        case .idle: "未运行"
-        case .waitingForDelay: "等待后台延迟"
-        case .waitingForPermission: "等待授权"
-        case .running: "运行中"
-        case .degraded: "不可用"
+        case .idle: "Chưa chạy"
+        case .waitingForDelay: "Chờ độ trễ nền"
+        case .waitingForPermission: "Chờ cấp quyền"
+        case .running: "Đang chạy"
+        case .degraded: "Không khả dụng"
         }
     }
 }
@@ -319,34 +319,34 @@ private struct BackgroundNotificationSettingsSection: View {
 
     var body: some View {
         Section {
-            Toggle("任务通知", isOn: $isEnabled)
-            LabeledContent("系统权限", value: authorizationLabel)
+            Toggle("Thông báo tác vụ", isOn: $isEnabled)
+            LabeledContent("Quyền hệ thống", value: authorizationLabel)
             if let errorDescription {
-                Text("通知授权失败：\(errorDescription)")
+                Text("Cấp quyền thông báo thất bại: \(errorDescription)")
                     .foregroundStyle(.red)
             } else if authorization == .denied {
-                Text("通知偏好已保存，但系统权限被拒绝；在系统设置中允许通知后才能收到任务完成提醒。")
+                Text("Tùy chọn thông báo đã lưu, nhưng quyền hệ thống bị từ chối; hãy cho phép Thông báo trong Cài đặt hệ thống để nhận nhắc hoàn thành tác vụ.")
                     .foregroundStyle(.orange)
             }
             BackgroundDetailsRow(
-                title: "通知说明",
-                text: "仅在任务结束时发送本地通知。开启开关时才请求系统通知权限。"
+                title: "Thuyết minh thông báo",
+                text: "Chỉ gửi thông báo cục bộ khi tác vụ kết thúc. Chỉ khi bật công tắc mới yêu cầu quyền thông báo hệ thống."
             )
         } header: {
-            Label("任务通知", systemImage: "bell.badge")
+            Label("Thông báo tác vụ", systemImage: "bell.badge")
         }
     }
 
     private var authorizationLabel: String {
         switch authorization {
         case .notDetermined:
-            "尚未请求"
+            "Chưa yêu cầu"
         case .denied:
-            "已拒绝"
+            "Đã từ chối"
         case .authorized:
-            "已允许"
+            "Đã cho phép"
         case .unavailable:
-            "不可用"
+            "Không khả dụng"
         }
     }
 }
@@ -356,13 +356,13 @@ private struct BackgroundPrivacySettingsSection: View {
 
     var body: some View {
         Section {
-            Toggle("任务状态隐私", isOn: $isEnabled)
+            Toggle("Riêng tư trạng thái tác vụ", isOn: $isEnabled)
             BackgroundDetailsRow(
-                title: "隐私显示说明",
-                text: "开启后，锁屏、灵动岛状态和完成通知只显示通用任务状态，不显示会话标题、工具名称或回复内容。"
+                title: "Thuyết minh hiển thị riêng tư",
+                text: "Khi bật, màn hình khóa, trạng thái Dynamic Island và thông báo hoàn thành chỉ hiển thị trạng thái tác vụ chung, không hiển thị tiêu đề phiên, tên công cụ hay nội dung trả lời."
             )
         } header: {
-            Label("隐私显示", systemImage: "eye.slash")
+            Label("Hiển thị riêng tư", systemImage: "eye.slash")
         }
     }
 }
@@ -378,38 +378,38 @@ private struct BackgroundRuntimeStatusSection: View {
         Section {
             LabeledContent(
                 "Continued Processing",
-                value: isContinuedProcessingSupported ? "iOS 26 可用" : "当前不可用"
+                value: isContinuedProcessingSupported ? "Có trên iOS 26" : "Hiện không khả dụng"
             )
             LabeledContent(
-                "实时活动",
+                "Hoạt động trực tiếp (Live Activity)",
                 value: liveActivityStatus
             )
             runtimeContent
             BackgroundDetailsRow(
-                title: "状态说明",
-                text: "Continued Processing 和实时活动都由 iOS 管理。实时活动只显示真实任务状态；两者都不是无限后台或常驻进程保证。"
+                title: "Thuyết minh trạng thái",
+                text: "Continued Processing và Live Activity đều do iOS quản lý. Live Activity chỉ hiển thị trạng thái tác vụ thật; cả hai đều không phải bảo đảm chạy nền vô hạn hay tiến trình thường trú."
             )
         } header: {
-            Label("状态", systemImage: "chart.bar.xaxis")
+            Label("Trạng thái", systemImage: "chart.bar.xaxis")
         }
     }
 
     private var liveActivityStatus: String {
-        guard isLiveActivitySupported else { return "当前不可用" }
-        return isLiveActivityEnabled ? "已启用" : "已关闭"
+        guard isLiveActivitySupported else { return "Hiện không khả dụng" }
+        return isLiveActivityEnabled ? "Đã bật" : "Đã tắt"
     }
 
     @ViewBuilder
     private var runtimeContent: some View {
         switch status {
         case .idle:
-            HarnessStatusPill(title: "空闲", systemImage: "pause.circle", tint: .secondary)
+            HarnessStatusPill(title: "Trống", systemImage: "pause.circle", tint: .secondary)
         case let .running(progress):
             VStack(alignment: .leading, spacing: 8) {
                 HStack {
-                    Text("当前任务")
+                    Text("Tác vụ hiện tại")
                     Spacer()
-                    HarnessStatusPill(title: "运行中", systemImage: "bolt.fill", tint: .green)
+                    HarnessStatusPill(title: "Đang chạy", systemImage: "bolt.fill", tint: .green)
                     Text("\(progress.completedUnitCount)/\(progress.totalUnitCount)")
                         .foregroundStyle(.secondary)
                         .monospacedDigit()
@@ -419,7 +419,7 @@ private struct BackgroundRuntimeStatusSection: View {
                     total: Double(progress.totalUnitCount)
                 )
                 if privacyModeEnabled {
-                    Text("任务进行中")
+                    Text("Tác vụ đang tiến hành")
                         .font(.footnote)
                         .foregroundStyle(.secondary)
                 } else {
@@ -433,12 +433,12 @@ private struct BackgroundRuntimeStatusSection: View {
             .accessibilityElement(children: .combine)
         case let .completed(success):
             HarnessStatusPill(
-                title: success ? "已完成" : "未完成",
+                title: success ? "Đã xong" : "Chưa hoàn thành",
                 systemImage: success ? "checkmark.circle.fill" : "xmark.circle.fill",
                 tint: success ? .green : .red
             )
         case .interrupted:
-            HarnessStatusPill(title: "已被系统中断", systemImage: "pause.circle", tint: .orange)
+            HarnessStatusPill(title: "Đã bị hệ thống gián đoạn", systemImage: "pause.circle", tint: .orange)
         }
     }
 }
@@ -461,11 +461,11 @@ private struct BackgroundDetailsRow: View {
 private struct BackgroundSafetyBoundarySection: View {
     var body: some View {
         Section {
-            Label("静音音频只在已开启、仍有任务且 App 位于后台时运行", systemImage: "speaker.wave.2")
-            Label("后台定位需单独开启并取得 Always 授权，不保存或上传坐标", systemImage: "location")
-            Label("不会使用蓝牙或 VoIP 冒充后台业务", systemImage: "checkmark.shield")
+            Label("Âm thanh im lặng chỉ chạy khi đã bật, vẫn còn tác vụ và App ở nền", systemImage: "speaker.wave.2")
+            Label("Định vị nền cần bật riêng và được cấp quyền Luôn luôn, không lưu hay tải lên tọa độ", systemImage: "location")
+            Label("Không dùng Bluetooth hay VoIP giả dạng nghiệp vụ nền", systemImage: "checkmark.shield")
         } header: {
-            Label("执行边界", systemImage: "checkmark.shield")
+            Label("Ranh giới thực thi", systemImage: "checkmark.shield")
         }
     }
 }

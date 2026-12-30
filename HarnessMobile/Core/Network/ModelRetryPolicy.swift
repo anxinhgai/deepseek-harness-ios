@@ -23,7 +23,7 @@ struct ProviderRetryPolicyConfiguration: Codable, Sendable, Equatable {
         case always
 
         var id: String { rawValue }
-        var title: String { self == .normal ? "有界重试" : "持续重试" }
+        var title: String { self == .normal ? "Thử lại có giới hạn" : "Thử lại liên tục" }
     }
 
     var mode: Mode
@@ -177,13 +177,13 @@ enum ProviderRetryPolicyError: LocalizedError, Sendable, Equatable {
     var errorDescription: String? {
         switch self {
         case .invalidMaxRetries:
-            return "模型重试次数不能小于 0。"
+            return "Số lần thử lại mô hình không được nhỏ hơn 0."
         case .invalidBackoff:
-            return "模型重试等待必须为正数，且初始等待不能大于最大等待。"
+            return "Thời gian chờ thử lại mô hình phải dương, và chờ ban đầu không được lớn hơn chờ tối đa."
         case .invalidJitter:
-            return "模型重试抖动比例必须在 0 到 1 之间。"
+            return "Tỷ lệ dao động thử lại mô hình phải trong khoảng 0 đến 1."
         case .invalidRetryableCodes:
-            return "模型重试错误码不能为空、重复或包含空值。"
+            return "Mã lỗi thử lại mô hình không được trống, trùng lặp hoặc chứa giá trị trống."
         }
     }
 }

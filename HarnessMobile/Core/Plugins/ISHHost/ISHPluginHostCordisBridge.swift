@@ -14,7 +14,7 @@ enum ISHHostedToolError: Error, Sendable, Equatable, LocalizedError {
     var errorDescription: String? {
         switch self {
         case let .executionFailed(message):
-            return "iSH 插件工具执行失败：\(message)"
+            return "Thực thi công cụ plugin iSH thất bại: \(message)"
         }
     }
 }
@@ -58,7 +58,7 @@ struct ISHHostedCordisTool: LocalAgentTool {
     }
 
     func summary(arguments: [String: JSONValue]) -> String {
-        "在本机 iSH 插件沙箱中执行 \(definition.name)"
+        "Thực thi \(definition.name) trong sandbox plugin iSH trên máy"
     }
 
     func execute(arguments: [String: JSONValue]) async throws -> String {

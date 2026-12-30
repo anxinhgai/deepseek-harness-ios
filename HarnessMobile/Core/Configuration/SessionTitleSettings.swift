@@ -9,9 +9,9 @@ enum SessionTitleAutomaticMode: String, Codable, Sendable, Equatable, CaseIterab
 
     var title: String {
         switch self {
-        case .disabled: return "仅使用本机标题"
-        case .firstPrompt: return "首条提问后生成"
-        case .allPrompts: return "每轮提问后更新"
+        case .disabled: return "Chỉ dùng tiêu đề trên máy"
+        case .firstPrompt: return "Tạo sau câu hỏi đầu"
+        case .allPrompts: return "Cập nhật sau mỗi vòng hỏi"
         }
     }
 }
@@ -57,13 +57,13 @@ enum SessionTitleGeneratorError: LocalizedError, Equatable {
 
     var errorDescription: String? {
         switch self {
-        case .noMessages: return "没有可用于生成标题的用户消息。"
-        case .inputTooLarge: return "标题生成输入超过 64 KiB。"
-        case .outputTooLarge: return "标题模型输出超过 1 KiB。"
-        case .emptyOutput: return "标题模型返回了空标题。"
-        case .unexpectedToolCall: return "标题模型意外请求了工具。"
-        case .incompleteFinish: return "标题模型没有正常结束输出。"
-        case .timedOut: return "标题模型在 15 秒内没有完成。"
+        case .noMessages: return "Không có tin nhắn người dùng để tạo tiêu đề."
+        case .inputTooLarge: return "Đầu vào tạo tiêu đề vượt quá 64 KiB."
+        case .outputTooLarge: return "Đầu ra mô hình tiêu đề vượt quá 1 KiB."
+        case .emptyOutput: return "Mô hình tiêu đề trả về tiêu đề trống."
+        case .unexpectedToolCall: return "Mô hình tiêu đề bất ngờ yêu cầu công cụ."
+        case .incompleteFinish: return "Mô hình tiêu đề không kết thúc đầu ra bình thường."
+        case .timedOut: return "Mô hình tiêu đề không hoàn thành trong 15 giây."
         }
     }
 }

@@ -139,11 +139,11 @@ enum SSEEventDecoderError: LocalizedError, Sendable, Equatable {
     var errorDescription: String? {
         switch self {
         case let .lineTooLarge(limit):
-            return "模型流式数据行超过 \(limit) 字节上限。"
+            return "Dòng dữ liệu stream mô hình vượt quá giới hạn \(limit) byte."
         case let .eventTooLarge(limit):
-            return "模型流式事件超过 \(limit) 字节上限。"
+            return "Sự kiện stream mô hình vượt quá giới hạn \(limit) byte."
         case .invalidUTF8:
-            return "模型流式事件不是有效的 UTF-8。"
+            return "Sự kiện stream mô hình không phải UTF-8 hợp lệ."
         }
     }
 }

@@ -79,11 +79,11 @@ enum AgentProviderBundleValidationError: LocalizedError, Sendable, Equatable {
 
     var errorDescription: String? {
         switch self {
-        case .invalidPayload: "Profile Bundle 清单无效或来源不受信任。"
-        case .unsupportedPermissionOverride: "权限模式由 Profile Bundle 固定，不能由工具参数覆盖。"
-        case .invalidInstanceName: "Profile Bundle 实例名无效。"
-        case .duplicateInstance: "Profile Bundle 实例名已存在。"
-        case .notInstalled: "请先在手机 iSH 中安装并验证 Profile Bundle，再启用它。"
+        case .invalidPayload: "Manifest Profile Bundle không hợp lệ hoặc nguồn không đáng tin."
+        case .unsupportedPermissionOverride: "Chế độ quyền do Profile Bundle cố định, không ghi đè bằng tham số công cụ được."
+        case .invalidInstanceName: "Tên thực thể Profile Bundle không hợp lệ."
+        case .duplicateInstance: "Tên thực thể Profile Bundle đã tồn tại."
+        case .notInstalled: "Hãy cài và kiểm chứng Profile Bundle trong iSH trên điện thoại trước, rồi mới bật nó."
         }
     }
 }
@@ -191,7 +191,7 @@ struct AgentProviderBundleFailureFacts: Codable, Sendable, Equatable {
     }
 
     var userMessage: String {
-        var message = provider + " Profile Bundle 在 " + stage + " 阶段失败（" + errorCategory
+        var message = provider + " Profile Bundle tại " + stage + " giai đoạn thất bại (" + errorCategory
         if let exitCode { message += ", exit " + String(exitCode) }
         message += "）。"
         if let detail, !detail.isEmpty { message += " " + detail }
@@ -331,13 +331,13 @@ enum AgentProviderBundleCapability: String, Codable, CaseIterable, Sendable {
 
     var displayName: String {
         switch self {
-        case .parentContext: "父会话上下文"
-        case .outputSchema: "结构化输出 schema"
-        case .depthLimit: "Harness 深度限制"
-        case .toolFilter: "工具过滤器"
-        case .persona: "子 Agent persona"
-        case .modelOverride: "模型覆盖"
-        case .continuations: "持久会话续接"
+        case .parentContext: "Ngữ cảnh phiên cha"
+        case .outputSchema: "Schema đầu ra có cấu trúc"
+        case .depthLimit: "Giới hạn độ sâu Harness"
+        case .toolFilter: "Bộ lọc công cụ"
+        case .persona: "Nhân cách Agent con"
+        case .modelOverride: "Ghi đè mô hình"
+        case .continuations: "Tiếp nối phiên bền"
         }
     }
 }
@@ -417,8 +417,8 @@ struct AgentProviderBundle: Codable, Sendable, Equatable, Identifiable {
 
     var installHint: String {
         switch id {
-        case .codex: "在 iSH 中把 Codex CLI 安装到 " + resolvedExecutablePath + " 后即可作为子 Agent 调用。"
-        case .claudeCode: "在 iSH 中把 Claude CLI 安装到 " + resolvedExecutablePath + " 后即可作为子 Agent 调用。"
+        case .codex: "Cài Codex CLI vào iSH tại " + resolvedExecutablePath + " sau đó có thể gọi như Agent con."
+        case .claudeCode: "Cài Claude CLI vào iSH tại " + resolvedExecutablePath + " sau đó có thể gọi như Agent con."
         }
     }
 
@@ -446,7 +446,7 @@ struct AgentProviderBundle: Codable, Sendable, Equatable, Identifiable {
         let unsupported = unsupportedCapabilities(for: request)
         guard !unsupported.isEmpty else { return nil }
         let names = unsupported.map(\.displayName).joined(separator: "、")
-        return "Profile Bundle \(displayName) 不支持：\(names)。该请求未启动。"
+        return "Profile Bundle \(displayName) không hỗ trợ: \(names). Yêu cầu này chưa khởi động."
     }
 
     static let catalog: [AgentProviderBundle] = [

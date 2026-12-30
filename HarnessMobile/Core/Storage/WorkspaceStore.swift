@@ -49,21 +49,21 @@ enum ImageAdmissionError: LocalizedError, Sendable, Equatable {
     var errorDescription: String? {
         switch self {
         case .empty:
-            "图片内容为空。"
+            "Nội dung ảnh trống."
         case let .inputTooLarge(limit):
-            "原始图片超过本地准入上限（\(limit) 字节）。"
+            "Ảnh gốc vượt quá giới hạn tiếp nhận cục bộ (\(limit) byte)."
         case let .tooManyPixels(limit):
-            "图片解码尺寸超过本地准入上限（\(limit) 像素）。"
+            "Kích thước giải mã ảnh vượt quá giới hạn tiếp nhận cục bộ (\(limit) pixel)."
         case let .dimensionTooLarge(limit):
-            "图片单边尺寸超过本地准入上限（\(limit) 像素）。"
+            "Kích thước một cạnh ảnh vượt quá giới hạn tiếp nhận cục bộ (\(limit) pixel)."
         case .invalidImage:
-            "图片无法完整解码。"
+            "Ảnh không giải mã đầy đủ được."
         case .unsupportedImageType:
-            "图片格式不受支持。"
+            "Định dạng ảnh không được hỗ trợ."
         case let .typeMismatch(expected, actual):
-            "图片扩展名声明为 \(expected)，但实际内容是 \(actual)。"
+            "Phần mở rộng ảnh khai báo \(expected), nhưng nội dung thật là \(actual)."
         case let .outputTooLarge(limit):
-            "图片压缩后仍超过模型附件上限（\(limit) 字节）。"
+            "Sau nén ảnh vẫn vượt quá giới hạn tệp đính kèm mô hình (\(limit) byte)."
         }
     }
 }
@@ -1552,7 +1552,7 @@ actor WorkspaceStore {
 
     private func snapshot(for record: MountRecord) -> MountSnapshot {
         let activation = mountActivations[record.id]
-            ?? MountActivation(status: .unavailable, failureMessage: "挂载尚未激活。")
+            ?? MountActivation(status: .unavailable, failureMessage: "Gắn kết chưa kích hoạt.")
         return MountSnapshot(
             id: record.id,
             name: record.name,
@@ -1638,7 +1638,7 @@ actor WorkspaceStore {
         guard startedScope || allowsUnscopedMounts else {
             mountActivations[record.id] = MountActivation(
                 status: .permissionDenied,
-                failureMessage: "iOS 已撤销这个文件夹的访问权限，请重新授权。"
+                failureMessage: "iOS đã thu hồi quyền truy cập thư mục này, hãy cấp quyền lại."
             )
             return
         }
@@ -1664,7 +1664,7 @@ actor WorkspaceStore {
             }
             mountActivations[record.id] = MountActivation(
                 status: .unavailable,
-                failureMessage: "原位置不再是可访问的文件夹。"
+                failureMessage: "Vị trí gốc không còn là thư mục truy cập được."
             )
             return
         }
@@ -1674,7 +1674,7 @@ actor WorkspaceStore {
             activeMountScopes.insert(record.id)
         }
         mountActivations[record.id] = isStale
-            ? MountActivation(status: .staleBookmark, failureMessage: "书签已过期，正在尝试刷新。")
+            ? MountActivation(status: .staleBookmark, failureMessage: "Dấu trang đã hết hạn, đang thử làm mới.")
             : .active
 
         if isStale {
@@ -1692,7 +1692,7 @@ actor WorkspaceStore {
             } catch {
                 mountActivations[record.id] = MountActivation(
                     status: .staleBookmark,
-                    failureMessage: "书签已过期，请重新选择这个文件夹。"
+                    failureMessage: "Dấu trang đã hết hạn, hãy chọn lại thư mục này."
                 )
             }
         }
@@ -2484,55 +2484,41 @@ private enum FileAttachmentAdmission {
         }
         let sanitized = sanitizedDisplayName(filename)
         let fileExtension = URL(fileURLWithPath: sanitized).pathExtension.lowercased()
-        let mimeType: String
+        // Any file type may be staged as a chat attachment. Known media/PDF
+        // extensions keep their canonical MIME type; everything else derives
+        // its type from the extension, or trusts the caller's declared type
+        // (Share extension / previously staged reference), falling back to a
+        // generic binary type.
+        let derivedMimeType: String
         switch fileExtension {
         case "pdf":
-            guard data.starts(with: Data("%PDF-".utf8)) else {
+            // Real-world PDFs may carry a preamble before the header; search
+            // the first kilobyte instead of requiring an exact prefix.
+            guard String(decoding: data.prefix(1024), as: UTF8.self).contains("%PDF-") else {
                 throw WorkspaceError.unsupportedFileType
             }
-            mimeType = "application/pdf"
+            derivedMimeType = "application/pdf"
         case "mp3":
-            guard hasMP3Signature(data) else { throw WorkspaceError.unsupportedFileType }
-            mimeType = "audio/mpeg"
+            derivedMimeType = "audio/mpeg"
         case "wav":
-            guard data.count >= 12,
-                  data.prefix(4) == Data("RIFF".utf8),
-                  data.dropFirst(8).prefix(4) == Data("WAVE".utf8) else {
-                throw WorkspaceError.unsupportedFileType
-            }
-            mimeType = "audio/wav"
+            derivedMimeType = "audio/wav"
         case "m4a":
-            guard hasISOBMFFSignature(data) else { throw WorkspaceError.unsupportedFileType }
-            mimeType = "audio/mp4"
+            derivedMimeType = "audio/mp4"
         case "mp4":
-            guard hasISOBMFFSignature(data) else { throw WorkspaceError.unsupportedFileType }
-            mimeType = "video/mp4"
+            derivedMimeType = "video/mp4"
         case "mov":
-            guard hasISOBMFFSignature(data) else { throw WorkspaceError.unsupportedFileType }
-            mimeType = "video/quicktime"
+            derivedMimeType = "video/quicktime"
         default:
-            throw WorkspaceError.unsupportedFileType
+            derivedMimeType = UTType(filenameExtension: fileExtension)?.preferredMIMEType
+                ?? "application/octet-stream"
         }
-        guard expectedMimeType == nil || expectedMimeType == mimeType else {
-            throw WorkspaceError.unsupportedFileType
-        }
+        let mimeType = expectedMimeType ?? derivedMimeType
         return Admitted(
             data: data,
             mimeType: mimeType,
-            filenameExtension: fileExtension,
+            filenameExtension: fileExtension.isEmpty ? "bin" : fileExtension,
             displayName: sanitized
         )
-    }
-
-    private static func hasMP3Signature(_ data: Data) -> Bool {
-        guard data.count >= 3 else { return false }
-        if data.prefix(3) == Data("ID3".utf8) { return true }
-        let bytes = [UInt8](data.prefix(2))
-        return bytes[0] == 0xFF && (bytes[1] & 0xE0) == 0xE0
-    }
-
-    private static func hasISOBMFFSignature(_ data: Data) -> Bool {
-        data.count >= 12 && data.dropFirst(4).prefix(4) == Data("ftyp".utf8)
     }
 
     private static func sanitizedDisplayName(_ filename: String) -> String {
@@ -2569,39 +2555,39 @@ enum WorkspaceError: LocalizedError, Sendable {
     var errorDescription: String? {
         switch self {
         case .invalidPath:
-            return "文件路径无效。"
+            return "Đường dẫn tệp không hợp lệ."
         case .pathEscapesWorkspace:
-            return "文件路径超出 App 本地工作区。"
+            return "Đường dẫn tệp ngoài không gian làm việc cục bộ của App."
         case .notAFile:
-            return "目标不是普通文件。"
+            return "Đối tượng không phải tệp thường."
         case .notADirectory:
-            return "目标不是可挂载的文件夹。"
+            return "Đối tượng không phải thư mục gắn kết được."
         case let .fileTooLarge(limit):
-            return "文件超过本地工具上限（\(limit) 字节）。"
+            return "Tệp vượt quá giới hạn công cụ cục bộ (\(limit) byte)."
         case .notUTF8:
-            return "当前版本只读取 UTF-8 文本文件。"
+            return "Phiên bản hiện tại chỉ đọc tệp văn bản UTF-8."
         case .unsupportedFileType:
-            return "当前版本只允许写入文本类文件。"
+            return "Phiên bản hiện tại chỉ cho phép ghi tệp dạng văn bản."
         case .noStagedImage:
-            return "请先在对话页拍照或选择一张图片。"
+            return "Hãy chụp ảnh hoặc chọn một ảnh tại trang hội thoại trước."
         case .attachmentExpired:
-            return "附件已过期，请重新选择文件后重试。"
+            return "Tệp đính kèm đã hết hạn, hãy chọn lại tệp rồi thử."
         case .tooManyConflicts:
-            return "同名导入文件过多。"
+            return "Quá nhiều tệp nhập trùng tên."
         case let .mountLimitReached(limit):
-            return "最多可同时挂载 \(limit) 个外部文件夹。"
+            return "Gắn đồng thời tối đa \(limit) thư mục ngoài."
         case .mountNotFound:
-            return "找不到这个工作区挂载。"
+            return "Không tìm thấy gắn kết không gian làm việc này."
         case let .mountUnavailable(name):
-            return "挂载“\(name)”当前不可用，请在文件页重新授权。"
+            return "Gắn kết “\(name)” hiện không khả dụng, hãy cấp quyền lại tại trang tệp."
         case let .mountReadOnly(name):
-            return "挂载“\(name)”是只读的，不能修改其中的文件。"
+            return "Gắn kết “\(name)” là chỉ đọc, không sửa được tệp bên trong."
         case let .bookmarkCreationFailed(message):
-            return "无法保存文件夹授权：\(message)"
+            return "Không lưu được ủy quyền thư mục: \(message)"
         case let .mountStoreCorrupted(message):
-            return "工作区挂载记录损坏：\(message)"
+            return "Bản ghi gắn kết không gian làm việc hỏng: \(message)"
         case let .mountStoreUnavailable(message):
-            return "无法读取工作区挂载记录：\(message)"
+            return "Không đọc được bản ghi gắn kết không gian làm việc: \(message)"
         }
     }
 }

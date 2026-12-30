@@ -34,170 +34,170 @@ protocol DeviceCapabilityInventoryProviding: Sendable {
 enum DeviceCapabilityCatalog {
     static let records: [DeviceCapabilityRecord] = [
         permission(
-            "camera", "相机", tools: ["camera_ocr"],
-            interaction: true, notes: "首次使用由 iOS 显示相机授权；相机画面不会静默后台采集。"
+            "camera", "Máy ảnh", tools: ["camera_ocr"],
+            interaction: true, notes: "Lần đầu dùng do iOS hiển thị cấp quyền máy ảnh; hình ảnh camera không âm thầm thu thập ở nền."
         ),
         permission(
-            "microphone", "麦克风", tools: ["speech_transcribe"],
-            interaction: true, notes: "仅在前台有界语音识别期间录音，不进行后台监听。"
+            "microphone", "Micrô", tools: ["speech_transcribe"],
+            interaction: true, notes: "Chỉ ghi âm trong lúc nhận dạng giọng nói giới hạn ở tiền cảnh, không nghe lén nền."
         ),
         permission(
-            "speech", "语音识别", tools: ["speech_transcribe"],
-            interaction: true, notes: "使用 Apple Speech 进行最长 60 秒的前台转写，可要求设备端识别。"
+            "speech", "Nhận dạng giọng nói", tools: ["speech_transcribe"],
+            interaction: true, notes: "Dùng Apple Speech phiên âm tiền cảnh tối đa 60 giây, có thể yêu cầu nhận dạng trên thiết bị."
         ),
         permission(
-            "location", "定位", tools: ["location_current"],
-            interaction: true, notes: "当前实现只请求使用期间定位；不用于保活或假定位。"
+            "location", "Vị trí", tools: ["location_current"],
+            interaction: true, notes: "Cài đặt hiện tại chỉ xin vị trí khi đang dùng; không dùng để giữ sống hay vị trí giả."
         ),
         permission(
-            "motion", "运动与健身", tools: ["motion_activity"],
-            interaction: true, notes: "读取有界时间窗口的活动估计。"
+            "motion", "Vận động & Thể dục", tools: ["motion_activity"],
+            interaction: true, notes: "Đọc ước lượng hoạt động trong cửa sổ thời gian giới hạn."
         ),
         permission(
-            "notifications", "通知", tools: ["notification_schedule"],
-            interaction: true, notes: "本地通知由手机调度，不依赖推送服务器。"
+            "notifications", "Thông báo", tools: ["notification_schedule"],
+            interaction: true, notes: "Thông báo cục bộ do điện thoại lên lịch, không phụ thuộc máy chủ đẩy."
         ),
         permission(
-            "bluetooth", "蓝牙 LE", tools: ["bluetooth_scan"],
-            interaction: true, notes: "当前提供最长 20 秒的前台 BLE 扫描；连接和特征读写仍需按设备协议新增 typed provider。"
+            "bluetooth", "Bluetooth LE", tools: ["bluetooth_scan"],
+            interaction: true, notes: "Hiện cung cấp quét BLE tiền cảnh tối đa 20 giây; kết nối và đọc/ghi đặc tính vẫn cần thêm provider typed theo giao thức thiết bị."
         ),
         permission(
-            "contacts", "联系人", tools: ["contacts_search"],
-            interaction: true, notes: "当前工具只读有限的姓名、电话和邮箱。"
+            "contacts", "Danh bạ", tools: ["contacts_search"],
+            interaction: true, notes: "Công cụ hiện tại chỉ đọc tên, điện thoại và email giới hạn."
         ),
         permission(
-            "photos", "照片图库", tools: ["photo_library_list"],
-            interaction: true, notes: "可查询系统授予范围内的有限照片/视频元数据；聊天附件选择器继续负责显式导入。"
+            "photos", "Thư viện ảnh", tools: ["photo_library_list"],
+            interaction: true, notes: "Có thể truy vấn siêu dữ liệu ảnh/video giới hạn trong phạm vi hệ thống cấp; bộ chọn tệp đính kèm chat tiếp tục phụ trách nhập tường minh."
         ),
         permission(
-            "calendar", "日历", tools: ["calendar_events"],
-            interaction: true, notes: "iOS 17.4+ 可能区分完整访问和仅写入。"
+            "calendar", "Lịch", tools: ["calendar_events"],
+            interaction: true, notes: "iOS 17.4+ có thể phân biệt truy cập đầy đủ và chỉ ghi."
         ),
         permission(
-            "reminders", "提醒事项", tools: ["reminders_list"],
-            interaction: true, notes: "提醒事项授权由 EventKit 管理。"
+            "reminders", "Nhắc việc", tools: ["reminders_list"],
+            interaction: true, notes: "Ủy quyền Nhắc việc do EventKit quản lý."
         ),
         permission(
-            "mediaLibrary", "媒体资料库", tools: ["media_library_search", "media_playback"],
-            interaction: true, notes: "访问本机音乐资料库，不代表可以读取第三方服务的私有数据。"
+            "mediaLibrary", "Thư viện đa phương tiện", tools: ["media_library_search", "media_playback"],
+            interaction: true, notes: "Truy cập thư viện nhạc trên máy, không có nghĩa đọc được dữ liệu riêng của dịch vụ bên thứ ba."
         ),
         permission(
             "healthKit", "HealthKit", tools: ["health_query"],
             interaction: true, entitlement: "com.apple.developer.healthkit",
-            notes: "当前签名包含 HealthKit；步数、心率、HRV、体重、睡眠和锻炼仍由每种数据类型分别授权。"
+            notes: "Chữ ký hiện tại chứa HealthKit; số bước, nhịp tim, HRV, cân nặng, giấc ngủ và luyện tập vẫn do từng loại dữ liệu cấp quyền riêng."
         ),
         permission(
             "homeKit", "HomeKit", status: "notIntegrated", tools: [],
             interaction: true, entitlement: "com.apple.developer.homekit",
-            notes: "需要 HomeKit entitlement 和家庭访问授权。"
+            notes: "Cần entitlement HomeKit và ủy quyền truy cập gia đình."
         ),
         permission(
             "nfc", "NFC", status: "notIntegrated", tools: [],
             interaction: true, entitlement: "com.apple.developer.nfc.readersession.formats",
-            notes: "每次扫描都会开启可见的 NFC 系统会话，不能永久静默授权。"
+            notes: "Mỗi lần quét đều mở phiên hệ thống NFC nhìn thấy được, không ủy quyền im lặng vĩnh viễn được."
         ),
         staticRecord(
-            "clipboard", "剪贴板", status: "session_only", tools: ["clipboard_read", "clipboard_write"],
-            interaction: true, notes: "读取其他 App 写入的内容可能触发 iOS 粘贴隐私提示。"
+            "clipboard", "Bộ nhớ tạm", status: "session_only", tools: ["clipboard_read", "clipboard_write"],
+            interaction: true, notes: "Đọc nội dung App khác ghi có thể kích hoạt nhắc quyền riêng tư dán của iOS."
         ),
         staticRecord(
-            "biometric_auth", "设备所有者验证", status: "available", tools: ["secure_authenticate"],
-            interaction: true, notes: "Face ID/Touch ID/密码界面由系统控制；生物特征不会返回给模型。"
+            "biometric_auth", "Xác minh chủ thiết bị", status: "available", tools: ["secure_authenticate"],
+            interaction: true, notes: "Giao diện Face ID/Touch ID/mật mã do hệ thống điều khiển; sinh trắc học không trả về cho mô hình."
         ),
         staticRecord(
-            "device_status", "设备状态", status: "available", tools: ["device_status", "device_time"],
-            interaction: false, notes: "电量、存储、热状态和时间等不需要隐私授权。"
+            "device_status", "Trạng thái thiết bị", status: "available", tools: ["device_status", "device_time"],
+            interaction: false, notes: "Pin, lưu trữ, trạng thái nhiệt và thời gian không cần quyền riêng tư."
         ),
         staticRecord(
-            "vision", "Vision 本机视觉", status: "available", tools: ["camera_ocr", "vision_analyze"],
-            interaction: false, notes: "OCR、条码、分类和人脸矩形分析在手机本机执行。"
+            "vision", "Thị giác trên máy Vision", status: "available", tools: ["camera_ocr", "vision_analyze"],
+            interaction: false, notes: "OCR, mã vạch, phân loại và phân tích hộp khuôn mặt thực thi trên điện thoại này."
         ),
         staticRecord(
-            "natural_language", "NaturalLanguage 本机文本分析", status: "available", tools: ["natural_language_analyze"],
-            interaction: false, notes: "分词、语言识别、情感和实体分析不上传到模型服务。"
+            "natural_language", "Phân tích văn bản trên máy NaturalLanguage", status: "available", tools: ["natural_language_analyze"],
+            interaction: false, notes: "Tách từ, nhận dạng ngôn ngữ, cảm xúc và phân tích thực thể không tải lên dịch vụ mô hình."
         ),
         staticRecord(
-            "text_to_speech", "系统朗读", status: "available", tools: ["speech_synthesize"],
-            interaction: false, notes: "通过本机 AVSpeechSynthesizer 输出，不需要麦克风权限。"
+            "text_to_speech", "Đọc thành tiếng hệ thống", status: "available", tools: ["speech_synthesize"],
+            interaction: false, notes: "Xuất qua AVSpeechSynthesizer trên máy, không cần quyền micrô."
         ),
         staticRecord(
-            "maps", "地图和地理编码", status: "available", tools: ["maps_search", "maps_route"],
-            interaction: false, notes: "地图查询仍受 MapKit 网络和定位状态影响。"
+            "maps", "Bản đồ & mã hóa địa lý", status: "available", tools: ["maps_search", "maps_route"],
+            interaction: false, notes: "Truy vấn bản đồ vẫn chịu ảnh hưởng mạng MapKit và trạng thái định vị."
         ),
         staticRecord(
-            "system_deep_links", "系统设置和 App Deep Link", status: "available", tools: ["system_open"],
-            interaction: true, notes: "可打开电话、短信、邮件、网页、设置和已注册的 App scheme；iOS 决定目标 App 是否存在。"
+            "system_deep_links", "Cài đặt hệ thống & Deep Link App", status: "available", tools: ["system_open"],
+            interaction: true, notes: "Có thể mở điện thoại, tin nhắn, email, web, cài đặt và scheme App đã đăng ký; iOS quyết định App đích có tồn tại hay không."
         ),
         staticRecord(
-            "file_picker", "文件和照片选择器", status: "available", tools: ["read", "camera_ocr"],
-            interaction: true, notes: "文件/照片选择器的安全范围由用户在系统界面授予。"
+            "file_picker", "Bộ chọn tệp & ảnh", status: "available", tools: ["read", "camera_ocr"],
+            interaction: true, notes: "Phạm vi an toàn của bộ chọn tệp/ảnh do người dùng cấp tại giao diện hệ thống."
         ),
         staticRecord(
-            "local_network", "本地网络", status: "system_managed", tools: ["web_fetch", "shell_execute"],
-            interaction: true, notes: "首次访问局域网设备可能出现 Local Network 系统提示；不能由 App 静默批准。"
+            "local_network", "Mạng cục bộ", status: "system_managed", tools: ["web_fetch", "shell_execute"],
+            interaction: true, notes: "Lần đầu truy cập thiết bị LAN có thể xuất hiện nhắc hệ thống Mạng cục bộ; App không tự phê duyệt im lặng được."
         ),
         staticRecord(
-            "app_intents", "Siri、快捷指令和 Spotlight", status: "available", tools: ["AppIntents"],
-            interaction: true, notes: "由用户从快捷指令或系统入口触发，不提供任意后台命令通道。"
+            "app_intents", "Siri, Phím tắt & Spotlight", status: "available", tools: ["AppIntents"],
+            interaction: true, notes: "Do người dùng kích hoạt từ phím tắt hoặc cửa vào hệ thống, không cung cấp kênh lệnh nền tùy ý."
         ),
         staticRecord(
-            "live_activity", "实时活动", status: "available", tools: ["continued_processing"],
-            interaction: true, notes: "ActivityKit 只显示任务状态；iOS 仍决定后台执行时机。"
+            "live_activity", "Hoạt động trực tiếp (Live Activity)", status: "available", tools: ["continued_processing"],
+            interaction: true, notes: "ActivityKit chỉ hiển thị trạng thái tác vụ; iOS vẫn quyết định thời điểm thực thi nền."
         ),
         staticRecord(
-            "background_location", "后台定位", status: "constrained", tools: [],
-            interaction: true, notes: "当前不启用 Always Location，也不把定位当作保活手段。"
+            "background_location", "Định vị nền", status: "constrained", tools: [],
+            interaction: true, notes: "Hiện không bật Vị trí Luôn luôn, cũng không coi định vị là phương tiện giữ sống."
         ),
         staticRecord(
-            "background_bluetooth", "后台蓝牙", status: "constrained", tools: [],
-            interaction: true, notes: "只有真实 BLE 业务才应申请后台模式；本应用不用于常驻保活。"
+            "background_bluetooth", "Bluetooth nền", status: "constrained", tools: [],
+            interaction: true, notes: "Chỉ nghiệp vụ BLE thật mới nên xin chế độ nền; ứng dụng này không dùng giữ sống thường trú."
         ),
         staticRecord(
-            "critical_alerts", "关键通知", status: "entitlement_required", tools: [],
+            "critical_alerts", "Thông báo quan trọng", status: "entitlement_required", tools: [],
             interaction: true, entitlement: "com.apple.developer.usernotifications.critical-alerts",
-            notes: "需要 Apple 审核授予的 entitlement，普通开发签名不能打开。"
+            notes: "Cần entitlement Apple xét duyệt cấp, chữ ký phát triển thường không mở được."
         ),
         staticRecord(
             "nearby_interaction", "Nearby Interaction / UWB", status: "entitlement_required", tools: [],
             interaction: true, entitlement: "com.apple.developer.nearby-interaction",
-            notes: "需要配件协议和 entitlement；没有配件时不能作为通用测距工具。"
+            notes: "Cần giao thức phụ kiện và entitlement; không có phụ kiện không dùng làm công cụ đo khoảng cách phổ thông được."
         ),
         staticRecord(
-            "wifi_info", "Wi-Fi 网络信息", status: "entitlement_or_system_managed", tools: [],
+            "wifi_info", "Thông tin mạng Wi-Fi", status: "entitlement_or_system_managed", tools: [],
             interaction: true, entitlement: "com.apple.developer.networking.wifi-info",
-            notes: "SSID/BSSID 访问受 entitlement、定位和系统隐私策略共同限制。"
+            notes: "Truy cập SSID/BSSID bị entitlement, định vị và chính sách riêng tư hệ thống cùng hạn chế."
         ),
         staticRecord(
-            "network_extension", "VPN/网络扩展", status: "entitlement_required", tools: [],
+            "network_extension", "VPN/Mở rộng mạng", status: "entitlement_required", tools: [],
             interaction: true, entitlement: "com.apple.developer.networking.networkextension",
-            notes: "需要 Network Extension 特殊 entitlement 和系统配置流程。"
+            notes: "Cần entitlement đặc biệt Network Extension và quy trình cấu hình hệ thống."
         ),
         staticRecord(
-            "family_controls", "屏幕使用时间控制", status: "entitlement_required", tools: [],
+            "family_controls", "Kiểm soát Thời gian sử dụng màn hình", status: "entitlement_required", tools: [],
             interaction: true, entitlement: "com.apple.developer.family-controls",
-            notes: "需要 Family Controls entitlement 与用户授权，当前没有具体业务因此不启用。"
+            notes: "Cần entitlement Family Controls và ủy quyền người dùng, hiện không có nghiệp vụ cụ thể nên không bật."
         ),
         staticRecord(
-            "sensor_kit", "研究传感器", status: "entitlement_required", tools: [],
+            "sensor_kit", "Cảm biến nghiên cứu", status: "entitlement_required", tools: [],
             interaction: true, entitlement: "com.apple.developer.sensorkit",
-            notes: "仅面向获批研究项目，不是普通 App 可取得的通用权限。"
+            notes: "Chỉ hướng dự án nghiên cứu đã phê duyệt, không phải quyền phổ thông App thường lấy được."
         ),
         staticRecord(
-            "screen_capture", "屏幕录制", status: "user_initiated_only", tools: [],
-            interaction: true, notes: "ReplayKit 必须由用户在前台系统界面启动，不能静默录屏。"
+            "screen_capture", "Ghi màn hình", status: "user_initiated_only", tools: [],
+            interaction: true, notes: "ReplayKit phải do người dùng khởi động tại giao diện hệ thống tiền cảnh, không ghi màn hình im lặng được."
         ),
         staticRecord(
             "weatherkit", "WeatherKit", status: "service_entitlement_required", tools: [],
             interaction: true, entitlement: "com.apple.developer.weatherkit",
-            notes: "需要 WeatherKit 服务配置；它不是可任意读取的系统隐私权限。"
+            notes: "Cần cấu hình dịch vụ WeatherKit; nó không phải quyền riêng tư hệ thống đọc tùy ý được."
         ),
         staticRecord(
             "alarmkit", "AlarmKit", status: "os_and_user_authorization_required", tools: [],
-            interaction: true, notes: "iOS 26+ 的闹钟授权和系统确认流程不能被工具静默绕过。"
+            interaction: true, notes: "Cấp quyền báo thức iOS 26+ và quy trình xác nhận hệ thống không bị công cụ bỏ qua im lặng được."
         ),
         staticRecord(
-            "tracking", "跨 App 跟踪", status: "intentionally_disabled", tools: [],
-            interaction: true, notes: "Harness 不包含广告或跨 App 跟踪功能，因此不会请求 ATT。"
+            "tracking", "Theo dõi liên ứng dụng", status: "intentionally_disabled", tools: [],
+            interaction: true, notes: "Harness không chứa quảng cáo hay chức năng theo dõi liên ứng dụng, nên không yêu cầu ATT."
         ),
     ]
 
@@ -341,9 +341,9 @@ struct DeviceCapabilitiesTool: LocalAgentTool {
 
     func summary(arguments: [String: JSONValue]) -> String {
         if let capability = arguments["capability"]?.stringValue {
-            return "读取手机能力状态：\(capability)"
+            return "Đọc trạng thái năng lực điện thoại: \(capability)"
         }
-        return "读取手机原生能力和 iOS 权限状态"
+        return "Đọc năng lực gốc điện thoại và trạng thái quyền iOS"
     }
 
     func isConcurrencySafe(arguments: [String: JSONValue]) throws -> Bool {

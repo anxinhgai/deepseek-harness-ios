@@ -161,14 +161,14 @@ enum HarnessSyncEnvelopeError: Error, LocalizedError, Sendable, Equatable {
 
     var errorDescription: String? {
         switch self {
-        case .unsupportedSchema: "同步 envelope 版本不受支持。"
-        case .tooManyEvents: "同步 event suffix 超过数量上限。"
-        case .nonContiguousSuffix: "同步 event suffix 必须连续且不可重排。"
-        case .invalidMetadata: "同步 metadata 超出边界。"
-        case .secretField: "同步内容包含禁止传输的凭据字段。"
-        case .invalidAsset: "同步 asset 引用越界或无效。"
-        case .invalidTombstone: "同步 tombstone 无效。"
-        case .duplicateTombstone: "同步 tombstone 不得重复。"
+        case .unsupportedSchema: "Phiên bản envelope đồng bộ không được hỗ trợ."
+        case .tooManyEvents: "Hậu tố sự kiện đồng bộ vượt quá giới hạn số lượng."
+        case .nonContiguousSuffix: "Hậu tố sự kiện đồng bộ phải liên tục và không sắp xếp lại được."
+        case .invalidMetadata: "Siêu dữ liệu đồng bộ ngoài biên giới."
+        case .secretField: "Nội dung đồng bộ chứa trường thông tin đăng nhập cấm truyền."
+        case .invalidAsset: "Tham chiếu asset đồng bộ ngoài giới hạn hoặc không hợp lệ."
+        case .invalidTombstone: "Tombstone đồng bộ không hợp lệ."
+        case .duplicateTombstone: "Tombstone đồng bộ không trùng lặp được."
         }
     }
 }

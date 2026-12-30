@@ -59,17 +59,17 @@ enum SessionQueryReadModelError: Error, Sendable, Equatable, LocalizedError {
     var errorDescription: String? {
         switch self {
         case .invalidQuery:
-            return "会话搜索词不能为空或包含不可用字符。"
+            return "Từ tìm kiếm phiên không được trống hoặc chứa ký tự không khả dụng."
         case .invalidLimit:
-            return "会话查询 limit 必须是 1 到 1000 的整数。"
+            return "limit truy vấn phiên phải là số nguyên 1 đến 1000."
         case .foreignDatabase:
-            return "会话查询数据库属于其他功能，已拒绝覆盖。"
+            return "Cơ sở dữ liệu truy vấn phiên thuộc chức năng khác, đã từ chối ghi đè."
         case let .unsupportedSchema(version):
-            return "会话查询数据库 schema \(version) 不受当前版本支持。"
+            return "Schema cơ sở dữ liệu truy vấn phiên \(version) không được phiên bản hiện tại hỗ trợ."
         case let .unstableSource(sessionID):
-            return "会话 \(sessionID.uuidString) 在建立查询索引时持续变化，已停止本次索引。"
+            return "Phiên \(sessionID.uuidString) liên tục thay đổi khi lập chỉ mục truy vấn, đã dừng lập chỉ mục lần này."
         case let .sqlite(code, message):
-            return "会话查询 SQLite 错误 \(code)：\(message)"
+            return "Lỗi SQLite truy vấn phiên \(code): \(message)"
         }
     }
 }
@@ -461,7 +461,7 @@ actor SessionQueryReadModel {
                 return String(firstMessage.prefix(80))
             }
         }
-        return "新会话"
+        return "Phiên mới"
     }
 
     private func joined(_ values: [String]) -> String {

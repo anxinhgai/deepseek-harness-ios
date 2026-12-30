@@ -55,13 +55,13 @@ struct HarnessBrowserTool: LocalAgentTool {
     }
 
     func summary(arguments: [String: JSONValue]) -> String {
-        guard let action = try? parseAction(arguments) else { return "使用本机隔离浏览器" }
+        guard let action = try? parseAction(arguments) else { return "Dùng trình duyệt cách ly trên máy" }
         switch action {
-        case .open, .navigate: return "在本机隔离浏览器中导航"
-        case .readText: return "读取本机浏览器页面文字"
-        case .screenshot: return "捕获本机浏览器页面截图"
-        case .close: return "关闭本机浏览器标签页"
-        case .listTabs: return "列出当前会话浏览器标签页"
+        case .open, .navigate: return "Điều hướng trong trình duyệt cách ly trên máy"
+        case .readText: return "Đọc văn bản trang trình duyệt trên máy"
+        case .screenshot: return "Chụp ảnh trang trình duyệt trên máy"
+        case .close: return "Đóng tab trình duyệt trên máy"
+        case .listTabs: return "Liệt kê tab trình duyệt của phiên hiện tại"
         }
     }
 

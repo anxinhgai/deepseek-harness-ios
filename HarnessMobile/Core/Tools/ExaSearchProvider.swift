@@ -101,11 +101,11 @@ enum PerplexitySearchMapper {
     var errorDescription: String? {
         switch self {
         case .missingCredential:
-            "Exa 搜索需要 Exa API key；当前配置缺失。"
+            "Tìm kiếm Exa cần API key Exa; cấu hình hiện tại thiếu."
         case let .transport(detail):
             detail
         case let .endpoint(status, detail):
-            "Exa 搜索端点返回 \(status)。\(detail)"
+            "Endpoint tìm kiếm Exa trả về \(status). \(detail)"
         }
     }
 }

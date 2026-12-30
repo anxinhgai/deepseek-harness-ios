@@ -485,7 +485,7 @@ actor SessionStore {
     @discardableResult
     func createSession(
         id: UUID = UUID(),
-        title: String = "新会话",
+        title: String = "Phiên mới",
         titleSource: ConversationSessionTitleSource? = nil,
         workState: ConversationWorkState = ConversationWorkState(),
         controlState: ConversationControlState = ConversationControlState(),
@@ -494,7 +494,7 @@ actor SessionStore {
         var snapshot = try readSnapshot()
         let now = Date.now
         let normalizedTitle = title.trimmingCharacters(in: .whitespacesAndNewlines)
-        let resolvedTitle = normalizedTitle.isEmpty ? "新会话" : normalizedTitle
+        let resolvedTitle = normalizedTitle.isEmpty ? "Phiên mới" : normalizedTitle
         let session = ConversationSession(
             id: id,
             title: resolvedTitle,
@@ -504,7 +504,7 @@ actor SessionStore {
             createdAt: now,
             updatedAt: now,
             revision: 0,
-            titleSource: titleSource ?? (resolvedTitle == "新会话" ? .fallback : .user)
+            titleSource: titleSource ?? (resolvedTitle == "Phiên mới" ? .fallback : .user)
         )
         snapshot.sessions.append(session)
         if makeActive || snapshot.activeSessionID == nil {
@@ -708,7 +708,7 @@ actor SessionStore {
         }
         let session = ConversationSession(
             id: UUID(),
-            title: "当前会话",
+            title: "Phiên hiện tại",
             messages: ConversationCompactor.repairIncompleteToolTurn(checkpoint.messages),
             workState: checkpoint.workState,
             controlState: controlState,
@@ -761,7 +761,7 @@ actor SessionStore {
             let repaired = ConversationCompactor.repairIncompleteToolTurn(legacy.messages)
             let session = ConversationSession(
                 id: UUID(),
-                title: "迁移的会话",
+                title: "Phiên đã chuyển",
                 messages: repaired,
                 workState: ConversationWorkState(),
                 controlState: ConversationControlState(),
@@ -883,7 +883,7 @@ actor SessionStore {
     }
 
     private static func forkTitle(for sourceTitle: String) -> String {
-        let suffix = " 副本"
+        let suffix = " bản sao"
         let available = max(1, 80 - suffix.count)
         return String(sourceTitle.prefix(available)) + suffix
     }
@@ -1022,15 +1022,15 @@ enum SessionStoreError: LocalizedError, Sendable {
     var errorDescription: String? {
         switch self {
         case let .unsupportedVersion(version):
-            return "不支持的会话版本：\(version)。"
+            return "Phiên bản phiên không hỗ trợ: \(version)."
         case let .sessionNotFound(id):
-            return "找不到会话：\(id.uuidString)。"
+            return "Không tìm thấy phiên: \(id.uuidString)."
         case let .sessionArchived(id):
-            return "会话已归档，请先恢复：\(id.uuidString)。"
+            return "Phiên đã lưu trữ, hãy khôi phục trước: \(id.uuidString)."
         case .corruptSnapshot:
-            return "会话快照已损坏。"
+            return "Ảnh chụp phiên đã hỏng."
         case .emptyTitle:
-            return "会话标题不能为空。"
+            return "Tiêu đề phiên không được trống."
         }
     }
 }
@@ -1199,13 +1199,13 @@ enum AppIntentInboxError: LocalizedError, Sendable, Equatable {
     var errorDescription: String? {
         switch self {
         case .invalidRequest:
-            "App Intent 请求无效。"
+            "Yêu cầu App Intent không hợp lệ."
         case .queueFull:
-            "App Intent 请求队列已满。"
+            "Hàng đợi yêu cầu App Intent đã đầy."
         case let .unsupportedVersion(version):
-            "不支持的 App Intent 收件箱版本：\(version)。"
+            "Phiên bản hộp thư App Intent không hỗ trợ: \(version)."
         case .unreadableStore:
-            "App Intent 收件箱无法读取。"
+            "Không đọc được hộp thư App Intent."
         }
     }
 }

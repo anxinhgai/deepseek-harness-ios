@@ -129,7 +129,7 @@ struct PluginMarketplaceTool: LocalAgentTool {
 
     init(executor: PluginMarketplaceToolExecutor? = nil) {
         self.executor = executor ?? { _ in
-            throw LocalToolError.pluginDenied("本机插件 Host 尚未接入当前运行时。")
+            throw LocalToolError.pluginDenied("Host plugin trên máy chưa nối vào runtime hiện tại.")
         }
     }
 
@@ -139,20 +139,20 @@ struct PluginMarketplaceTool: LocalAgentTool {
 
     func summary(arguments: [String: JSONValue]) -> String {
         guard let request = try? request(from: arguments) else {
-            return "管理本机 Cordis 插件"
+            return "Quản lý plugin Cordis trên máy"
         }
         switch request.action {
-        case .catalog: return "查询本机插件市场目录"
-        case .list: return "列出本机已安装插件"
+        case .catalog: return "Truy vấn danh mục chợ plugin trên máy"
+        case .list: return "Liệt kê plugin đã cài trên máy"
         case .install:
-            return "为主 Agent 准备插件源码：\(request.location ?? "未知来源")"
-        case .readSource: return "读取已准备的插件源码：\(request.sourcePath ?? "未知文件")"
-        case .installNative: return "校验并安装主 Agent 编译的原生插件"
-        case .installISH: return "将已准备的插件安装到本机 iSH"
-        case .enable: return "在手机上启用插件：\(request.id ?? "未知插件")"
-        case .disable: return "在手机上停用插件：\(request.id ?? "未知插件")"
-        case .uninstall: return "在手机上卸载插件：\(request.id ?? "未知插件")"
-        case .clearCache: return "清理本机插件市场缓存"
+            return "Chuẩn bị mã nguồn plugin cho Agent chính: \(request.location ?? "Nguồn không rõ")"
+        case .readSource: return "Đọc mã nguồn plugin đã chuẩn bị: \(request.sourcePath ?? "Tệp không rõ")"
+        case .installNative: return "Kiểm tra và cài plugin native Agent chính biên dịch"
+        case .installISH: return "Cài plugin đã chuẩn bị vào iSH trên máy"
+        case .enable: return "Bật plugin trên điện thoại: \(request.id ?? "Plugin không rõ")"
+        case .disable: return "Tắt plugin trên điện thoại: \(request.id ?? "Plugin không rõ")"
+        case .uninstall: return "Gỡ plugin trên điện thoại: \(request.id ?? "Plugin không rõ")"
+        case .clearCache: return "Dọn bộ nhớ đệm chợ plugin trên máy"
         }
     }
 
