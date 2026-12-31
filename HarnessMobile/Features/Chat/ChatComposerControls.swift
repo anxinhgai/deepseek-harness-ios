@@ -5,6 +5,7 @@ import UIKit
 struct ChatInputBar: View {
     @Binding var draft: String
     @Binding var selectedPhoto: PhotosPickerItem?
+    @State private var isPhotoPickerPresented = false
 
     let isRunning: Bool
     let isSubmitting: Bool
@@ -13,7 +14,6 @@ struct ChatInputBar: View {
     let hasStagedFile: Bool
     let queuedInputs: [QueuedAgentInput]
     let triggerGroups: [InputTriggerSuggestionGroup]
-    let onPickPhoto: () -> Void
     let onCamera: () -> Void
     let onPickFile: () -> Void
     let onShowCommands: () -> Void
@@ -102,12 +102,17 @@ struct ChatInputBar: View {
         .shadow(color: .black.opacity(0.08), radius: 10, y: -2)
         .padding(.horizontal, 8)
         .padding(.bottom, 6)
+        .photosPicker(
+            isPresented: $isPhotoPickerPresented,
+            selection: $selectedPhoto,
+            matching: .images
+        )
     }
 
     private var inputRow: some View {
         HStack(alignment: .bottom, spacing: 6) {
             Menu {
-                Button(action: onPickPhoto) {
+                Button { isPhotoPickerPresented = true } {
                     Label("Chọn ảnh", systemImage: "photo")
                 }
 

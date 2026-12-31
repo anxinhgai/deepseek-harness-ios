@@ -946,7 +946,7 @@ private struct MCPSettingsView: View {
                     Label("Thêm máy chủ MCP", systemImage: "plus")
                 }
                 Button {
-                    Task { await model.synchronizeMCPPlugins() }
+                    Task { await model.replaceMCPConfigurations(servers) }
                 } label: {
                     Label("Kết nối lại tất cả", systemImage: "arrow.clockwise")
                 }
@@ -1028,12 +1028,8 @@ private struct MCPSettingsView: View {
     }
 
     private func persist() async {
-        do {
-            try await model.mcpConfigurationStore.replace(servers)
-            await model.synchronizeMCPPlugins()
-        } catch {
-            loadError = error.localizedDescription
-        }
+        await model.replaceMCPConfigurations(servers)
+        await model.refreshMCPSnapshots()
     }
 
     private func save(_ updated: MCPConfiguredServer, replacing originalName: String?) {

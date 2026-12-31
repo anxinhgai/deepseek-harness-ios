@@ -11,7 +11,6 @@ struct ChatView: View {
     @State private var draft = ""
     @State private var selectedPhoto: PhotosPickerItem?
     @State private var isCameraPresented = false
-    @State private var isPhotoPickerPresented = false
     @State private var isFileImporterPresented = false
     @State private var triggerSuggestions: InputTriggerSuggestionSnapshot?
     @State private var editingQueuedInput: QueuedAgentInput?
@@ -155,11 +154,6 @@ struct ChatView: View {
                 model.presentError(error)
             }
         }
-        .photosPicker(
-            isPresented: $isPhotoPickerPresented,
-            selection: $selectedPhoto,
-            matching: .images
-        )
         .task(id: draft) {
             let requestedDraft = draft
             let snapshot = await model.inputTriggerSuggestions(
@@ -427,9 +421,6 @@ struct ChatView: View {
                     hasStagedFile: model.hasStagedFile,
                     queuedInputs: model.queuedInputs,
                     triggerGroups: triggerSuggestions?.groups ?? [],
-                    onPickPhoto: {
-                        isPhotoPickerPresented = true
-                    },
                     onCamera: {
                         isCameraPresented = true
                     },

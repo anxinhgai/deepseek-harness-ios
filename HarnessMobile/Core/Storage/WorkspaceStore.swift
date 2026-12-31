@@ -630,12 +630,12 @@ actor WorkspaceStore {
         }
         // Tep chon tu iCloud co the la placeholder chua tai xuong; yeu cau
         // iCloud tai roi cho ngan de tranh doc phai file rong/loi khong ro.
-        try? externalURL.startDownloadingUbiquitousItem()
+        try? fileManager.startDownloadingUbiquitousItem(at: externalURL)
         for _ in 0..<20 {
             let status = try? externalURL.resourceValues(
                 forKeys: [.ubiquitousItemDownloadingStatusKey]
             ).ubiquitousItemDownloadingStatus
-            if status != .notDownloaded && status != .downloading {
+            if status != .some(.notDownloaded) && status != .some(.downloading) {
                 break
             }
             Thread.sleep(forTimeInterval: 0.5)
