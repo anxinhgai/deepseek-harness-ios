@@ -101,6 +101,12 @@ scan_files() {
       # stdio bridge. It contains protocol names such as MCP and connect(), but
       # owns no URLSession, socket, NWConnection, or host Process primitive.
       outside-network:*/Core/Tools/MCP/*.swift) continue ;;
+      # AppModel MCP synchronization and the Settings MCP surface only
+      # name/configure servers for that bridge; they own no URLSession,
+      # socket, or NWConnection primitive themselves (transport stays in
+      # Core/Tools/MCP above).
+      outside-network:*/HarnessMobile/App/AppModel.swift) continue ;;
+      outside-network:*/HarnessMobile/Features/Settings/SettingsView.swift) continue ;;
       # AVAudioEngine.connect() builds the local audio graph; it is not a
       # network primitive despite sharing the method name.
       outside-network:*/Core/Background/BackgroundAudioKeepAlive.swift) continue ;;
