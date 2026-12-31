@@ -167,7 +167,133 @@ enum MobileBundledSkills {
       cách người dùng gửi lại (ví dụ: nén lại, tách nhỏ, gửi kèm bản đã giải nén).
     """
 
-    static let all: [MobileSkillDefinition] = [badge, reverseAnalysis]
+    static let officeSkill: MobileSkillDefinition = {
+        let summary = MobileSkillSummary(
+            name: "office",
+            description: """
+            Tạo, đọc, sửa và kiểm tra file Word, PowerPoint, Excel và PDF bằng Python trong Linux iSH của ứng dụng.
+            """,
+            whenToUse: "Khi người dùng đính kèm hoặc nhờ tạo/sửa file .docx, .pptx, .xlsx, .pdf.",
+            invocation: MobileSkillInvocationPolicy(
+                modelInvocable: true,
+                userInvocable: true
+            ),
+            source: .bundled,
+            path: "bundled/office/SKILL.md",
+            resourceBase: "bundled/office"
+        )
+        return MobileSkillDefinition(summary: summary, content: officeBody)
+    }()
+
+    private static let officeBody = """
+    # Office: Word / PowerPoint / Excel / PDF
+
+    Tạo, đọc, sửa và kiểm tra file văn phòng bằng Python trong Linux iSH của app. Bổ sung từ skill `office` của upstream DeepSeek Harness.
+
+    ## Chuẩn bị một lần
+
+    Máy Linux iSH tối thiểu chưa có sẵn Python. Qua shell_execute, chạy một lần:
+
+    `apk add --no-cache python3 py3-pip && pip3 install --break-system-packages python-docx python-pptx openpyxl pypdf`
+
+    Lệnh này dùng mạng của iPhone và có thể mất vài phút; cài một lần rồi dùng lại ở các phiên sau.
+
+    ## Quy tắc quan trọng
+
+    - python-docx, python-pptx, openpyxl không mở được file cũ `.doc`, `.ppt`, `.xls`; cần chuyển đổi sang định dạng mới trước khi sửa.
+    - Word: sửa text trong từng run; gán `paragraph.text` sẽ làm mất định dạng run. Chữ Trung/Nhật/Hàn cần thêm font `w:eastAsia` ngoài `run.font.name`.
+    - PowerPoint: python-pptx không đo được chữ có tràn khung hay không; cần render slide (ra PDF/ảnh) để kiểm tra tràn và chồng lấn trước khi giao.
+    - Excel: openpyxl ghi công thức nhưng không tính giá trị cache; nếu người dùng mở bằng phần mềm khác mà thấy 0, hãy ghi thêm giá trị đã tính sẵn khi phù hợp.
+    - PDF có sẵn: dùng pypdf để đọc/trích xuất text và metadata.
+
+    ## Cách làm việc
+
+    1. Đọc file gốc trước khi sửa; giữ nguyên phong cách/định dạng hiện có.
+    2. Viết script Python trong workspace rồi chạy bằng shell_execute trong iSH.
+    3. Kiểm tra lại kết quả bằng chính thư viện đó (đọc lại, đếm mục, in tóm tắt); rà soát phần vừa sửa thay vì chỉ báo đã xong.
+    4. Lưu file cuối vào workspace, nêu rõ đường dẫn và những gì đã thay đổi; phân biệt rõ phần đã kiểm chứng với phần chưa.
+    """
+
+    static let codeReviewSkill: MobileSkillDefinition = {
+        let summary = MobileSkillSummary(
+            name: "code-review",
+            description: """
+            Rà soát code/PR: đúng đắn, vòng đời và bảo mật trước phong cách; nhận xét có vị trí file:dòng và mức độ rõ ràng.
+            """,
+            whenToUse: "Khi người dùng nhờ review hoặc kiểm tra chất lượng một đoạn code, PR hay thay đổi.",
+            invocation: MobileSkillInvocationPolicy(
+                modelInvocable: true,
+                userInvocable: true
+            ),
+            source: .bundled,
+            path: "bundled/code-review/SKILL.md",
+            resourceBase: "bundled/code-review"
+        )
+        return MobileSkillDefinition(summary: summary, content: codeReviewBody)
+    }()
+
+    private static let codeReviewBody = """
+    # Rà soát code (code review)
+
+    Dùng khi người dùng nhờ review một PR, đoạn code hoặc thay đổi. Mục tiêu: tìm lỗi đúng-sai, vòng đời, bảo mật và hành vi bị phá vỡ trước khi xét phong cách. Chuyển thể từ skill `dsh-code-review` của upstream DeepSeek Harness cho môi trường di động.
+
+    ## Quy trình
+
+    1. Đọc yêu cầu trước khi phán diff: tìm tài liệu, issue, AGENTS.md hoặc CONTRIBUTING trong workspace liên quan tới phần vừa đổi, rồi mới đọc code.
+    2. Đọc đủ ngữ cảnh quanh chỗ đổi (hàm gọi, kiểu dữ liệu, test sẵn có), không chỉ vài dòng thay đổi.
+    3. Ưu tiên theo thứ tự: đúng đắn (correctness), vòng đời tài nguyên và đăng ký/hủy đăng ký, bảo mật (lộ khóa, tiêm lệnh, thừa quyền), tương thích ngược, hiệu năng, rồi mới phong cách.
+    4. Mỗi nhận xét gồm: vị trí file:dòng, hành vi sai cụ thể, cách sửa ngắn gọn. Gộp các góp ý nhỏ cùng loại thành một mục.
+    5. Một lỗi chặn (blocker) có chứng cứ rõ ràng giá trị hơn danh sách dài các nit; ghi mức độ từng mục: chặn / nên sửa / gợi ý.
+    6. Kết thúc bằng phạm vi đã xem, test nên chạy lại, và phần chưa kiểm chứng được.
+
+    ## Nguyên tắc
+
+    - Không nhận xét code chưa đọc; trích đúng dòng khi kết luận.
+    - Phân biệt lỗi chắc chắn với rủi ro cần kiểm chứng thêm.
+    - Tôn trọng quy ước sẵn có của dự án trong workspace.
+    - Review là guidance, không thay thế việc chạy thử/test khi môi trường cho phép.
+    """
+
+    static let agentExperienceSkill: MobileSkillDefinition = {
+        let summary = MobileSkillSummary(
+            name: "agent-experience",
+            description: """
+            Nguyên tắc thiết kế tool/skill/ngữ cảnh cho agent: bắt đầu với ngữ cảnh tối thiểu, nêu rõ cách khám phá, giữ ràng buộc quan trọng hiển thị sớm, đầu ra có giới hạn.
+            """,
+            whenToUse: "Khi viết hoặc sửa một tool definition, skill, hoặc workflow nhiều bước cho agent.",
+            invocation: MobileSkillInvocationPolicy(
+                modelInvocable: true,
+                userInvocable: true
+            ),
+            source: .bundled,
+            path: "bundled/agent-experience/SKILL.md",
+            resourceBase: "bundled/agent-experience"
+        )
+        return MobileSkillDefinition(summary: summary, content: agentExperienceBody)
+    }()
+
+    private static let agentExperienceBody = """
+    # Kinh nghiệm thiết kế tool, skill và ngữ cảnh cho agent
+
+    Dùng khi viết hoặc sửa định nghĩa tool (tên, mô tả, schema tham số, mục trong system prompt), thiết kế skill, cách nạp ngữ cảnh hoặc workflow nhiều bước, để thông tin dễ khám phá và dùng ngữ cảnh hiệu quả. Phần nguyên tắc dưới đây lấy từ tài liệu tool-design của upstream DeepSeek Harness (skill agent-experience / dsh-doc).
+
+    - **Start with minimal context:** expose purpose, available actions, and constraints first; load detailed instructions when needed.
+    - **Make discovery explicit:** every deferred resource needs a clear description and a reliable way to retrieve it.
+    - **Keep critical constraints visible:** permissions, destructive effects, and required validation should appear before the relevant action.
+    - **Prefer bounded outputs:** return concise results with identifiers or paths for retrieving details; avoid dumping entire logs or documents.
+    - **Use locality:** include a bounded amount of likely needed adjacent context with an operation’s result. For example, deliver a thread reply with a few preceding messages. Mark omissions and truncation explicitly, and provide a way to retrieve more.
+    - **Evaluate total work:** saving context is useful only if it does not cause more searches, repeated reads, or mistakes.
+
+    ## Tool definitions
+
+    - **Delete obvious constraints.** Omit rules the model learns from the call result, such as a missing file failing to read or a failed send not being delivered.
+    - **Describe behavior, not implementation.** State what the tool does and returns; omit internal mechanisms, output markers the model sees in results, and enforcement details.
+    - **Put parameter rules on the parameter.** Defaults, ranges, pairing, and when-to-set rules belong in that parameter's description or schema; a description that varies with configuration usually means the varying part belongs to a parameter.
+    - **Say each fact once.** Do not repeat the tool definition in its system-prompt section, a parameter description in the tool description, or one tool's rules in another tool.
+    - **Measure the change.** Compare first-turn prompt tokens before and after a tool-definition change.
+    """
+
+    static let all: [MobileSkillDefinition] = [badge, reverseAnalysis, officeSkill, codeReviewSkill, agentExperienceSkill]
 
     private static let badgeBody = """
     # dsh Badge

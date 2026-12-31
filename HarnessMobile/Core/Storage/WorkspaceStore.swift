@@ -612,6 +612,8 @@ actor WorkspaceStore {
         }
     }
 
+    func workspaceRootURL() -> URL { root }
+
     func stageImage(_ data: Data) throws -> AgentImageAttachmentRef {
         try stageImageWithMetadata(data).reference
     }
@@ -626,18 +628,31 @@ actor WorkspaceStore {
                 externalURL.stopAccessingSecurityScopedResource()
             }
         }
-        let values = try externalURL.resourceValues(
-            forKeys: [.isRegularFileKey, .isSymbolicLinkKey, .fileSizeKey]
+        // Tep chon tu iCloud co the la placeholder chua tai xuong; yeu cau
+        // iCloud tai roi cho ngan de tranh doc phai file rong/loi khong ro.
+        try? externalURL.startDownloadingUbiquitousItem()
+        for _ in 0..<20 {
+            let status = try? externalURL.resourceValues(
+                forKeys: [.ubiquitousItemDownloadingStatusKey]
+            ).ubiquitousItemDownloadingStatus
+            if status != .notDownloaded && status != .downloading {
+                break
+            }
+            Thread.sleep(forTimeInterval: 0.5)
+        }
+        let values = try? externalURL.resourceValues(
+            forKeys: [.isRegularFileKey, .isSymbolicLinkKey]
         )
-        guard values.isRegularFile == true, values.isSymbolicLink != true else {
+        if values?.isSymbolicLink == true || values?.isRegularFile == false {
             throw WorkspaceError.notAFile
         }
-        guard let size = values.fileSize,
-              size > 0,
-              size <= Self.maximumFileAttachmentBytes else {
+        let data = try Data(contentsOf: externalURL, options: [.mappedIfSafe])
+        guard !data.isEmpty else {
+            throw WorkspaceError.notAFile
+        }
+        guard data.count <= Self.maximumFileAttachmentBytes else {
             throw WorkspaceError.fileTooLarge(Self.maximumFileAttachmentBytes)
         }
-        let data = try Data(contentsOf: externalURL, options: [.mappedIfSafe])
         return try stageFileAttachment(data: data, filename: externalURL.lastPathComponent)
     }
 

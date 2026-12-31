@@ -11,6 +11,7 @@ struct ChatView: View {
     @State private var draft = ""
     @State private var selectedPhoto: PhotosPickerItem?
     @State private var isCameraPresented = false
+    @State private var isPhotoPickerPresented = false
     @State private var isFileImporterPresented = false
     @State private var triggerSuggestions: InputTriggerSuggestionSnapshot?
     @State private var editingQueuedInput: QueuedAgentInput?
@@ -112,10 +113,21 @@ struct ChatView: View {
                 guard let data = try await selectedPhoto.loadTransferable(type: Data.self) else {
                     throw CameraPickerError.noImageData
                 }
-                await model.stageImage(data)
+                // Chuan hoa ve JPEG de tuong thich anh HEIC/chup man hinh khi dinh kem.
+                let stagedData: Data
+                if let image = UIImage(data: data),
+                   let jpegData = image.jpegData(compressionQuality: 0.85) {
+                    stagedData = jpegData
+                } else {
+                    stagedData = data
+                }
+                await model.stageImage(stagedData)
+                selectedPhoto = nil
             } catch is CancellationError {
+                selectedPhoto = nil
                 return
             } catch {
+                selectedPhoto = nil
                 model.presentError(error)
             }
         }
@@ -143,6 +155,11 @@ struct ChatView: View {
                 model.presentError(error)
             }
         }
+        .photosPicker(
+            isPresented: $isPhotoPickerPresented,
+            selection: $selectedPhoto,
+            matching: .images
+        )
         .task(id: draft) {
             let requestedDraft = draft
             let snapshot = await model.inputTriggerSuggestions(
@@ -410,6 +427,9 @@ struct ChatView: View {
                     hasStagedFile: model.hasStagedFile,
                     queuedInputs: model.queuedInputs,
                     triggerGroups: triggerSuggestions?.groups ?? [],
+                    onPickPhoto: {
+                        isPhotoPickerPresented = true
+                    },
                     onCamera: {
                         isCameraPresented = true
                     },

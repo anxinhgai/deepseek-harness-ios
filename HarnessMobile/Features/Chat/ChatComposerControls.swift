@@ -13,6 +13,7 @@ struct ChatInputBar: View {
     let hasStagedFile: Bool
     let queuedInputs: [QueuedAgentInput]
     let triggerGroups: [InputTriggerSuggestionGroup]
+    let onPickPhoto: () -> Void
     let onCamera: () -> Void
     let onPickFile: () -> Void
     let onShowCommands: () -> Void
@@ -92,10 +93,10 @@ struct ChatInputBar: View {
         .padding(.bottom, 8)
         .background(
             .regularMaterial,
-            in: RoundedRectangle(cornerRadius: 18, style: .continuous)
+            in: RoundedRectangle(cornerRadius: 24, style: .continuous)
         )
         .overlay {
-            RoundedRectangle(cornerRadius: 18, style: .continuous)
+            RoundedRectangle(cornerRadius: 24, style: .continuous)
                 .stroke(.quaternary, lineWidth: 0.5)
         }
         .shadow(color: .black.opacity(0.08), radius: 10, y: -2)
@@ -106,7 +107,7 @@ struct ChatInputBar: View {
     private var inputRow: some View {
         HStack(alignment: .bottom, spacing: 6) {
             Menu {
-                PhotosPicker(selection: $selectedPhoto, matching: .images) {
+                Button(action: onPickPhoto) {
                     Label("Chọn ảnh", systemImage: "photo")
                 }
 

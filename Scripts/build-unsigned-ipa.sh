@@ -138,6 +138,27 @@ if [ -d "$APP_BUNDLE/PlugIns" ]; then
   done
 fi
 
+# Ky ad-hoc (nhung entitlements vao Mach-O) de TrollStore doc duoc quyen khi cai.
+# Neu codesign loi thi van dung ban chua ky (TrollStore se tu ky lai).
+for appex_bundle in "$APP_BUNDLE"/PlugIns/*.appex; do
+  [ -d "$appex_bundle" ] || continue
+  case "$(basename "$appex_bundle")" in
+    *Share*) appex_ent="HarnessMobileShare/HarnessMobileShare.entitlements" ;;
+    *LiveActivity*) appex_ent="HarnessMobileLiveActivity/HarnessMobileLiveActivity.entitlements" ;;
+    *) appex_ent="" ;;
+  esac
+  if [ -n "$appex_ent" ] && [ -f "$appex_ent" ]; then
+    codesign --force --sign - --timestamp=none --entitlements "$appex_ent" "$appex_bundle" \
+      && echo "==> Da ky nhung entitlements: $appex_bundle" \
+      || echo "warning: codesign appex loi ($appex_bundle), giu nguyen" >&2
+  fi
+done
+if [ -f "$APP_BUNDLE/application.entitlements" ]; then
+  codesign --force --sign - --timestamp=none --entitlements "$APP_BUNDLE/application.entitlements" "$APP_BUNDLE" \
+    && echo "==> Da ky nhung entitlements: $APP_BUNDLE" \
+    || echo "warning: codesign app loi, giu nguyen ban chua ky" >&2
+fi
+
 zip -qry HarnessMobile-unsigned.ipa Payload
 rm -rf Payload
 ls -lh HarnessMobile-unsigned.ipa

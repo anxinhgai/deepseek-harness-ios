@@ -332,6 +332,9 @@ final class AppModel: ObservableObject, SessionControlling, SettingsControlling,
     let memoryStore: MemoryStore
     let backgroundPreferences: BackgroundPreferencesModel
     let pluginRuntime: CordisPluginRuntime
+    let mcpConfigurationStore = MCPConfigurationStore()
+    let mcpClientRegistry: MCPClientRegistry
+    @Published var mcpServerSnapshots: [MCPClientRegistry.ServerSnapshot] = []
     let agentServices: CordisAgentServices
 
     var configuration: AgentConfiguration {
@@ -704,6 +707,12 @@ final class AppModel: ObservableObject, SessionControlling, SettingsControlling,
         pluginRuntime = CordisPluginRuntime { draft in
             await traceStore.record(draft)
         }
+        let mcpWorkspaceStore = self.workspaceStore
+        mcpClientRegistry = MCPClientRegistry(
+            workspaceURLProvider: {
+                await mcpWorkspaceStore.workspaceRootURL()
+            }
+        )
         let nativeClientRegistry = ISHNativeClientContributionRegistry()
         ishNativeClientRegistry = nativeClientRegistry
         let nativeClientSlotRegistry = ISHNativeClientSlotRegistry()
@@ -1802,6 +1811,7 @@ final class AppModel: ObservableObject, SessionControlling, SettingsControlling,
         await restoreLocalWebhookSecret()
         await refreshWorkspace()
         await loadHookConfiguration()
+        await synchronizeMCPPlugins()
         // `latest-image.*` is retained for the local camera_ocr tool, but it
         // is not a pending composer attachment. Restoring it here made every
         // newly-created conversation inherit the last image from a previous
@@ -4517,6 +4527,49 @@ final class AppModel: ObservableObject, SessionControlling, SettingsControlling,
             )
         }
         return response
+    }
+
+    /// Dong bo cac may chu MCP da bat trong Cai dat thanh plugin Cordis tren
+    /// runtime dung chung. Mot may chu loi khong chan cac may chu con lai;
+    /// plugin chi duoc lap khi cau hinh hop le va dang bat.
+    func synchronizeMCPPlugins() async {
+        let configured: [MCPConfiguredServer]
+        do {
+            configured = try await mcpConfigurationStore.load()
+        } catch {
+            presentError(error)
+            return
+        }
+        let enabled = configured.filter { $0.isEnabled }
+        let enabledIDs = Set(enabled.map {
+            CordisPluginID(rawValue: "mcp.\($0.server.serverName)")
+        })
+        let installed = await pluginRuntime.snapshots()
+        for snapshot in installed
+        where snapshot.id.rawValue.hasPrefix("mcp.")
+            && !enabledIDs.contains(snapshot.id) {
+            _ = try? await pluginRuntime.uninstall(snapshot.id)
+        }
+        for server in enabled {
+            let definition = MCPServerCordisPlugin.definition(
+                configuration: server,
+                registry: mcpClientRegistry
+            )
+            do {
+                if installed.contains(where: { $0.id == definition.id }) {
+                    _ = try await pluginRuntime.replace(definition.id, with: definition)
+                } else {
+                    _ = try await pluginRuntime.install(definition)
+                }
+            } catch {
+                presentError(error)
+            }
+        }
+        mcpServerSnapshots = await mcpClientRegistry.snapshots()
+    }
+
+    func refreshMCPSnapshots() async {
+        mcpServerSnapshots = await mcpClientRegistry.snapshots()
     }
 
     private func synchronizeISHPluginHost(

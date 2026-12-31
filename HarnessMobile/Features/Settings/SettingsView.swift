@@ -44,6 +44,15 @@ struct SettingsView: View {
 
             Section {
                 NavigationLink {
+                    MCPSettingsView()
+                } label: {
+                    SettingsLinkLabel(title: "Máy chủ MCP", systemImage: "server.rack", tint: .purple)
+                }
+                .accessibilityIdentifier("settings-mcp-servers")
+            } header: { Label("Công cụ mở rộng", systemImage: "puzzlepiece.extension") }
+
+            Section {
+                NavigationLink {
                     WebSearchSettingsView()
                 } label: {
                     SettingsLinkLabel(title: "Tìm kiếm trực tuyến", systemImage: "magnifyingglass", tint: .cyan)
@@ -830,3 +839,278 @@ private extension ToolApprovalScope {
         .joined(separator: "，")
     }
 }
+
+// MARK: - Máy chủ MCP (stdio chạy trong iSH)
+
+private struct MCPServerDraft: Identifiable {
+    let id = UUID()
+    var originalName: String?
+    var serverName = ""
+    var command = ""
+    var argsText = ""
+    var envText = ""
+    var cwd = ""
+    var isEnabled = true
+
+    init(configured: MCPConfiguredServer? = nil) {
+        if let configured {
+            originalName = configured.server.serverName
+            serverName = configured.server.serverName
+            command = configured.server.command
+            argsText = configured.server.args.joined(separator: "\n")
+            envText = configured.server.env
+                .sorted { $0.key < $1.key }
+                .map { "\($0.key)=\($0.value)" }
+                .joined(separator: "\n")
+            cwd = configured.server.cwd ?? ""
+            isEnabled = configured.isEnabled
+        }
+    }
+
+    func makeConfigured() -> MCPConfiguredServer {
+        var env: [String: String] = [:]
+        for rawLine in envText.components(separatedBy: "\n") {
+            let line = rawLine.trimmingCharacters(in: .whitespaces)
+            guard !line.isEmpty, let separatorIndex = line.firstIndex(of: "=") else { continue }
+            let key = String(line[..<separatorIndex]).trimmingCharacters(in: .whitespaces)
+            let value = String(line[line.index(after: separatorIndex)...])
+            guard !key.isEmpty else { continue }
+            env[key] = value
+        }
+        let args = argsText
+            .components(separatedBy: "\n")
+            .map { $0.trimmingCharacters(in: .whitespaces) }
+            .filter { !$0.isEmpty }
+        let trimmedCwd = cwd.trimmingCharacters(in: .whitespacesAndNewlines)
+        return MCPConfiguredServer(
+            server: MCPStdioServerConfiguration(
+                serverName: serverName.trimmingCharacters(in: .whitespacesAndNewlines),
+                command: command.trimmingCharacters(in: .whitespacesAndNewlines),
+                args: args,
+                env: env,
+                cwd: trimmedCwd.isEmpty ? nil : trimmedCwd
+            ),
+            isEnabled: isEnabled
+        )
+    }
+}
+
+private struct MCPSettingsView: View {
+    @EnvironmentObject private var model: AppModel
+    @State private var servers: [MCPConfiguredServer] = []
+    @State private var loadError: String?
+    @State private var editorDraft: MCPServerDraft?
+    @State private var deleteCandidate: MCPConfiguredServer?
+
+    var body: some View {
+        List {
+            Section {
+                if servers.isEmpty {
+                    Text("Chưa có máy chủ MCP nào. Thêm một máy chủ stdio chạy trong Linux iSH của ứng dụng (ví dụ lệnh python3, npx hoặc đường dẫn script trong workspace).")
+                        .font(.footnote)
+                        .foregroundStyle(.secondary)
+                }
+                ForEach(servers, id: \.server.serverName) { entry in
+                    VStack(alignment: .leading, spacing: 4) {
+                        HStack {
+                            Text(entry.server.serverName)
+                                .font(.body.weight(.medium))
+                            Spacer()
+                            snapshotLabel(for: entry)
+                        }
+                        Text(entry.server.command + " " + entry.server.args.joined(separator: " "))
+                            .font(.footnote)
+                            .foregroundStyle(.secondary)
+                            .lineLimit(1)
+                        Toggle("Bật", isOn: binding(for: entry))
+                            .font(.subheadline)
+                    }
+                    .contentShape(Rectangle())
+                    .onTapGesture { editorDraft = MCPServerDraft(configured: entry) }
+                    .swipeActions(edge: .trailing) {
+                        Button(role: .destructive) {
+                            deleteCandidate = entry
+                        } label: {
+                            Label("Xóa", systemImage: "trash")
+                        }
+                    }
+                }
+            } header: {
+                Text("Máy chủ MCP (stdio trong iSH)")
+            }
+
+            Section {
+                Button {
+                    editorDraft = MCPServerDraft()
+                } label: {
+                    Label("Thêm máy chủ MCP", systemImage: "plus")
+                }
+                Button {
+                    Task { await model.synchronizeMCPPlugins() }
+                } label: {
+                    Label("Kết nối lại tất cả", systemImage: "arrow.clockwise")
+                }
+            } footer: {
+                Text("Công cụ MCP chỉ xuất hiện trong cuộc trò chuyện khi máy chủ kết nối thành công, với tên dạng mcp__<may_chu>__<cong_cu>. Lệnh chạy trong Linux iSH nhúng của ứng dụng; tên máy chủ chỉ gồm chữ, số, dấu gạch dưới và gạch ngang (tối đa 32 ký tự).")
+            }
+        }
+        .navigationTitle("Máy chủ MCP")
+        .task { await load() }
+        .alert(
+            "Lỗi MCP",
+            isPresented: Binding(
+                get: { loadError != nil },
+                set: { presented in if !presented { loadError = nil } }
+            )
+        ) {
+            Button("Đóng", role: .cancel) {}
+        } message: {
+            Text(loadError ?? "")
+        }
+        .sheet(item: $editorDraft) { draft in
+            MCPServerEditorView(draft: draft) { updated in
+                editorDraft = nil
+                save(updated, replacing: draft.originalName)
+            }
+        }
+        .confirmationDialog(
+            "Xóa máy chủ MCP?",
+            isPresented: Binding(
+                get: { deleteCandidate != nil },
+                set: { presented in if !presented { deleteCandidate = nil } }
+            )
+        ) {
+            Button("Xóa", role: .destructive) {
+                if let candidate = deleteCandidate { delete(candidate) }
+            }
+            Button("Hủy", role: .cancel) {}
+        } message: {
+            Text(deleteCandidate.map { "Máy chủ \($0.server.serverName) sẽ bị gỡ khỏi cấu hình." } ?? "")
+        }
+    }
+
+    @ViewBuilder
+    private func snapshotLabel(for entry: MCPConfiguredServer) -> some View {
+        if let snapshot = model.mcpServerSnapshots.first(where: { $0.serverName == entry.server.serverName }) {
+            Text("\(snapshot.toolCount) công cụ")
+                .font(.caption)
+                .foregroundStyle(.secondary)
+        }
+    }
+
+    private func binding(for entry: MCPConfiguredServer) -> Binding<Bool> {
+        Binding(
+            get: {
+                servers.first(where: { $0.server.serverName == entry.server.serverName })?.isEnabled
+                    ?? entry.isEnabled
+            },
+            set: { enabled in
+                if let index = servers.firstIndex(where: { $0.server.serverName == entry.server.serverName }) {
+                    servers[index] = MCPConfiguredServer(
+                        server: servers[index].server,
+                        isEnabled: enabled
+                    )
+                }
+                Task { await persist() }
+            }
+        )
+    }
+
+    private func load() async {
+        do {
+            servers = try await model.mcpConfigurationStore.load()
+            loadError = nil
+        } catch {
+            servers = []
+            loadError = error.localizedDescription
+        }
+        await model.refreshMCPSnapshots()
+    }
+
+    private func persist() async {
+        do {
+            try await model.mcpConfigurationStore.replace(servers)
+            await model.synchronizeMCPPlugins()
+        } catch {
+            loadError = error.localizedDescription
+        }
+    }
+
+    private func save(_ updated: MCPConfiguredServer, replacing originalName: String?) {
+        if let originalName, originalName != updated.server.serverName {
+            servers.removeAll { $0.server.serverName == originalName }
+        }
+        if let index = servers.firstIndex(where: { $0.server.serverName == updated.server.serverName }) {
+            servers[index] = updated
+        } else {
+            servers.append(updated)
+        }
+        Task { await persist() }
+    }
+
+    private func delete(_ entry: MCPConfiguredServer) {
+        servers.removeAll { $0.server.serverName == entry.server.serverName }
+        deleteCandidate = nil
+        Task { await persist() }
+    }
+}
+
+private struct MCPServerEditorView: View {
+    @Environment(\.dismiss) private var dismiss
+    @State private var draft: MCPServerDraft
+    let onSave: (MCPConfiguredServer) -> Void
+
+    init(draft: MCPServerDraft, onSave: @escaping (MCPConfiguredServer) -> Void) {
+        _draft = State(initialValue: draft)
+        self.onSave = onSave
+    }
+
+    var body: some View {
+        NavigationStack {
+            Form {
+                Section("Máy chủ") {
+                    TextField("Tên máy chủ (vd: filesystem)", text: $draft.serverName)
+                        .autocorrectionDisabled()
+                    TextField("Lệnh (vd: python3, npx, /le/duong/dan/script.py)", text: $draft.command)
+                        .autocorrectionDisabled()
+                        .textInputAutocapitalization(.never)
+                    Toggle("Bật khi mở ứng dụng", isOn: $draft.isEnabled)
+                }
+                Section {
+                    TextEditor(text: $draft.argsText)
+                        .frame(minHeight: 70)
+                } header: {
+                    Text("Đối số (mỗi dòng một đối số)")
+                }
+                Section {
+                    TextEditor(text: $draft.envText)
+                        .frame(minHeight: 70)
+                } header: {
+                    Text("Biến môi trường (KEY=GIÁ_TRỊ, mỗi dòng một mục)")
+                }
+                Section("Thư mục làm việc") {
+                    TextField("Để trống = thư mục workspace", text: $draft.cwd)
+                        .autocorrectionDisabled()
+                        .textInputAutocapitalization(.never)
+                }
+            }
+            .navigationTitle(draft.originalName == nil ? "Thêm máy chủ MCP" : "Sửa máy chủ MCP")
+            .toolbar {
+                ToolbarItem(placement: .cancellationAction) {
+                    Button("Hủy") { dismiss() }
+                }
+                ToolbarItem(placement: .confirmationAction) {
+                    Button("Lưu") {
+                        onSave(draft.makeConfigured())
+                        dismiss()
+                    }
+                    .disabled(
+                        draft.serverName.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
+                            || draft.command.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
+                    )
+                }
+            }
+        }
+    }
+}
+
