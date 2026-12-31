@@ -631,22 +631,26 @@ actor WorkspaceStore {
         // Tep chon tu iCloud co the la placeholder chua tai xuong; yeu cau
         // iCloud tai roi cho ngan de tranh doc phai file rong/loi khong ro.
         try? fileManager.startDownloadingUbiquitousItem(at: externalURL)
-        for _ in 0..<20 {
-            let status = try? externalURL.resourceValues(
-                forKeys: [.ubiquitousItemDownloadingStatusKey]
-            ).ubiquitousItemDownloadingStatus
-            if status != .some(.notDownloaded) && status != .some(.downloading) {
-                break
-            }
-            Thread.sleep(forTimeInterval: 0.5)
-        }
         let values = try? externalURL.resourceValues(
             forKeys: [.isRegularFileKey, .isSymbolicLinkKey]
         )
         if values?.isSymbolicLink == true || values?.isRegularFile == false {
             throw WorkspaceError.notAFile
         }
-        let data = try Data(contentsOf: externalURL, options: [.mappedIfSafe])
+        // Tep iCloud chua tai xuong co the doc ra loi/rong trong luc dang tai;
+        // thu doc lai vai lan trong ngan han thay vi phu thuoc trang thai enum.
+        var data: Data?
+        for _ in 0..<20 {
+            if let bytes = try? Data(contentsOf: externalURL, options: [.mappedIfSafe]),
+               !bytes.isEmpty {
+                data = bytes
+                break
+            }
+            Thread.sleep(forTimeInterval: 0.5)
+        }
+        guard let data else {
+            throw WorkspaceError.notAFile
+        }
         guard !data.isEmpty else {
             throw WorkspaceError.notAFile
         }

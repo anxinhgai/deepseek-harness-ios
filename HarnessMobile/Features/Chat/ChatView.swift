@@ -28,6 +28,36 @@ struct ChatView: View {
     @State private var exportFilename = "Harness-Conversation"
     @FocusState private var isInputFocused: Bool
 
+    private var toolbarSessionSubtitle: String {
+        "\(model.effectiveConfiguration.model) \u{00B7} \(model.interactionMode.title)"
+    }
+
+    private var sessionModelPickerButton: some View {
+        Button {
+            model.isSessionModelPickerRequested = true
+        } label: {
+            VStack(spacing: 1) {
+                Text(activeSessionTitle)
+                    .font(.headline)
+                    .foregroundStyle(.primary)
+                    .lineLimit(1)
+                HStack(spacing: 4) {
+                    Circle()
+                        .fill(model.isRunning ? Color.green : Color.secondary.opacity(0.45))
+                        .frame(width: 5, height: 5)
+                    Text(toolbarSessionSubtitle)
+                        .font(.caption2)
+                        .foregroundStyle(.secondary)
+                        .lineLimit(1)
+                }
+            }
+            .frame(maxWidth: 220)
+        }
+        .buttonStyle(.plain)
+        .disabled(model.isRunning)
+        .accessibilityLabel("Chọn mô hình, hiện tại \(model.effectiveConfiguration.model)")
+    }
+
     var body: some View {
         VStack(spacing: 0) {
             switch conversationMode {
@@ -53,29 +83,7 @@ struct ChatView: View {
         }
         .toolbar {
             ToolbarItem(placement: .principal) {
-                Button {
-                    model.isSessionModelPickerRequested = true
-                } label: {
-                    VStack(spacing: 1) {
-                            Text(activeSessionTitle)
-                                .font(.headline)
-                                .foregroundStyle(.primary)
-                                .lineLimit(1)
-                        HStack(spacing: 4) {
-                            Circle()
-                                .fill(model.isRunning ? Color.green : Color.secondary.opacity(0.45))
-                                .frame(width: 5, height: 5)
-                            Text("\(model.effectiveConfiguration.model) · \(model.interactionMode.title)")
-                                .font(.caption2)
-                                .foregroundStyle(.secondary)
-                                .lineLimit(1)
-                        }
-                    }
-                    .frame(maxWidth: 220)
-                }
-                .buttonStyle(.plain)
-                .disabled(model.isRunning)
-                .accessibilityLabel("Chọn mô hình, hiện tại \(model.effectiveConfiguration.model)")
+                sessionModelPickerButton
             }
 
             ToolbarItem(placement: .topBarTrailing) {
