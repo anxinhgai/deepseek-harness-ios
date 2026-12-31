@@ -121,6 +121,23 @@ if [ -n "$APP_BUNDLE" ] && [ -f HarnessMobile/HarnessMobile.entitlements ]; then
   echo "==> Da kem entitlements vao $APP_BUNDLE"
 fi
 
+# Kem entitlements cho cac appex (Share/LiveActivity) neu co trong ban build.
+if [ -d "$APP_BUNDLE/PlugIns" ]; then
+  for appex_bundle in "$APP_BUNDLE"/PlugIns/*.appex; do
+    [ -d "$appex_bundle" ] || continue
+    case "$(basename "$appex_bundle")" in
+      *Share*) src_ent="HarnessMobileShare/HarnessMobileShare.entitlements" ;;
+      *LiveActivity*) src_ent="HarnessMobileLiveActivity/HarnessMobileLiveActivity.entitlements" ;;
+      *) continue ;;
+    esac
+    if [ -f "$src_ent" ]; then
+      cp "$src_ent" "$appex_bundle/application.entitlements"
+      cp "$src_ent" "$appex_bundle/entitlements.plist"
+      echo "==> Da kem entitlements vao $appex_bundle"
+    fi
+  done
+fi
+
 zip -qry HarnessMobile-unsigned.ipa Payload
 rm -rf Payload
 ls -lh HarnessMobile-unsigned.ipa

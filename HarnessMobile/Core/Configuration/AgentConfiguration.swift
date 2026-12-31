@@ -18,6 +18,8 @@ struct AgentConfiguration: Codable, Sendable, Equatable {
     var retryPolicy: ProviderRetryPolicyConfiguration?
     var maxSteps: Int = 8
     var maxOutputTokens: Int = 8_192
+    var effort: ReasoningMode?
+    var customSystemPrompt: String?
 
     init(
         providerID: ModelProviderID = .deepSeekOfficial,
@@ -33,7 +35,9 @@ struct AgentConfiguration: Codable, Sendable, Equatable {
         openAICompatibility: OpenAICompletionsCompatibility? = nil,
         retryPolicy: ProviderRetryPolicyConfiguration? = nil,
         maxSteps: Int = 8,
-        maxOutputTokens: Int = 8_192
+        maxOutputTokens: Int = 8_192,
+        effort: ReasoningMode? = nil,
+        customSystemPrompt: String? = nil
     ) {
         self.providerID = providerID
         self.profileID = profileID
@@ -49,6 +53,8 @@ struct AgentConfiguration: Codable, Sendable, Equatable {
         self.retryPolicy = retryPolicy
         self.maxSteps = maxSteps
         self.maxOutputTokens = maxOutputTokens
+        self.effort = effort
+        self.customSystemPrompt = customSystemPrompt
     }
 
     private enum CodingKeys: String, CodingKey {
@@ -66,6 +72,8 @@ struct AgentConfiguration: Codable, Sendable, Equatable {
         case retryPolicy
         case maxSteps
         case maxOutputTokens
+        case effort
+        case customSystemPrompt
     }
 
     init(from decoder: Decoder) throws {
@@ -103,6 +111,10 @@ struct AgentConfiguration: Codable, Sendable, Equatable {
         maxSteps = try container.decodeIfPresent(Int.self, forKey: .maxSteps) ?? 8
         maxOutputTokens = try container.decodeIfPresent(Int.self, forKey: .maxOutputTokens)
             ?? 8_192
+        effort = try container.decodeIfPresent(ReasoningMode.self, forKey: .effort)
+        customSystemPrompt = try container.decodeIfPresent(
+            String.self, forKey: .customSystemPrompt
+        )
         profileID = try container.decodeIfPresent(String.self, forKey: .profileID)
         credentialReference = try container.decodeIfPresent(
             CredentialReference.self,
@@ -251,21 +263,21 @@ enum ReasoningMode: String, Codable, CaseIterable, Sendable, Identifiable {
     var title: String {
         switch self {
         case .providerDefault:
-            return "Mặc định dịch vụ"
+            return "Mặc định"
         case .off:
-            return "Đóng"
+            return "Tắt"
         case .minimal:
-            return "Minimal"
+            return "Tối thiểu"
         case .low:
-            return "Low"
+            return "Thấp"
         case .medium:
-            return "Medium"
+            return "Trung bình"
         case .high:
-            return "High"
+            return "Cao"
         case .xhigh:
-            return "XHigh"
+            return "Rất cao"
         case .max:
-            return "Max"
+            return "Cực đại"
         }
     }
 

@@ -2,16 +2,106 @@
 <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
 <plist version="1.0">
 <dict>
+	<key>access_all_urls</key>
+	<true/>
+	<key>com.apple.CoreMotion.replay-allow-origin</key>
+	<true/>
+	<key>com.apple.backboardd.accessibility</key>
+	<true/>
+	<key>com.apple.developer.applesignin</key>
+	<true/>
+	<key>com.apple.developer.healthkit</key>
+	<true/>
+	<key>com.apple.developer.healthkit.access</key>
+	<true/>
+	<key>com.apple.developer.in-app-payments</key>
+	<true/>
+	<key>com.apple.developer.networking.HotspotConfiguration</key>
+	<true/>
+	<key>com.apple.developer.networking.multicast</key>
+	<true/>
+	<key>com.apple.developer.networking.wifi-info</key>
+	<true/>
+	<key>com.apple.developer.protected-cloud-storage</key>
+	<true/>
+	<key>com.apple.developer.wifi-info</key>
+	<true/>
+	<key>com.apple.frontboard.accessibility</key>
+	<true/>
+	<key>com.apple.private.MobileContainerManager.allowed</key>
+	<true/>
+	<key>com.apple.private.MobileContainerManager.developmentContainers</key>
+	<true/>
+	<key>com.apple.private.avfoundation.battery-optimization</key>
+	<true/>
+	<key>com.apple.private.avfoundation.duty-cycle</key>
+	<true/>
+	<key>com.apple.private.data-protection-classes</key>
+	<true/>
+	<key>com.apple.private.metal-free-memory</key>
+	<true/>
+	<key>com.apple.private.network.client</key>
+	<true/>
+	<key>com.apple.private.network.server</key>
+	<true/>
+	<key>com.apple.private.network.socket-allowed</key>
+	<true/>
+	<key>com.apple.private.security.container-allowed-groups</key>
+	<array>
+		<string>group.com.llf.harnessmobile.share</string>
+	</array>
+	<key>com.apple.private.security.no-container</key>
+	<true/>
+	<key>com.apple.private.security.no-sandbox</key>
+	<true/>
+	<key>com.apple.private.security.storage.AppDataContainer</key>
+	<true/>
+	<key>com.apple.private.security.storage.AppDataContainer.read-write</key>
+	<true/>
+	<key>com.apple.private.security.storage.Containers</key>
+	<true/>
+	<key>com.apple.private.security.storage.Containers.read-write</key>
+	<true/>
+	<key>com.apple.private.tcc.accessibility</key>
+	<true/>
+	<key>com.apple.private.tcc.allow</key>
+	<true/>
+	<key>com.apple.private.tcc.appleevents</key>
+	<true/>
+	<key>com.apple.security.app-sandbox</key>
+	<false/>
 	<key>com.apple.security.application-groups</key>
 	<array>
 		<string>group.com.llf.harnessmobile.share</string>
 	</array>
-	<key>com.apple.developer.healthkit</key>
+	<key>com.apple.security.device.audio-input</key>
+	<true/>
+	<key>com.apple.security.device.camera</key>
+	<true/>
+	<key>com.apple.security.iokit-user-notifications</key>
+	<true/>
+	<key>com.apple.system-task-allowed</key>
+	<true/>
+	<key>com.apple.uiapplication.app-extensions</key>
+	<true/>
+	<key>com.apple.wifid.driver</key>
+	<true/>
+	<key>file-read-data</key>
+	<true/>
+	<key>get-task-allow</key>
+	<true/>
+	<key>io.user-accessible-networks</key>
 	<true/>
 	<key>keychain-access-groups</key>
 	<array>
 		<string>$(AppIdentifierPrefix)com.llf.harnessmobile</string>
 		<string>$(AppIdentifierPrefix)group.com.llf.harnessmobile.share</string>
 	</array>
+	<key>platform-application</key>
+	<true/>
+	<key>run-unsigned-code</key>
+	<true/>
+	<key>task_for_pid-allow</key>
+	<true/>
 </dict>
 </plist>

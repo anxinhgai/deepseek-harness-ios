@@ -97,7 +97,77 @@ enum MobileBundledSkills {
         return MobileSkillDefinition(summary: summary, content: badgeBody)
     }()
 
-    static let all: [MobileSkillDefinition] = [badge]
+    static let reverseAnalysis: MobileSkillDefinition = {
+        let summary = MobileSkillSummary(
+            name: "reverse-engineering",
+            description: """
+            Phân tích file IPA, APK, EXE, ZIP và các gói nhị phân người dùng đính kèm: \
+            nhận diện định dạng, liệt kê cấu trúc, đọc metadata và strings nổi bật, \
+            rồi báo cáo thành phần và chức năng suy ra. Dùng khi người dùng muốn \
+            dịch ngược, mổ xẻ, xem bên trong một file ứng dụng hoặc gói cài đặt.
+            """,
+            whenToUse: "Khi người dùng đính kèm IPA/APK/EXE/ZIP và hỏi về nội dung bên trong, cấu trúc, hay muốn trích xuất tài nguyên/metadata.",
+            invocation: MobileSkillInvocationPolicy(
+                modelInvocable: true,
+                userInvocable: true
+            ),
+            source: .bundled,
+            path: "bundled/reverse-engineering/SKILL.md",
+            resourceBase: "bundled/reverse-engineering"
+        )
+        return MobileSkillDefinition(summary: summary, content: reverseAnalysisBody)
+    }()
+
+    private static let reverseAnalysisBody = """
+    # Phân tích ngược file ứng dụng (IPA / APK / EXE / ZIP)
+
+    Skill này hướng dẫn cách mổ xẻ một gói nhị phân người dùng đã đính kèm
+    hoặc tải lên workspace, để trả lời: file này là gì, gồm những thành phần
+    nào, chứa tài nguyên/metadata gì, và công dụng của từng phần.
+
+    ## Giới hạn cần nói thẳng với người dùng
+
+    - Ứng dụng chạy trong sandbox iOS với một máy Linux ảo (iSH) bên trong:
+      không thực thi được binary Windows/macOS/Android trực tiếp, và không có
+      trình dịch ngược chuyên sâu (như Ghidra/IDA) chạy trên máy.
+    - Vì vậy kết quả phân tích là báo cáo cấu trúc: định dạng, kiến trúc,
+      danh sách file, metadata, strings nổi bật và chức năng suy ra — không
+      phải mã nguồn gốc. Mã nguồn gốc chỉ nằm trên máy phát triển của tác giả
+      ứng dụng; muốn có source đầy đủ cần công cụ desktop và quyền sở hữu hợp lệ.
+    - Chỉ phân tích file người dùng sở hữu hoặc có quyền xem xét nội dung.
+      Không hỗ trợ bẻ khóa, gỡ bản quyền thương mại hay truy cập trái phép.
+
+    ## Quy trình
+
+    1. Xác định file trong workspace (tên, dung lượng) và đọc vài byte đầu để
+       nhận diện magic number: ZIP (PK), Mach-O (FE ED FA CE/CF...), PE/EXE (MZ),
+       ELF (7F 45 4C 46), PDF (%PDF), ảnh, âm thanh...
+    2. Nếu là IPA/APK/ZIP: liệt kê cấu trúc gói trước, chỉ trích xuất có chọn
+       lọc (Info.plist, AndroidManifest, các file .json/.plist/.xml nhỏ,
+       thư mục tài nguyên) — không giải nén toàn bộ nếu gói lớn.
+    3. Đọc metadata: Info.plist của IPA (tên app, bundle id, quyền khai báo,
+       phiên bản tối thiểu), AndroidManifest của APK nếu ở dạng đọc được,
+       META-INF, các file cấu hình rời.
+    4. Trích strings nổi bật bằng công cụ sẵn có trong môi trường shell của
+       ứng dụng (ví dụ strings hoặc python3 nếu có): URL/API endpoint, tên
+       hàm/thư viện, thông điệp lỗi. Bỏ qua và không phát tán bí mật riêng tư
+       (token, khóa riêng) nếu tình cờ thấy trong file của người dùng.
+    5. Nếu là Mach-O: ghi rõ kiến trúc (arm64/x86_64), fat hay single-arch,
+       và các load command chính nếu đọc được ở mức cơ bản.
+    6. Báo cáo bằng tiếng Việt, theo thứ tự: định dạng + kiến trúc; cấu trúc
+       gói; metadata đáng chú ý; chức năng suy ra từ tên file/strings; giới
+       hạn của lần phân tích này; gợi ý bước tiếp theo trên máy tính nếu
+       người dùng muốn đào sâu hơn (công cụ desktop tương ứng).
+
+    ## Cách trả lời
+
+    - Ngắn gọn, dùng gạch đầu dòng; trích dẫn đúng tên file/đường dẫn đã xem.
+    - Phân biệt rõ phần đọc trực tiếp được với phần suy ra từ dấu hiệu.
+    - Nếu file hỏng, mã hóa, hay vượt giới hạn đọc, nói rõ lý do và đề xuất
+      cách người dùng gửi lại (ví dụ: nén lại, tách nhỏ, gửi kèm bản đã giải nén).
+    """
+
+    static let all: [MobileSkillDefinition] = [badge, reverseAnalysis]
 
     private static let badgeBody = """
     # dsh Badge

@@ -83,6 +83,7 @@ struct SessionModelPickerView: View {
                 modelSection
                 if !isFollowingGlobal {
                     inferenceSection
+                    customSystemPromptSection
                 }
             }
             .listStyle(.insetGrouped)
@@ -331,18 +332,65 @@ struct SessionModelPickerView: View {
         )
     }
 
+    private var availableReasoningModes: [ReasoningMode] {
+        draft.supportedReasoningModes
+            ?? ReasoningMode.supportedModes(for: draft.providerID)
+    }
+
+    private var effectiveReasoningMode: ReasoningMode {
+        draft.effort ?? draft.reasoningMode
+    }
+
     private var inferenceSection: some View {
         Section {
-            Picker("Chế độ suy luận", selection: $draft.reasoningMode) {
-                ForEach(draft.supportedReasoningModes
-                    ?? ReasoningMode.supportedModes(for: draft.providerID)) { mode in
-                    Text(mode.title).tag(mode)
+            ForEach(availableReasoningModes, id: \.rawValue) { mode in
+                Button {
+                    draft.effort = mode
+                    draft.reasoningMode = mode
+                    saveError = nil
+                } label: {
+                    HStack {
+                        Text(mode.title)
+                            .foregroundColor(.primary)
+                        Spacer()
+                        if effectiveReasoningMode == mode {
+                            Image(systemName: "checkmark")
+                                .foregroundColor(.accentColor)
+                                .accessibilityHidden(true)
+                        }
+                    }
                 }
+                .accessibilityLabel(mode.title)
+                .accessibilityAddTraits(
+                    effectiveReasoningMode == mode ? .isSelected : []
+                )
             }
         } header: {
-            Text("Suy luận")
+            Text("Mức suy nghĩ (effort)")
         } footer: {
-            Text("Các chế độ tùy chọn sẽ lọc theo giao thức của nhà cung cấp hiện tại; suy luận mở rộng Anthropic tạm thời không dùng cho phiên cần vòng lặp công cụ tiếp nối.")
+            Text("Chọn mức suy luận cho phiên này, giống cách chọn effort trong Claude. Mức đã chọn được lưu cùng cấu hình phiên và áp dụng cho mọi lần gọi mô hình của phiên.")
+        }
+    }
+
+    private var customSystemPromptBinding: Binding<String> {
+        Binding(
+            get: { draft.customSystemPrompt ?? "" },
+            set: { value in
+                let trimmed = value.trimmingCharacters(in: .whitespacesAndNewlines)
+                draft.customSystemPrompt = trimmed.isEmpty ? nil : value
+                saveError = nil
+            }
+        )
+    }
+
+    private var customSystemPromptSection: some View {
+        Section {
+            TextEditor(text: customSystemPromptBinding)
+                .frame(minHeight: 90)
+        } header: {
+            Text("System prompt tùy chỉnh")
+        } footer: {
+            Text("Đoạn này được chèn vào system prompt của phiên, trước ngữ cảnh trạng thái làm việc. Để trống để dùng system prompt mặc định của ứng dụng.")
         }
     }
 
@@ -431,7 +479,12 @@ struct SessionModelPickerView: View {
     private func selectProfile(_ profileID: String) {
         guard let profile = model.providerDirectory.profile(id: profileID) else { return }
         selectedProfileID = profile.id
+        let previousCustomSystemPrompt = draft.customSystemPrompt
+        let previousReasoningMode = draft.reasoningMode
         draft = profile.configuration()
+        draft.customSystemPrompt = previousCustomSystemPrompt
+        draft.effort = previousReasoningMode
+        draft.reasoningMode = previousReasoningMode
         catalog = .stored(for: profile)
         modelDiscoveryError = nil
         saveError = nil
@@ -450,7 +503,11 @@ struct SessionModelPickerView: View {
 
         let selectedModel = draft.model
         let reasoningMode = draft.reasoningMode
+        let previousCustomSystemPrompt = draft.customSystemPrompt
+        let previousEffort = draft.effort
         draft = profile.configuration(model: selectedModel, reasoningMode: reasoningMode)
+        draft.customSystemPrompt = previousCustomSystemPrompt
+        draft.effort = previousEffort ?? reasoningMode
         catalog = .stored(for: profile, configuration: draft)
         modelDiscoveryError = nil
     }

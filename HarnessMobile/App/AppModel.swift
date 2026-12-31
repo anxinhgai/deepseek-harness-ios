@@ -6610,7 +6610,8 @@ final class AppModel: ObservableObject, SessionControlling, SettingsControlling,
             let initialSystemPrompt = await Self.systemPrompt(
                 stateSummary: stateSummary,
                 interactionMode: executionSnapshot.interactionMode,
-                permissionMode: executionSnapshot.permissionMode
+                permissionMode: executionSnapshot.permissionMode,
+                customPrompt: configuration.customSystemPrompt
             )
             let traceStore = self.traceStore
             let trajectoryRepository = self.trajectoryRepository
@@ -6658,7 +6659,8 @@ final class AppModel: ObservableObject, SessionControlling, SettingsControlling,
                     return await self.runSystemPrompt(
                         stateSummary: stateSummary,
                         interactionMode: executionSnapshot.interactionMode,
-                        permissionMode: executionSnapshot.permissionMode
+                        permissionMode: executionSnapshot.permissionMode,
+                        customPrompt: configuration.customSystemPrompt
                     )
                 },
                 apiKeyProvider: { [weak self] configuration in
@@ -7078,19 +7080,22 @@ final class AppModel: ObservableObject, SessionControlling, SettingsControlling,
         return await runSystemPrompt(
             stateSummary: stateSummary,
             interactionMode: controlState.interactionMode,
-            permissionMode: controlState.permissionMode
+            permissionMode: controlState.permissionMode,
+            customPrompt: configuration.customSystemPrompt
         )
     }
 
     private func runSystemPrompt(
         stateSummary: String?,
         interactionMode: ConversationInteractionMode,
-        permissionMode: ToolPermissionMode
+        permissionMode: ToolPermissionMode,
+        customPrompt: String? = nil
     ) async -> String {
         let prompt = await Self.systemPrompt(
             stateSummary: stateSummary,
             interactionMode: interactionMode,
-            permissionMode: permissionMode
+            permissionMode: permissionMode,
+            customPrompt: customPrompt
         )
         let skills = await skillRegistry.modelCatalogPrompt()
         return [prompt, skills].filter { !$0.isEmpty }.joined(separator: "\n\n")
@@ -9618,7 +9623,8 @@ final class AppModel: ObservableObject, SessionControlling, SettingsControlling,
     private static func systemPrompt(
         stateSummary: String?,
         interactionMode: ConversationInteractionMode,
-        permissionMode: ToolPermissionMode
+        permissionMode: ToolPermissionMode,
+        customPrompt: String? = nil
     ) async -> String {
         let context = runtimePromptContext(
             stateSummary: stateSummary,
@@ -9626,6 +9632,14 @@ final class AppModel: ObservableObject, SessionControlling, SettingsControlling,
             permissionMode: permissionMode
         )
         var sections = [MobileHarnessPrompt.text]
+        if let customPrompt,
+           !customPrompt.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
+            sections.append(
+                "System prompt tùy chọn do người dùng đặt (áp dụng khi không mâu thuẫn "
+                    + "với hướng dẫn hệ thống phía trên):\n"
+                    + customPrompt
+            )
+        }
         if !context.isEmpty { sections.append(context) }
         return sections.joined(separator: "\n\n")
     }
