@@ -28,6 +28,19 @@ struct ChatView: View {
     @State private var exportFilename = "Harness-Conversation"
     @FocusState private var isInputFocused: Bool
 
+    private var breadcrumbInset: some View {
+        Group {
+            if model.visibleSessionPath.count > 1 {
+                SessionBreadcrumbBar(
+                    path: model.visibleSessionPath,
+                    onOpen: { node in
+                        Task { await model.openVisibleSessionPathNode(node) }
+                    }
+                )
+            }
+        }
+    }
+
     private var toolbarSessionSubtitle: String {
         "\(model.effectiveConfiguration.model) \u{00B7} \(model.interactionMode.title)"
     }
@@ -58,7 +71,31 @@ struct ChatView: View {
         .accessibilityLabel("Chọn mô hình, hiện tại \(model.effectiveConfiguration.model)")
     }
 
-    var body: some View {
+    private func loadSelectedPhoto(_ item: PhotosPickerItem?) async {
+        guard let item else { return }
+        do {
+            guard let data = try await item.loadTransferable(type: Data.self) else {
+                throw CameraPickerError.noImageData
+            }
+            // Chuan hoa ve JPEG de tuong thich anh HEIC/chup man hinh khi dinh kem.
+            let stagedData: Data
+            if let image = UIImage(data: data),
+               let jpegData = image.jpegData(compressionQuality: 0.85) {
+                stagedData = jpegData
+            } else {
+                stagedData = data
+            }
+            await model.stageImage(stagedData)
+            selectedPhoto = nil
+        } catch is CancellationError {
+            selectedPhoto = nil
+        } catch {
+            selectedPhoto = nil
+            model.presentError(error)
+        }
+    }
+
+    private var scaffold: some View {
         VStack(spacing: 0) {
             switch conversationMode {
             case .chat:
@@ -72,14 +109,7 @@ struct ChatView: View {
         }
         .navigationBarTitleDisplayMode(.inline)
         .safeAreaInset(edge: .top, spacing: 0) {
-            if model.visibleSessionPath.count > 1 {
-                SessionBreadcrumbBar(
-                    path: model.visibleSessionPath,
-                    onOpen: { node in
-                        Task { await model.openVisibleSessionPathNode(node) }
-                    }
-                )
-            }
+            breadcrumbInset
         }
         .toolbar {
             ToolbarItem(placement: .principal) {
@@ -91,6 +121,10 @@ struct ChatView: View {
             }
 
         }
+    }
+
+    var body: some View {
+        scaffold
         .sheet(isPresented: $isSessionOptionsPresented) {
             NavigationStack {
                 sessionOptionsPanel
@@ -115,28 +149,7 @@ struct ChatView: View {
             Task { await model.refreshVisibleJobs() }
         }
         .task(id: selectedPhoto) {
-            guard let selectedPhoto else { return }
-            do {
-                guard let data = try await selectedPhoto.loadTransferable(type: Data.self) else {
-                    throw CameraPickerError.noImageData
-                }
-                // Chuan hoa ve JPEG de tuong thich anh HEIC/chup man hinh khi dinh kem.
-                let stagedData: Data
-                if let image = UIImage(data: data),
-                   let jpegData = image.jpegData(compressionQuality: 0.85) {
-                    stagedData = jpegData
-                } else {
-                    stagedData = data
-                }
-                await model.stageImage(stagedData)
-                selectedPhoto = nil
-            } catch is CancellationError {
-                selectedPhoto = nil
-                return
-            } catch {
-                selectedPhoto = nil
-                model.presentError(error)
-            }
+            await loadSelectedPhoto(selectedPhoto)
         }
         .fileImporter(
             isPresented: $isFileImporterPresented,
