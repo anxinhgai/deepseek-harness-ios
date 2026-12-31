@@ -107,10 +107,20 @@ find "$APP" -name _CodeSignature -type d -prune -exec rm -rf {} + 2>/dev/null ||
 find "$APP" -name SC_Info -type d -prune -exec rm -rf {} + 2>/dev/null || true
 rm -rf "$APP/embedded.mobileprovision" 2>/dev/null || true
 
-echo "==> Dong IPA: HarnessMobile-unsigned.ipa"
 rm -rf Payload HarnessMobile-unsigned.ipa
 mkdir -p Payload
 cp -R "$APP" Payload/
+
+# Kem file entitlements vao trong .app (application.entitlements + entitlements.plist)
+# de TrollStore/tool ky lai doc duoc App Group, HealthKit, Keychain groups.
+# Mach-O unsigned khong mang blob entitlements.
+APP_BUNDLE="$(find Payload -maxdepth 1 -name '*.app' | head -n 1)"
+if [ -n "$APP_BUNDLE" ] && [ -f HarnessMobile/HarnessMobile.entitlements ]; then
+  cp HarnessMobile/HarnessMobile.entitlements "$APP_BUNDLE/application.entitlements"
+  cp HarnessMobile/HarnessMobile.entitlements "$APP_BUNDLE/entitlements.plist"
+  echo "==> Da kem entitlements vao $APP_BUNDLE"
+fi
+
 zip -qry HarnessMobile-unsigned.ipa Payload
 rm -rf Payload
 ls -lh HarnessMobile-unsigned.ipa
