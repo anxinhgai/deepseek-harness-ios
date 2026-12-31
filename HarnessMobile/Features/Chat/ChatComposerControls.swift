@@ -112,7 +112,7 @@ struct ChatInputBar: View {
     private var inputRow: some View {
         HStack(alignment: .bottom, spacing: 6) {
             Menu {
-                Button { isPhotoPickerPresented = true } {
+                Button(action: { isPhotoPickerPresented = true }) {
                     Label("Chọn ảnh", systemImage: "photo")
                 }
 
