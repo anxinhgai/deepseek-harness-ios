@@ -429,7 +429,7 @@
 
 /* Begin PBXFileReference section */
 		CD7988AA3F6C4EEDF4A8880B /* BuildView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = BuildView.swift; sourceTree = "<group>"; };
-		A6B1A1125A644BEABAF4FF51 /* AppModel+Build.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AppModel+Build.swift; sourceTree = "<group>"; };
+		A6B1A1125A644BEABAF4FF51 /* AppModel+Build.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "AppModel+Build.swift"; sourceTree = "<group>"; };
 		0046C6AA2806E8DD43FF4F7A /* ISHNativeClientSlotRegistry.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ISHNativeClientSlotRegistry.swift; sourceTree = "<group>"; };
 		00A7C94C7142E260091078FB /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist; path = Info.plist; sourceTree = "<group>"; };
 		00DC1C5DAA14A8BB8501E0EC /* AppModelUITesting.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AppModelUITesting.swift; sourceTree = "<group>"; };
@@ -669,7 +669,7 @@
 		AC321DA979F68EA8C0003F33 /* ISHNativeClientCordisBridge.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ISHNativeClientCordisBridge.swift; sourceTree = "<group>"; };
 		AC821DC3799345738A40500B /* ISHShellTool.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ISHShellTool.swift; sourceTree = "<group>"; };
 		5A009D4295953A019A79D1EC /* BackupRestoreView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = BackupRestoreView.swift; sourceTree = "<group>"; };
-		8523EC197B4DE6F22049E4C1 /* AppModel+Backup.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AppModel+Backup.swift; sourceTree = "<group>"; };
+		8523EC197B4DE6F22049E4C1 /* AppModel+Backup.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "AppModel+Backup.swift"; sourceTree = "<group>"; };
 		BD749FE206A903A78C375D4E /* BackupService.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = BackupService.swift; sourceTree = "<group>"; };
 		60761E324EE626C9220997C1 /* ZipArchive.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ZipArchive.swift; sourceTree = "<group>"; };
 		E01EC41D13826DC441EF4EC4 /* DevicePermissionPolicy.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DevicePermissionPolicy.swift; sourceTree = "<group>"; };
@@ -677,8 +677,8 @@
 		57A12D2AD070B6B2DCF71647 /* ModelEffortSheet.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ModelEffortSheet.swift; sourceTree = "<group>"; };
 		4BCD85D4017019A6A9FA8CBF /* GeneralPreferencesView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = GeneralPreferencesView.swift; sourceTree = "<group>"; };
 		BCE61C548D27E755023E6756 /* ChatQuickControls.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ChatQuickControls.swift; sourceTree = "<group>"; };
-		7E0BD33F5EA049B3571FC752 /* AppModel+ChatControls.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AppModel+ChatControls.swift; sourceTree = "<group>"; };
-		61D3C2FBA4512EA41904F004 /* AppModel+CloudSync.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AppModel+CloudSync.swift; sourceTree = "<group>"; };
+		7E0BD33F5EA049B3571FC752 /* AppModel+ChatControls.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "AppModel+ChatControls.swift"; sourceTree = "<group>"; };
+		61D3C2FBA4512EA41904F004 /* AppModel+CloudSync.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "AppModel+CloudSync.swift"; sourceTree = "<group>"; };
 		26A9517D16215D276744E4F6 /* CloudSessionSync.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CloudSessionSync.swift; sourceTree = "<group>"; };
 		FC056B5A5A48A9C6DD6B2F3A /* MCPHTTPTransport.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MCPHTTPTransport.swift; sourceTree = "<group>"; };
 		205C9696B16BBE57DC1FE361 /* ISHSystemGuard.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ISHSystemGuard.swift; sourceTree = "<group>"; };
