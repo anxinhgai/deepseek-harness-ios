@@ -117,6 +117,7 @@ enum BackupService {
         let preferencesApplied: Bool
     }
 
+    @MainActor
     static func restore(
         from data: Data,
         sessionStore: SessionStore,

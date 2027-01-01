@@ -756,8 +756,9 @@ final class AppModel: ObservableObject, SessionControlling, SettingsControlling,
         defaultAgentPresetID = settingsStore.loadDefaultAgentPresetID()
         trustedToolApprovals = settingsStore.loadToolApprovalGrants()
         appPreferences = (try? settingsStore.loadAppPreferences()) ?? .default
+        let initialGuestNetworkEnabled = appPreferences.ishNetworkEnabled
         Task {
-            await ISHSandboxCoordinator.shared.setGuestNetworkEnabled(appPreferences.ishNetworkEnabled)
+            await ISHSandboxCoordinator.shared.setGuestNetworkEnabled(initialGuestNetworkEnabled)
         }
         pendingLegacyConfiguration = loadedProviderDirectory.legacyConfiguration
         let userQuestionProvider = ContinuationUserQuestionProvider()
