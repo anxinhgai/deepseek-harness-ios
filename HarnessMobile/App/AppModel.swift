@@ -755,8 +755,9 @@ final class AppModel: ObservableObject, SessionControlling, SettingsControlling,
         providerBundles = providerBundleStore.load()
         defaultAgentPresetID = settingsStore.loadDefaultAgentPresetID()
         trustedToolApprovals = settingsStore.loadToolApprovalGrants()
-        appPreferences = (try? settingsStore.loadAppPreferences()) ?? .default
-        let initialGuestNetworkEnabled = appPreferences.ishNetworkEnabled
+        let loadedAppPreferences = (try? settingsStore.loadAppPreferences()) ?? .default
+        appPreferences = loadedAppPreferences
+        let initialGuestNetworkEnabled = loadedAppPreferences.ishNetworkEnabled
         Task {
             await ISHSandboxCoordinator.shared.setGuestNetworkEnabled(initialGuestNetworkEnabled)
         }
