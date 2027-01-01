@@ -67,7 +67,7 @@ actor CloudSessionSync {
     private var container: CKContainer? {
         if let cachedContainer { return cachedContainer }
         guard FileManager.default.ubiquityIdentityToken != nil,
-              FileManager.default.containerURL(forUbiquityContainerIdentifier: containerIdentifier) != nil else {
+              FileManager.default.url(forUbiquityContainerIdentifier: containerIdentifier) != nil else {
             return nil
         }
         let created = CKContainer(identifier: containerIdentifier)
