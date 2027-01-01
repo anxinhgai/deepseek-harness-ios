@@ -9,7 +9,10 @@ struct ChatView: View {
     @State private var conversationMode = ConversationMode.chat
     @StateObject private var trajectoryState = TrajectoryViewState()
     @State private var draft = ""
-    @State private var selectedPhoto: PhotosPickerItem?
+    @State private var selectedPhotos: [PhotosPickerItem] = []
+    @State private var isQuickControlsPresented = false
+    @State private var isModelEffortSheetPresented = false
+    @State private var isSessionsSheetPresented = false
     @State private var isCameraPresented = false
     @State private var isFileImporterPresented = false
     @State private var triggerSuggestions: InputTriggerSuggestionSnapshot?
@@ -39,6 +42,14 @@ struct ChatView: View {
                 )
             }
         }
+    }
+
+    private var composerModelChipTitle: String {
+        let effort: String = model.effectiveReasoningMode == .off
+            ? "Tắt"
+            : model.effectiveReasoningMode.title
+        let speed = model.effectiveResponseSpeed == .double ? " · x2" : ""
+        return "\(model.effectiveConfiguration.model) · \(effort)\(speed)"
     }
 
     private var toolbarSessionSubtitle: String {
@@ -71,28 +82,29 @@ struct ChatView: View {
         .accessibilityLabel("Chọn mô hình, hiện tại \(model.effectiveConfiguration.model)")
     }
 
-    private func loadSelectedPhoto(_ item: PhotosPickerItem?) async {
-        guard let item else { return }
-        do {
-            guard let data = try await item.loadTransferable(type: Data.self) else {
-                throw CameraPickerError.noImageData
+    private func loadSelectedPhotos(_ items: [PhotosPickerItem]) async {
+        guard !items.isEmpty else { return }
+        for item in items {
+            do {
+                guard let data = try await item.loadTransferable(type: Data.self) else {
+                    throw CameraPickerError.noImageData
+                }
+                // Chuan hoa ve JPEG de tuong thich anh HEIC/chup man hinh khi dinh kem.
+                let stagedData: Data
+                if let image = UIImage(data: data),
+                   let jpegData = image.jpegData(compressionQuality: 0.85) {
+                    stagedData = jpegData
+                } else {
+                    stagedData = data
+                }
+                await model.stageImage(stagedData)
+            } catch is CancellationError {
+                break
+            } catch {
+                model.presentError(error)
             }
-            // Chuan hoa ve JPEG de tuong thich anh HEIC/chup man hinh khi dinh kem.
-            let stagedData: Data
-            if let image = UIImage(data: data),
-               let jpegData = image.jpegData(compressionQuality: 0.85) {
-                stagedData = jpegData
-            } else {
-                stagedData = data
-            }
-            await model.stageImage(stagedData)
-            selectedPhoto = nil
-        } catch is CancellationError {
-            selectedPhoto = nil
-        } catch {
-            selectedPhoto = nil
-            model.presentError(error)
         }
+        selectedPhotos = []
     }
 
     private var scaffold: some View {
@@ -112,6 +124,17 @@ struct ChatView: View {
             breadcrumbInset
         }
         .toolbar {
+            ToolbarItem(placement: .topBarLeading) {
+                Button {
+                    isSessionsSheetPresented = true
+                } label: {
+                    Image(systemName: "list.bullet")
+                        .frame(width: 44, height: 44)
+                }
+                .accessibilityLabel("Danh sách phiên chat")
+                .accessibilityIdentifier("chat-sessions-list-button")
+            }
+
             ToolbarItem(placement: .principal) {
                 sessionModelPickerButton
             }
@@ -148,17 +171,18 @@ struct ChatView: View {
             consumePendingDraft()
             Task { await model.refreshVisibleJobs() }
         }
-        .task(id: selectedPhoto) {
-            await loadSelectedPhoto(selectedPhoto)
+        .task(id: selectedPhotos.count) {
+            let items = selectedPhotos
+            await loadSelectedPhotos(items)
         }
         .fileImporter(
             isPresented: $isFileImporterPresented,
             allowedContentTypes: [.item],
-            allowsMultipleSelection: false
+            allowsMultipleSelection: true
         ) { result in
             switch result {
             case let .success(urls):
-                guard let url = urls.first else {
+                guard !urls.isEmpty else {
                     model.presentError(
                         NSError(
                             domain: "HarnessMobile",
@@ -170,7 +194,11 @@ struct ChatView: View {
                     )
                     return
                 }
-                Task { await model.stageFileAttachment(from: url) }
+                Task {
+                    for url in urls {
+                        await model.stageFileAttachment(from: url)
+                    }
+                }
             case let .failure(error):
                 model.presentError(error)
             }
@@ -197,6 +225,25 @@ struct ChatView: View {
         .sheet(isPresented: $isSettingsPresented) {
             NavigationStack {
                 SettingsView()
+            }
+        }
+        .popover(isPresented: $isQuickControlsPresented) {
+            ChatQuickControls()
+                .environmentObject(model)
+        }
+        .sheet(isPresented: $isModelEffortSheetPresented) {
+            NavigationStack {
+                ModelEffortSheet()
+                    .environmentObject(model)
+            }
+        }
+        .sheet(isPresented: $isSessionsSheetPresented) {
+            NavigationStack {
+                SessionsView(
+                    onConversationOpened: { isSessionsSheetPresented = false },
+                    onOpenSettings: { isSessionsSheetPresented = false },
+                    onOpenTools: { isSessionsSheetPresented = false }
+                )
             }
         }
         .sheet(isPresented: $isJobsPresented) {
@@ -434,17 +481,25 @@ struct ChatView: View {
 
                 ChatInputBar(
                     draft: $draft,
-                    selectedPhoto: $selectedPhoto,
+                    selectedPhotos: $selectedPhotos,
                     isRunning: model.isRunning,
                     isSubmitting: model.isSubmitting,
                     submissionStatus: model.submissionStatus,
-                    hasStagedImage: model.hasStagedImage,
-                    hasStagedFile: model.hasStagedFile,
+                    stagedImages: model.stagedImagePreviews,
+                    stagedFiles: model.stagedFilePreviews,
+                    isInputFocused: $isInputFocused,
+                    onDismissKeyboard: { isInputFocused = false },
+                    onShowQuickControls: { isQuickControlsPresented = true },
+                    modelChipTitle: composerModelChipTitle,
+                    onOpenModelEffort: { isModelEffortSheetPresented = true },
+                    onRemoveStagedImage: model.removeStagedImage,
+                    onRemoveStagedFile: model.removeStagedFile,
                     queuedInputs: model.queuedInputs,
                     triggerGroups: triggerSuggestions?.groups ?? [],
                     onCamera: {
                         isCameraPresented = true
                     },
+                    onStartInput: { isInputFocused = true },
                     onPickFile: {
                         isFileImporterPresented = true
                     },
@@ -803,7 +858,7 @@ private struct ConversationScroller: View {
     let onStartInput: () -> Void
     let onEditUserMessage: (AgentMessage) -> Void
 
-    @State private var renderedMessageLimit = 80
+    @State private var renderedMessageLimit = 80 // được cập nhật theo model.effectiveRenderedMessageLimit
     @State private var renderedMessages: [AgentMessage] = []
     @State private var hiddenMessageCount = 0
     @State private var availableMessageCount = 0
@@ -874,7 +929,7 @@ private struct ConversationScroller: View {
                 followsConversationTail = true
             }
             .task(id: model.activeSessionID) {
-                renderedMessageLimit = 80
+                renderedMessageLimit = model.effectiveRenderedMessageLimit
                 followsConversationTail = true
                 refreshRenderedMessages()
                 scheduleAutomaticScroll(proxy)
@@ -993,17 +1048,22 @@ private struct ConversationTimeline: View {
 
             if messages.isEmpty, streamingText.isEmpty, !isRunning {
                 Button(action: onStartInput) {
-                    VStack(spacing: 12) {
-                        HarnessIconTile(systemImage: "sparkles", tint: .secondary, size: 40)
-                        Text("Bạn muốn xử lý việc gì?")
-                            .font(.title3.weight(.semibold))
+                    VStack(spacing: 16) {
+                        // Logo ngoi sao lon o giua man hinh chao (kieu Claude).
+                        AsteriskLogo(color: Color.accentColor, size: 48)
+                            .accessibilityHidden(true)
+                        Text("Vào việc thôi,")
+                            .font(Font(UIFont.systemFont(ofSize: 26, weight: .semibold)))
                             .foregroundStyle(.primary)
+                        Text("Bạn cần giúp gì hôm nay?")
+                            .font(.subheadline)
+                            .foregroundStyle(.secondary)
                     }
                     .frame(maxWidth: .infinity)
                     .contentShape(Rectangle())
                 }
                 .buttonStyle(.plain)
-                .padding(.top, 104)
+                .padding(.top, 120)
             }
 
             ForEach(messages) { message in
@@ -1688,5 +1748,29 @@ private struct JobOutputPanelView: View {
                 errorMessage = error.localizedDescription
             }
         }
+    }
+}
+
+
+/// Logo ngoi sao 8 canh ve bang SwiftUI (khong phu thuoc asset ngoai).
+private struct AsteriskLogo: View {
+    let color: Color
+    let size: CGFloat
+
+    var body: some View {
+        GeometryReader { proxy in
+            let center = CGPoint(x: proxy.size.width / 2, y: proxy.size.height / 2)
+            let radius = min(proxy.size.width, proxy.size.height) / 2
+            let spokeWidth = radius * 0.16
+            ForEach(0..<4) { index in
+                let angle = Double(index) * .pi / 4
+                Capsule()
+                    .fill(color)
+                    .frame(width: radius * 2, height: spokeWidth)
+                    .rotationEffect(.radians(angle), anchor: .center)
+                    .position(center)
+            }
+        }
+        .frame(width: size, height: size)
     }
 }

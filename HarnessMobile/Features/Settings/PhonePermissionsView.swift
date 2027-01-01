@@ -9,6 +9,9 @@ struct PhonePermissionsView: View {
         DevicePermissionSnapshot(capability: $0, status: .notDetermined)
     }
     @State private var isRefreshing = false
+    // Che do "AI tu kich hoat": khi bat, cong cu cua AI duoc phep tu dong xin
+    // quyen he thong tuong ung (iOS van hien prompt xac nhan).
+    @State private var aiAutoGrant: Set<String> = Set(DevicePermissionPolicy.allAIAutoGrant().compactMap { $1 ? $0.key : nil })
 
     private let center: DevicePermissionCenter
 
@@ -18,6 +21,22 @@ struct PhonePermissionsView: View {
 
     var body: some View {
         Form {
+            Section {
+                Toggle(isOn: Binding(
+                    get: { aiAutoGrant.count == DevicePermissionCapability.allCases.count },
+                    set: { all in
+                        for capability in DevicePermissionCapability.allCases {
+                            DevicePermissionPolicy.setAIAutoRequest(capability, all)
+                        }
+                        aiAutoGrant = all ? Set(DevicePermissionCapability.allCases.map(\.rawValue)) : []
+                    }
+                )) {
+                    Label("Cho phép AI tự kích hoạt mọi quyền", systemImage: "bolt.shield")
+                }
+            } footer: {
+                Text("Khi bật theo từng quyền, công cụ của AI được phép tự động xin quyền hệ thống tương ứng (iOS vẫn hỏi bạn xác nhận). Tắt để AI phải xin phê duyệt thủ công trong khung chat.")
+            }
+
             permissionSection("Truy cập riêng tư", capabilities: [
                 .camera, .microphone, .speech, .location, .motion,
                 .contacts, .photos, .calendar, .reminders, .mediaLibrary,
@@ -78,7 +97,15 @@ struct PhonePermissionsView: View {
             ForEach(capabilities) { capability in
                 DevicePermissionRow(
                     capability: capability,
-                    status: status(for: capability)
+                    status: status(for: capability),
+                    aiAutoRequest: Binding(
+                        get: { aiAutoGrant.contains(capability.rawValue) },
+                        set: { enabled in
+                            DevicePermissionPolicy.setAIAutoRequest(capability, enabled)
+                            if enabled { aiAutoGrant.insert(capability.rawValue) }
+                            else { aiAutoGrant.remove(capability.rawValue) }
+                        }
+                    )
                 )
             }
         } header: {
@@ -109,6 +136,7 @@ struct PhonePermissionsView: View {
 private struct DevicePermissionRow: View {
     let capability: DevicePermissionCapability
     let status: DevicePermissionStatus
+    let aiAutoRequest: Binding<Bool>
     @State private var isExpanded = false
 
     var body: some View {
@@ -119,6 +147,12 @@ private struct DevicePermissionRow: View {
                 .fixedSize(horizontal: false, vertical: true)
                 .padding(.leading, 44)
                 .padding(.top, HarnessTheme.Spacing.xSmall)
+            Toggle(isOn: aiAutoRequest) {
+                Label("AI tự xin quyền này", systemImage: "bolt")
+                    .font(.caption)
+            }
+            .padding(.leading, 44)
+            .accessibilityIdentifier("phone-permission-ai-auto-\(capability.rawValue)")
         } label: {
             HStack(spacing: 12) {
                 HarnessIconTile(systemImage: capability.systemImage, tint: capability.tint)

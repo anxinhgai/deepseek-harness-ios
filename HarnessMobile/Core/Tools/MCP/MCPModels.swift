@@ -100,27 +100,90 @@ struct MCPClientLimits: Sendable, Equatable {
     }
 }
 
+/// Transport kind for a configured server. `stdio` runs the command inside the
+/// on-device iSH guest; `http` talks to a remote streamable-HTTP endpoint
+/// with an optional Bearer token resolved from Keychain at connect time.
+enum MCPTransportKind: String, Codable, Sendable, Equatable, CaseIterable, Identifiable {
+    case stdio
+    case http
+
+    var id: String { rawValue }
+
+    var title: String {
+        switch self {
+        case .stdio: "stdio (chạy trong iSH)"
+        case .http: "HTTP (máy chủ từ xa)"
+        }
+    }
+}
+
 /// Claude Desktop/OpenMinis-compatible stdio configuration. The command is
 /// always started inside the guest selected by the iSH transport adapter.
+/// For `http` transport, `command` may be empty and `url` is required; the
+/// bearer token is never persisted in this struct — only its Keychain reference.
 struct MCPStdioServerConfiguration: Codable, Sendable, Equatable {
     let serverName: String
     let command: String
     let args: [String]
     let env: [String: String]
     let cwd: String?
+    let transport: MCPTransportKind
+    let url: String?
+    let tokenReference: CredentialReference?
 
     init(
         serverName: String,
         command: String,
         args: [String] = [],
         env: [String: String] = [:],
-        cwd: String? = nil
+        cwd: String? = nil,
+        transport: MCPTransportKind = .stdio,
+        url: String? = nil,
+        tokenReference: CredentialReference? = nil
     ) {
         self.serverName = serverName
         self.command = command
         self.args = args
         self.env = env
         self.cwd = cwd
+        self.transport = transport
+        self.url = url
+        self.tokenReference = tokenReference
+    }
+
+    private enum CodingKeys: String, CodingKey {
+        case serverName
+        case command
+        case args
+        case env
+        case cwd
+        case transport
+        case url
+        case tokenReference
+    }
+
+    init(from decoder: Decoder) throws {
+        let container = try decoder.container(keyedBy: CodingKeys.self)
+        serverName = try container.decode(String.self, forKey: .serverName)
+        command = try container.decodeIfPresent(String.self, forKey: .command) ?? ""
+        args = try container.decodeIfPresent([String].self, forKey: .args) ?? []
+        env = try container.decodeIfPresent([String: String].self, forKey: .env) ?? [:]
+        cwd = try container.decodeIfPresent(String.self, forKey: .cwd)
+        transport = try container.decodeIfPresent(MCPTransportKind.self, forKey: .transport) ?? .stdio
+        url = try container.decodeIfPresent(String.self, forKey: .url)
+        tokenReference = try container.decodeIfPresent(CredentialReference.self, forKey: .tokenReference)
+    }
+
+    func encode(to encoder: Encoder) throws {
+        var container = encoder.container(keyedBy: CodingKeys.self)
+        try container.encode(serverName, forKey: .serverName)
+        try container.encode(command, forKey: .command)
+        try container.encode(args, forKey: .args)
+        try container.encode(env, forKey: .env)
+        try container.encodeIfPresent(cwd, forKey: .cwd)
+        try container.encode(transport, forKey: .transport)
+        try container.encodeIfPresent(url, forKey: .url)
+        try container.encodeIfPresent(tokenReference, forKey: .tokenReference)
     }
 
     func validate() throws {
@@ -134,9 +197,26 @@ struct MCPStdioServerConfiguration: Codable, Sendable, Equatable {
               }) else {
             throw MCPClientError.invalidConfiguration("serverName phải khớp [A-Za-z0-9_-]{1,32}")
         }
-        guard !command.isEmpty, command.utf8.count <= 512,
-              !command.contains("\0"), !command.contains("\n"), !command.contains("\r") else {
-            throw MCPClientError.invalidConfiguration("command trống hoặc chứa ký tự điều khiển bất hợp lệ")
+        if transport == .http {
+            guard let url, !url.isEmpty, url.utf8.count <= 2_048,
+                  let components = URLComponents(string: url),
+                  components.scheme?.lowercased() == "https",
+                  let host = components.host, !host.isEmpty else {
+                throw MCPClientError.invalidConfiguration("HTTP transport cần URL https hợp lệ")
+            }
+            if let tokenReference {
+                _ = try tokenReference.validated()
+            }
+        }
+        if transport == .stdio {
+            guard !command.isEmpty, command.utf8.count <= 512,
+                  !command.contains("\0"), !command.contains("\n"), !command.contains("\r") else {
+                throw MCPClientError.invalidConfiguration("command trống hoặc chứa ký tự điều khiển bất hợp lệ")
+            }
+        } else {
+            guard command.isEmpty || (command.utf8.count <= 512 && !command.contains("\0")) else {
+                throw MCPClientError.invalidConfiguration("command không hợp lệ cho HTTP transport")
+            }
         }
         guard args.count <= 128,
               args.allSatisfy({ $0.utf8.count <= 8 * 1_024 && !$0.contains("\0") }) else {
@@ -172,17 +252,22 @@ struct MCPClientConfiguration: Sendable, Equatable {
     let toolCallTimeout: Duration
     let limits: MCPClientLimits
     let reconnectPolicy: MCPReconnectPolicy
+    /// Runtime-only bearer token for HTTP transport, resolved from Keychain by
+    /// the caller. Never persisted to the configuration file.
+    let httpToken: String?
 
     init(
         server: MCPStdioServerConfiguration,
         toolCallTimeout: Duration = .seconds(60),
         limits: MCPClientLimits = MCPClientLimits(),
-        reconnectPolicy: MCPReconnectPolicy = MCPReconnectPolicy()
+        reconnectPolicy: MCPReconnectPolicy = MCPReconnectPolicy(),
+        httpToken: String? = nil
     ) {
         self.server = server
         self.toolCallTimeout = toolCallTimeout
         self.limits = limits
         self.reconnectPolicy = reconnectPolicy
+        self.httpToken = httpToken
     }
 
     func validate() throws {

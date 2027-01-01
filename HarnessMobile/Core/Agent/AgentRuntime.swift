@@ -169,7 +169,7 @@ actor AgentRuntime {
     private var openSessionStep: SessionStepData?
     private var promptContributionFingerprints: [String: String] = [:]
     private var sessionEventLedger: [UInt64: SessionEvent] = [:]
-    private static let maximumParallelToolCalls = MobileHarnessPrompt.maximumParallelToolCalls
+    private let maximumParallelToolCalls: Int
     init(
         agentID: UUID? = nil,
         runID: UUID = UUID(),
@@ -200,7 +200,8 @@ actor AgentRuntime {
         sessionEventHandler: @escaping SessionEventHandler = { _ in nil },
         sessionEventSnapshotProvider: SessionEventSnapshotProvider? = nil,
         checkpointHandler: @escaping CheckpointHandler = {},
-        cancellationReasonProvider: @escaping CancellationReasonProvider = { .user }
+        cancellationReasonProvider: @escaping CancellationReasonProvider = { .user },
+        maximumParallelToolCalls: Int = MobileHarnessPrompt.maximumParallelToolCalls
     ) {
         self.agentID = agentID ?? runID
         self.runID = runID
@@ -232,6 +233,7 @@ actor AgentRuntime {
         self.sessionEventSnapshotProvider = sessionEventSnapshotProvider
         self.checkpointHandler = checkpointHandler
         self.cancellationReasonProvider = cancellationReasonProvider
+        self.maximumParallelToolCalls = max(1, maximumParallelToolCalls)
     }
 
     func run(
@@ -2153,7 +2155,7 @@ actor AgentRuntime {
                 fillPool: while !cancelled,
                                 deferred == nil,
                                 nextIndex < calls.count,
-                                activeResources.count < Self.maximumParallelToolCalls {
+                                activeResources.count < maximumParallelToolCalls {
                     let preparation: ToolCallPreparation
                     if let cachedPreparation = pending {
                         preparation = cachedPreparation

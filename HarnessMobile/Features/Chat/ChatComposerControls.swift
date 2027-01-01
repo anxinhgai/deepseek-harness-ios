@@ -1,21 +1,31 @@
+import AVFoundation
 import PhotosUI
+import Speech
 import SwiftUI
 import UIKit
 
 struct ChatInputBar: View {
     @Binding var draft: String
-    @Binding var selectedPhoto: PhotosPickerItem?
+    @Binding var selectedPhotos: [PhotosPickerItem]
     @State private var isPhotoPickerPresented = false
 
     let isRunning: Bool
     let isSubmitting: Bool
     let submissionStatus: String?
-    let hasStagedImage: Bool
-    let hasStagedFile: Bool
+    let stagedImages: [AgentImageAttachmentRef]
+    let stagedFiles: [AgentFileAttachmentRef]
+    let isInputFocused: FocusState<Bool>.Binding
+    let onDismissKeyboard: () -> Void
+    let onShowQuickControls: () -> Void
+    let modelChipTitle: String
+    let onOpenModelEffort: () -> Void
+    let onRemoveStagedImage: (UUID) -> Void
+    let onRemoveStagedFile: (UUID) -> Void
     let queuedInputs: [QueuedAgentInput]
     let triggerGroups: [InputTriggerSuggestionGroup]
     let onCamera: () -> Void
     let onPickFile: () -> Void
+    let onStartInput: () -> Void
     let onShowCommands: () -> Void
     let onSelectSuggestion: (InputTriggerSuggestion) -> Void
     let onSend: (QueuedInputDisposition) -> Void
@@ -30,7 +40,7 @@ struct ChatInputBar: View {
     }
 
     private var canSend: Bool {
-        hasDraft || hasStagedImage || hasStagedFile
+        hasDraft || !stagedImages.isEmpty || !stagedFiles.isEmpty
     }
 
     var body: some View {
@@ -52,22 +62,13 @@ struct ChatInputBar: View {
                 )
             }
 
-            if hasStagedImage {
-                HarnessStatusPill(
-                    title: "Ảnh đã sẵn sàng, công cụ OCR trên máy có thể đọc",
-                    systemImage: "text.viewfinder",
-                    tint: .accentColor
+            if !stagedImages.isEmpty || !stagedFiles.isEmpty {
+                AttachmentChipRow(
+                    images: stagedImages,
+                    files: stagedFiles,
+                    onRemoveImage: onRemoveStagedImage,
+                    onRemoveFile: onRemoveStagedFile
                 )
-                    .frame(maxWidth: .infinity, alignment: .leading)
-            }
-
-            if hasStagedFile {
-                HarnessStatusPill(
-                    title: "Tệp đã sẵn sàng; chỉ gửi thông tin loại, tên và dung lượng",
-                    systemImage: "doc.badge.plus",
-                    tint: .orange
-                )
-                    .frame(maxWidth: .infinity, alignment: .leading)
             }
 
             if isSubmitting {
@@ -86,7 +87,145 @@ struct ChatInputBar: View {
                 .background(Color.accentColor.opacity(0.08), in: Capsule())
             }
 
-            inputRow
+            // Kieu Claude: mot card bo tron chua ô nhap o tren va hang nut o duoi.
+            VStack(alignment: .leading, spacing: 6) {
+                TextField(
+                    isRunning ? "Nhập để thêm vào hàng đợi" : "Bạn cần giúp gì hôm nay?",
+                    text: $draft,
+                    axis: .vertical
+                )
+                .accessibilityIdentifier("chat-input")
+                .accessibilityLabel(isRunning ? "Tin nhắn trong hàng đợi" : "Bạn cần giúp gì hôm nay?")
+                .lineLimit(1...6)
+                .font(.body)
+                .submitLabel(.send)
+                .onSubmit {
+                    guard canSend, !isSubmitting else { return }
+                    onSend(.queued)
+                }
+
+                HStack(spacing: 8) {
+                    Menu {
+                        Button(action: { isPhotoPickerPresented = true }) {
+                            Label("Chọn nhiều ảnh từ thư viện", systemImage: "photo.on.rectangle.angled")
+                        }
+                        Button(action: onCamera) {
+                            Label("Chụp ảnh", systemImage: "camera")
+                        }
+                        .disabled(!UIImagePickerController.isSourceTypeAvailable(.camera))
+                        Button(action: onPickFile) {
+                            Label("Chọn nhiều tệp đính kèm (PDF, ảnh, video, zip…)", systemImage: "doc.on.doc")
+                        }
+                        Divider()
+                        Button(action: onShowCommands) {
+                            Label("Lệnh (dấu /)", systemImage: "slash.circle")
+                        }
+                        Button(action: onShowQuickControls) {
+                            Label("Điều khiển nhanh của phiên", systemImage: "brain")
+                        }
+                    } label: {
+                        Image(systemName: "plus")
+                            .font(.body.weight(.semibold))
+                            .foregroundStyle(.secondary)
+                            .frame(width: 30, height: 30)
+                            .background(Color(uiColor: .tertiarySystemFill), in: Circle())
+                    }
+                    .accessibilityLabel("Thêm nội dung và tùy chọn")
+                    .accessibilityIdentifier("chat-plus-menu")
+
+                    // Chip mô hình + mức nỗ lực: bấm mở sheet chọn effort/suy nghĩ/tốc độ.
+                    Button(action: onOpenModelEffort) {
+                        HStack(spacing: 4) {
+                            Text(modelChipTitle)
+                                .font(.caption.weight(.medium))
+                                .lineLimit(1)
+                            Image(systemName: "chevron.up.chevron.down")
+                                .font(.caption2)
+                        }
+                        .foregroundStyle(.primary)
+                        .padding(.horizontal, 10)
+                        .padding(.vertical, 6)
+                        .background(Color(uiColor: .tertiarySystemFill), in: Capsule())
+                    }
+                    .buttonStyle(.plain)
+                    .accessibilityLabel("Mô hình và mức nỗ lực: \(modelChipTitle)")
+                    .accessibilityIdentifier("chat-model-effort-chip")
+
+                    Spacer()
+
+                    if isInputFocused.wrappedValue {
+                        Button(action: onDismissKeyboard) {
+                            Image(systemName: "keyboard.chevron.compact.down")
+                                .font(.body.weight(.medium))
+                                .foregroundStyle(.secondary)
+                                .frame(width: 30, height: 30)
+                                .background(Color(uiColor: .tertiarySystemFill), in: Circle())
+                        }
+                        .buttonStyle(.plain)
+                        .accessibilityLabel("Ẩn bàn phím")
+                        .accessibilityIdentifier("chat-dismiss-keyboard-button")
+                    }
+
+                    VoiceDictationButton { text in
+                        let trimmed = text.trimmingCharacters(in: .whitespacesAndNewlines)
+                        guard !trimmed.isEmpty else { return }
+                        draft = draft.isEmpty ? trimmed : draft + " " + trimmed
+                        onStartInput()
+                    }
+
+                    if isRunning {
+                        Button {
+                            onSend(.steer)
+                        } label: {
+                            Image(systemName: "arrow.triangle.branch")
+                                .font(.body.weight(.medium))
+                                .foregroundStyle(.orange)
+                                .frame(width: 30, height: 30)
+                                .background(Color.orange.opacity(0.14), in: Circle())
+                        }
+                        .disabled(!hasDraft || isSubmitting)
+                        .accessibilityLabel("Gửi dạng điều hướng (steer)")
+                        .accessibilityIdentifier("chat-steer-button")
+                    }
+
+                    Button {
+                        onSend(.queued)
+                    } label: {
+                        Group {
+                            if isSubmitting {
+                                ProgressView()
+                                    .tint(.white)
+                            } else {
+                                Image(systemName: "arrow.up")
+                                    .font(.headline)
+                            }
+                        }
+                        .foregroundStyle(.white)
+                        .frame(width: 32, height: 32)
+                        .background(
+                            canSend && !isSubmitting
+                                ? Color.accentColor
+                                : Color.secondary.opacity(0.28),
+                            in: Circle()
+                        )
+                    }
+                    .disabled(!canSend || isSubmitting)
+                    .accessibilityLabel(isRunning ? "Thêm vào hàng đợi" : "Gửi")
+                    .accessibilityIdentifier("chat-send-button")
+
+                    if isRunning {
+                        Button(action: onCancel) {
+                            Image(systemName: "stop.fill")
+                                .font(.caption.bold())
+                                .foregroundStyle(.white)
+                                .frame(width: 32, height: 32)
+                                .background(Color.red, in: Circle())
+                        }
+                        .accessibilityLabel("Dừng lần chạy hiện tại")
+                        .accessibilityIdentifier("chat-stop-button")
+                    }
+                }
+            }
         }
         .padding(.horizontal, 10)
         .padding(.top, 9)
@@ -104,119 +243,94 @@ struct ChatInputBar: View {
         .padding(.bottom, 6)
         .photosPicker(
             isPresented: $isPhotoPickerPresented,
-            selection: $selectedPhoto,
+            selection: $selectedPhotos,
             matching: .images
         )
     }
+}
 
-    private var inputRow: some View {
-        HStack(alignment: .bottom, spacing: 6) {
-            Menu {
-                Button(action: { isPhotoPickerPresented = true }) {
-                    Label("Chọn ảnh", systemImage: "photo")
-                }
+/// Nut mic nho trong composer: nhan vao bat nhan dang giong noi bang Speech
+/// framework cua Apple (tren may), chep thang vao khung nhap.
+private struct VoiceDictationButton: View {
+    let onTranscript: (String) -> Void
 
-                Button(action: onCamera) {
-                    Label("Chụp ảnh", systemImage: "camera")
-                }
-                .disabled(!UIImagePickerController.isSourceTypeAvailable(.camera))
+    @State private var isRecording = false
+    @State private var recognizer: SFSpeechRecognizer?
+    @State private var recognitionTask: SFSpeechRecognitionTask?
+    @State private var audioEngine = AVAudioEngine()
+    @State private var errorMessage: String?
 
-                Button(action: onPickFile) {
-                    Label("Chọn tệp đính kèm (PDF, âm thanh, video hoặc bất kỳ tệp nào)", systemImage: "doc")
-                }
-            } label: {
-                Image(systemName: "plus")
-                    .font(.body.weight(.medium))
-                    .frame(width: 44, height: 44)
-                    .background(Color(uiColor: .secondarySystemBackground), in: Circle())
+    var body: some View {
+        Button {
+            if isRecording {
+                stopRecording()
+            } else {
+                startRecording()
             }
-            .accessibilityLabel("Thêm nội dung")
+        } label: {
+            Image(systemName: isRecording ? "mic.fill" : "mic")
+                .font(.body.weight(.medium))
+                .foregroundStyle(isRecording ? .red : .secondary)
+                .frame(width: 30, height: 30)
+                .background(Color(uiColor: .tertiarySystemFill), in: Circle())
+        }
+        .buttonStyle(.plain)
+        .accessibilityLabel(isRecording ? "Dừng nhập giọng nói" : "Nhập bằng giọng nói")
+        .accessibilityIdentifier("chat-voice-button")
+        .alert("Lỗi nhập giọng nói", isPresented: Binding(
+            get: { errorMessage != nil },
+            set: { if !$0 { errorMessage = nil } }
+        )) {
+            Button("Đóng", role: .cancel) {}
+        } message: {
+            Text(errorMessage ?? "")
+        }
+    }
 
-            // Commands are a high-frequency developer action. Keep the
-            // standalone entry visible at large Dynamic Type and in VoiceOver.
-            Button(action: onShowCommands) {
-                Image(systemName: "slash.circle")
-                    .font(.body.weight(.medium))
-                    .frame(width: 44, height: 44)
-                    .background(Color(uiColor: .secondarySystemBackground), in: Circle())
-            }
-            .buttonStyle(.plain)
-            .accessibilityLabel("Lệnh")
-            .accessibilityHint("Mở lệnh dành cho nhà phát triển")
+    private func startRecording() {
+        let locale = Locale(identifier: "vi-VN")
+        let speechRecognizer = SFSpeechRecognizer(locale: locale)
+            ?? SFSpeechRecognizer(locale: Locale(identifier: "en-US"))
+        guard let speechRecognizer, speechRecognizer.isAvailable else {
+            errorMessage = "Nhận dạng giọng nói chưa sẵn sàng trên máy này."
+            return
+        }
+        recognizer = speechRecognizer
+        recognitionTask?.cancel()
+        recognitionTask = nil
 
-            TextField(
-                isRunning ? "Nhập để thêm vào hàng đợi" : "Nhập tác vụ",
-                text: $draft,
-                axis: .vertical
-            )
-            .accessibilityIdentifier("chat-input")
-            .accessibilityLabel(isRunning ? "Tin nhắn trong hàng đợi" : "Nội dung tác vụ")
-            .lineLimit(1...6)
-            .padding(.horizontal, 12)
-            .padding(.vertical, 9)
-            .frame(minHeight: 44)
-            .background(Color(uiColor: .secondarySystemBackground), in: .rect(cornerRadius: 14))
-            .overlay {
-                RoundedRectangle(cornerRadius: 14)
-                    .stroke(.quaternary, lineWidth: 0.5)
-            }
-            .submitLabel(.send)
-            .onSubmit {
-                guard canSend, !isSubmitting else { return }
-                onSend(.queued)
-            }
-
-            if isRunning {
-                Button {
-                    onSend(.steer)
-                } label: {
-                    Image(systemName: "arrow.triangle.branch")
-                        .frame(width: 44, height: 44)
-                        .background(Color.orange.opacity(0.12), in: Circle())
-                }
-                .disabled(!hasDraft || isSubmitting)
-                .accessibilityLabel("Gửi dạng điều hướng (steer)")
-                .accessibilityHint("Đổi hướng tác vụ hiện tại ở bước an toàn tiếp theo")
-                .accessibilityIdentifier("chat-steer-button")
-            }
-
-            Button {
-                onSend(.queued)
-            } label: {
-                Group {
-                    if isSubmitting {
-                        ProgressView()
-                            .tint(.white)
-                    } else {
-                        Image(systemName: "arrow.up")
-                            .font(.headline)
-                    }
-                }
-                .foregroundStyle(.white)
-                .frame(width: 44, height: 44)
-                .background(
-                    canSend && !isSubmitting
-                        ? Color.accentColor
-                        : Color.secondary.opacity(0.28),
-                    in: Circle()
-                )
-            }
-            .disabled(!canSend || isSubmitting)
-            .accessibilityLabel(isRunning ? "Thêm vào hàng đợi" : "Gửi")
-            .accessibilityIdentifier("chat-send-button")
-
-            if isRunning {
-                Button(action: onCancel) {
-                    Image(systemName: "stop.fill")
-                        .font(.caption.bold())
-                        .foregroundStyle(.white)
-                        .frame(width: 44, height: 44)
-                        .background(Color.red, in: Circle())
-                }
-                .accessibilityLabel("Dừng lần chạy hiện tại")
-                .accessibilityIdentifier("chat-stop-button")
+        let request = SFSpeechAudioBufferRecognitionRequest()
+        request.shouldReportPartialResults = true
+        recognitionTask = speechRecognizer.recognitionTask(with: request) { result, error in
+            if let result, result.isFinal {
+                onTranscript(result.bestTranscription.formattedString)
+                stopRecording()
+            } else if let error {
+                errorMessage = error.localizedDescription
+                stopRecording()
             }
         }
+
+        let inputNode = audioEngine.inputNode
+        inputNode.removeTap(onBus: 0)
+        inputNode.installTap(onBus: 0, bufferSize: 1024, format: inputNode.outputFormat(forBus: 0)) { buffer, _ in
+            request.append(buffer)
+        }
+        audioEngine.prepare()
+        do {
+            try audioEngine.start()
+            isRecording = true
+        } catch {
+            errorMessage = error.localizedDescription
+        }
+    }
+
+    private func stopRecording() {
+        if audioEngine.isRunning { audioEngine.stop() }
+        audioEngine.inputNode.removeTap(onBus: 0)
+        recognitionTask?.cancel()
+        recognitionTask = nil
+        isRecording = false
     }
 }
 
@@ -537,5 +651,73 @@ struct DirectCommandOutputView: View {
             }
         }
         .presentationDetents([.medium, .large])
+    }
+}
+
+// MARK: - Attachment chips (multi-file upload tray)
+
+/// Antigravity-style attachment tray: every staged image/file shows as a chip
+/// with a remove button, so users can attach many files at once and review
+/// them before sending.
+private struct AttachmentChipRow: View {
+    let images: [AgentImageAttachmentRef]
+    let files: [AgentFileAttachmentRef]
+    let onRemoveImage: (UUID) -> Void
+    let onRemoveFile: (UUID) -> Void
+
+    var body: some View {
+        ScrollView(.horizontal, showsIndicators: false) {
+            HStack(spacing: 8) {
+                ForEach(images, id: \.id) { ref in
+                    chip(
+                        icon: "photo",
+                        title: "ảnh · \(ref.byteCount.formattedByteCount())",
+                        tint: .accentColor
+                    ) {
+                        onRemoveImage(ref.id)
+                    }
+                }
+                ForEach(files, id: \.id) { ref in
+                    chip(
+                        icon: "doc.fill",
+                        title: "\(ref.displayName) · \(ref.byteCount.formattedByteCount())",
+                        tint: .orange
+                    ) {
+                        onRemoveFile(ref.id)
+                    }
+                }
+            }
+            .padding(.vertical, 2)
+        }
+    }
+
+    private func chip(icon: String, title: String, tint: Color, onRemove: @escaping () -> Void) -> some View {
+        HStack(spacing: 6) {
+            Image(systemName: icon)
+                .foregroundStyle(tint)
+            Text(title)
+                .lineLimit(1)
+                .truncationMode(.middle)
+                .font(.caption)
+            Button(action: onRemove) {
+                Image(systemName: "xmark.circle.fill")
+                    .foregroundStyle(.secondary)
+            }
+            .buttonStyle(.plain)
+            .accessibilityLabel("Gỡ đính kèm")
+        }
+        .padding(.horizontal, 10)
+        .padding(.vertical, 6)
+        .background(Color(uiColor: .secondarySystemBackground), in: Capsule())
+        .overlay {
+            Capsule().stroke(.quaternary, lineWidth: 0.5)
+        }
+    }
+}
+
+private extension Int {
+    func formattedByteCount() -> String {
+        let value = Int64(self)
+        return ByteCountFormatter.string(fromByteCount: value, countStyle: .file)
     }
 }

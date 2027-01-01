@@ -20,6 +20,7 @@ struct AgentConfiguration: Codable, Sendable, Equatable {
     var maxOutputTokens: Int = 8_192
     var effort: ReasoningMode?
     var customSystemPrompt: String?
+    var responseSpeed: ResponseSpeedMode = .standard
 
     init(
         providerID: ModelProviderID = .deepSeekOfficial,
@@ -37,7 +38,8 @@ struct AgentConfiguration: Codable, Sendable, Equatable {
         maxSteps: Int = 8,
         maxOutputTokens: Int = 8_192,
         effort: ReasoningMode? = nil,
-        customSystemPrompt: String? = nil
+        customSystemPrompt: String? = nil,
+        responseSpeed: ResponseSpeedMode = .standard
     ) {
         self.providerID = providerID
         self.profileID = profileID
@@ -55,6 +57,7 @@ struct AgentConfiguration: Codable, Sendable, Equatable {
         self.maxOutputTokens = maxOutputTokens
         self.effort = effort
         self.customSystemPrompt = customSystemPrompt
+        self.responseSpeed = responseSpeed
     }
 
     private enum CodingKeys: String, CodingKey {
@@ -74,6 +77,7 @@ struct AgentConfiguration: Codable, Sendable, Equatable {
         case maxOutputTokens
         case effort
         case customSystemPrompt
+        case responseSpeed
     }
 
     init(from decoder: Decoder) throws {
@@ -115,6 +119,9 @@ struct AgentConfiguration: Codable, Sendable, Equatable {
         customSystemPrompt = try container.decodeIfPresent(
             String.self, forKey: .customSystemPrompt
         )
+        responseSpeed = try container.decodeIfPresent(
+            ResponseSpeedMode.self, forKey: .responseSpeed
+        ) ?? .standard
         profileID = try container.decodeIfPresent(String.self, forKey: .profileID)
         credentialReference = try container.decodeIfPresent(
             CredentialReference.self,
@@ -287,6 +294,30 @@ enum ReasoningMode: String, Codable, CaseIterable, Sendable, Identifiable {
             return allCases
         case .openAIChatCompletions:
             return allCases
+        }
+    }
+}
+
+/// Per-session response speed. `.double` ("x2") lets the runtime run more
+/// concurrency-safe tool calls at once and is intended to shorten wall-clock
+/// time on multi-tool turns. It never weakens the system-prompt boundaries.
+enum ResponseSpeedMode: String, Codable, CaseIterable, Sendable, Identifiable {
+    case standard
+    case double
+
+    var id: String { rawValue }
+
+    var title: String {
+        switch self {
+        case .standard: "Chuẩn"
+        case .double: "Nhanh x2"
+        }
+    }
+
+    var parallelToolCap: Int {
+        switch self {
+        case .standard: 2
+        case .double: 4
         }
     }
 }

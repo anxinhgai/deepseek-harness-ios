@@ -962,6 +962,49 @@ actor WorkspaceStore {
         return root
     }
 
+    /// Per-session workspace directory: a stable, digest-named folder under
+    /// `Sessions/` so every chat keeps its own scratch area without exposing
+    /// the raw session identifier as a path.
+    func sessionWorkspaceDirectory(forSessionID sessionID: String) throws -> URL {
+        try ensureRoot()
+        let digest = SHA256.hash(data: Data(sessionID.utf8))
+            .map { String(format: "%02x", $0) }
+            .joined()
+        let workspacePath = "Sessions/session-\(digest.prefix(24))"
+        let directory = root
+            .appendingPathComponent(workspacePath, isDirectory: true)
+            .standardizedFileURL
+        guard Self.isContained(directory, in: root) else {
+            throw WorkspaceError.pathEscapesWorkspace
+        }
+        try fileManager.createDirectory(at: directory, withIntermediateDirectories: true)
+        return directory
+    }
+
+    func sessionWorkspacePath(forSessionID sessionID: String) throws -> String {
+        "Sessions/session-" + SHA256.hash(data: Data(sessionID.utf8))
+            .map { String(format: "%02x", $0) }
+            .joined()
+            .prefix(24)
+    }
+
+    /// Read bounded bytes of a workspace-relative file for read-only tools.
+    func readWorkspaceBytes(path: String, maximumBytes: Int) throws -> Data {
+        try ensureRoot()
+        let url = try containedURL(for: path, write: false)
+        guard fileManager.fileExists(atPath: url.path) else {
+            throw WorkspaceError.notAFile
+        }
+        let values = try url.resourceValues(forKeys: [.isRegularFileKey, .isSymbolicLinkKey, .fileSizeKey])
+        guard values.isRegularFile == true, values.isSymbolicLink != true else {
+            throw WorkspaceError.notAFile
+        }
+        guard let size = values.fileSize, size <= maximumBytes else {
+            throw WorkspaceError.fileTooLarge(maximumBytes)
+        }
+        return try Data(contentsOf: url, options: [.mappedIfSafe])
+    }
+
     func browserDownloadDirectory(forSessionID sessionID: String) throws -> WorkspaceBrowserDownloadDirectory {
         try ensureRoot()
         let digest = SHA256.hash(data: Data(sessionID.utf8))

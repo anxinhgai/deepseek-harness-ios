@@ -34,7 +34,7 @@ actor MCPConfigurationStore {
     private let maximumServerCount = 32
     private let maximumFileBytes = 256 * 1_024
     private let allowedEntryKeys: Set<String> = ["server", "isEnabled"]
-    private let allowedServerKeys: Set<String> = ["serverName", "command", "args", "env", "cwd"]
+    private let allowedServerKeys: Set<String> = ["serverName", "command", "args", "env", "cwd", "transport", "url", "tokenReference"]
 
     init(fileURL: URL? = nil, fileManager: FileManager = .default) {
         self.fileManager = fileManager
@@ -129,6 +129,14 @@ actor MCPConfigurationStore {
     }
 }
 
+/// Result of a one-shot connection probe (Settings "Test kết nối").
+struct MCPProbeResult: Sendable, Equatable {
+    let serverName: String
+    let toolCount: Int
+    let serverInfo: String
+    let stderrTail: String
+}
+
 /// Owns on-device MCP server lifetimes. A server is always started through an
 /// injected local transport; there is no host Process/fork fallback.
 actor MCPClientRegistry {
@@ -162,7 +170,14 @@ actor MCPClientRegistry {
             permissionMode: .dangerFullAccess
         ),
         transportFactory: @escaping @Sendable (MCPClientConfiguration, URL) -> any MCPStdioTransport = { configuration, workspaceURL in
-            ISHMCPStdioTransport(configuration: configuration.server, workspaceURL: workspaceURL)
+            if configuration.server.transport == .http {
+                return MCPHTTPTransport(
+                    server: configuration.server,
+                    token: configuration.httpToken,
+                    limits: configuration.limits
+                )
+            }
+            return ISHMCPStdioTransport(configuration: configuration.server, workspaceURL: workspaceURL)
         }
     ) {
         self.workspaceURLProvider = workspaceURLProvider
@@ -218,6 +233,40 @@ actor MCPClientRegistry {
             ))
         }
         return snapshots
+    }
+
+    /// One-shot connection test that never mutates the live entries: starts a
+    /// throwaway client, counts discovered tools, and always stops it.
+    func probe(_ configuration: MCPClientConfiguration) async throws -> MCPProbeResult {
+        try configuration.validate()
+        let workspaceURL = try await workspaceURLProvider()
+        let client = makeClient(
+            configuration: configuration,
+            workspaceURL: workspaceURL,
+            generation: UUID()
+        )
+        do {
+            let initializeResult = try await client.start()
+            let tools = await client.discoveredTools()
+            let diagnostics = await client.diagnostics()
+            await client.stop()
+            let infoName: String
+            if case let .object(dict)? = initializeResult.serverInfo,
+               case let .string(name)? = dict["name"] {
+                infoName = name
+            } else {
+                infoName = configuration.server.serverName
+            }
+            return MCPProbeResult(
+                serverName: configuration.server.serverName,
+                toolCount: tools.count,
+                serverInfo: infoName,
+                stderrTail: diagnostics.stderrTail
+            )
+        } catch {
+            await client.stop()
+            throw error
+        }
     }
 
     func tools(serverName: String?) async throws -> [(serverName: String, definition: MCPToolDefinition)] {
@@ -330,7 +379,7 @@ enum MCPServerCordisPlugin {
         let server = configuration.server
         return CordisPluginDefinition(
             id: CordisPluginID(rawValue: "mcp.\(server.serverName)"),
-            version: "stdio-1",
+            version: "\(server.transport.rawValue)-1",
             dependencies: [CordisAgentServiceKeys.tools.name]
         ) { context in
             try configuration.validate()

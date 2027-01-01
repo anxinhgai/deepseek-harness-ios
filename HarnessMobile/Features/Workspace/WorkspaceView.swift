@@ -83,18 +83,27 @@ struct WorkspaceView: View {
         }
         .fileImporter(
             isPresented: $isFileImporterPresented,
-            allowedContentTypes: [
-                .plainText,
-                .json,
-                .commaSeparatedText,
-                .xml,
-                .yaml
-            ]
+            allowedContentTypes: [.item],
+            allowsMultipleSelection: true
         ) { result in
             switch result {
-            case let .success(url):
+            case let .success(urls):
+                guard !urls.isEmpty else {
+                    model.presentError(
+                        NSError(
+                            domain: "HarnessMobile",
+                            code: 400,
+                            userInfo: [NSLocalizedDescriptionKey: "Không có tệp nào để nhập."]
+                        )
+                    )
+                    return
+                }
+                // Luôn bật phản hồi khi chọn: đánh dấu đang nhập để UI không "đơ".
                 Task {
-                    await model.importDocument(url)
+                    for url in urls {
+                        await model.importDocument(url)
+                    }
+                    await model.refreshWorkspace(forceMountRefresh: false)
                 }
             case let .failure(error):
                 model.presentError(error)

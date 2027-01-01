@@ -76,11 +76,15 @@ struct ISHShellExecuteTool: LocalAgentTool {
     }
 
     func approvalResources(arguments: [String: JSONValue]) throws -> Set<String> {
-        _ = try arguments.requiredString(
+        let command = try arguments.requiredString(
             "command",
             maximumUTF8Bytes: 64 * 1_024
         )
-        return ["ish-sandbox:/workspace"]
+        var resources: Set<String> = ["ish-sandbox:/workspace"]
+        if case let .flagged(reason) = ISHSystemGuard.evaluate(command) {
+            resources.insert("ish-system-guard:\(reason)")
+        }
+        return resources
     }
 
     func execute(arguments: [String: JSONValue]) async throws -> String {
@@ -96,6 +100,14 @@ struct ISHShellExecuteTool: LocalAgentTool {
             "command",
             maximumUTF8Bytes: 64 * 1_024
         )
+        switch ISHSystemGuard.evaluate(command) {
+        case .allowed, .flagged:
+            break
+        case let .denied(reason):
+            throw LocalToolError.pluginDenied(
+                "Lệnh bị chặn bởi rào bảo vệ hệ thống khách: \(reason). Chỉ được sửa/xóa trong /workspace, /tmp, /root."
+            )
+        }
         let timeout: TimeInterval
         if case let .number(value)? = arguments["timeout_seconds"] {
             timeout = value
@@ -279,6 +291,16 @@ struct ISHCodeExecuteTool: LocalAgentTool {
         try validate(arguments: arguments)
         let language = try arguments.requiredString("language", maximumUTF8Bytes: 32)
         let code = try arguments.requiredString("code", maximumUTF8Bytes: 64 * 1_024)
+        if language == "shell" {
+            switch ISHSystemGuard.evaluate(code) {
+            case .allowed, .flagged:
+                break
+            case let .denied(reason):
+                throw LocalToolError.pluginDenied(
+                    "code_execute(shell) bị chặn bởi rào bảo vệ hệ thống khách: \(reason)."
+                )
+            }
+        }
         let timeout: TimeInterval
         if case let .number(value)? = arguments["timeout_seconds"] {
             timeout = value

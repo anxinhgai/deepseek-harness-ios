@@ -5,7 +5,9 @@ import SwiftUI
 struct AppRootView: View {
     @EnvironmentObject private var model: AppModel
     @Environment(\.scenePhase) private var scenePhase
-    @State private var navigationPath: [AppRoute] = []
+    @State private var chatPath: [AppRoute] = []
+    @State private var toolsPath: [AppRoute] = []
+    @State private var selectedTab = 0
     @StateObject private var intentInboxNotifier = AppIntentInboxNotifier.shared
     @State private var pendingWidgetSessionDeepLink: UUID?
 
@@ -34,6 +36,8 @@ struct AppRootView: View {
                     CommunityPluginMarketView()
                 }
             } else if !model.isConfigured {
+                // Khong bat dang nhap tai khoan ngoai: du lieu luu cuc bo tren may,
+                // sao luu/khoi phuc o Cai dat -> Sao luu & Khoi phuc, dong bo iCloud (Apple ID) tuy chon.
                 SetupView(mode: .onboarding)
             } else {
                 appShell
@@ -85,39 +89,83 @@ struct AppRootView: View {
         }
     }
 
+    /// Professional, simple tab shell: Chat / Công cụ / Tệp / Terminal /
+    /// Xây dựng (mới — Theos build .deb/.ipa/.dylib) / Cài đặt.
+    /// Không có mục trả phí hay "Nâng cấp" nào trong tab bar.
     @ViewBuilder
     private var appShell: some View {
-        NavigationStack(path: $navigationPath) {
-            SessionsView(
-                onConversationOpened: openChat,
-                onOpenSettings: { navigationPath.append(.settings) },
-                onOpenTools: { navigationPath.append(.tools) }
-            )
-            .navigationDestination(for: AppRoute.self) { route in
-                switch route {
-                case .chat:
-                    ChatView()
-                case .tools:
-                    HarnessToolsView(navigate: { navigationPath.append($0) })
-                case .console:
-                    ConsoleView()
-                case .workspace:
-                    WorkspaceView()
-                case .terminal:
-                    ISHTerminalView()
-                case .plugins:
-                    PluginManagementView()
-                case .settings:
-                    SettingsView()
-                case .backgroundSettings:
-                    BackgroundSettingsView(
-                        runtimeStatus: model.backgroundRuntimeStatus,
-                        locationSnapshot: model.backgroundLocationKeepAliveSnapshot,
-                        systemProjection: model.backgroundSystemProjection,
-                        requestLocationAuthorization: model.requestBackgroundLocationAuthorization
-                    )
-                }
+        TabView(selection: $selectedTab) {
+            NavigationStack(path: $chatPath) {
+                ChatView()
+                    .navigationDestination(for: AppRoute.self) { route in
+                        routeDestination(route)
+                    }
             }
+            .tabItem { Label("Chat", systemImage: "bubble.left.and.bubble.right") }
+            .tag(0)
+
+            NavigationStack(path: $toolsPath) {
+                HarnessToolsView(navigate: { toolsPath.append($0) })
+                    .navigationDestination(for: AppRoute.self) { route in
+                        routeDestination(route)
+                    }
+            }
+            .tabItem { Label("Công cụ", systemImage: "square.grid.2x2") }
+            .tag(1)
+
+            NavigationStack {
+                WorkspaceView()
+            }
+            .tabItem { Label("Tệp", systemImage: "folder") }
+            .tag(2)
+
+            NavigationStack {
+                ISHTerminalView()
+            }
+            .tabItem { Label("Terminal", systemImage: "terminal") }
+            .tag(3)
+
+            NavigationStack {
+                BuildView()
+            }
+            .tabItem { Label("Xây dựng", systemImage: "hammer") }
+            .tag(4)
+
+            NavigationStack {
+                SettingsView()
+            }
+            .tabItem { Label("Cài đặt", systemImage: "gearshape") }
+            .tag(5)
+        }
+        .onChange(of: selectedTab) { _ in
+            // Giữ đồng bộ deep-link cũ: một số intent mở route trực tiếp.
+        }
+    }
+
+    @ViewBuilder
+    private func routeDestination(_ route: AppRoute) -> some View {
+        switch route {
+        case .chat:
+            ChatView()
+        case .tools:
+            HarnessToolsView(navigate: { toolsPath.append($0) })
+        case .console:
+            ConsoleView()
+        case .workspace:
+            WorkspaceView()
+        case .terminal:
+            ISHTerminalView()
+        case .plugins:
+            PluginManagementView()
+        case .settings:
+            SettingsView()
+        case .backgroundSettings:
+            BackgroundSettingsView(
+                runtimeStatus: model.backgroundRuntimeStatus,
+                locationSnapshot: model.backgroundLocationKeepAliveSnapshot,
+                systemProjection: model.backgroundSystemProjection,
+                requestLocationAuthorization: model.requestBackgroundLocationAuthorization
+            )
         }
     }
 
@@ -140,8 +188,10 @@ struct AppRootView: View {
     }
 
     private func openChat() {
-        if navigationPath.last != .chat {
-            navigationPath = [.chat]
+        // Chọn tab Chat thay vì push route khi đã ở màn hình tab.
+        selectedTab = 0
+        if chatPath.last != .chat {
+            chatPath = []
         }
     }
 

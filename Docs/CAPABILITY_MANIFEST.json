@@ -195,9 +195,190 @@
         "HarnessMobileTests/RuntimeTelemetryTests.swift"
       ],
       "unit": true
+    },
+    {
+      "boundaryPaths": [
+        "Scripts/audit-no-remote-execution.sh"
+      ],
+      "compiled": true,
+      "device": true,
+      "entitlement": {
+        "names": [
+          "com.apple.developer.icloud-container-identifiers",
+          "com.apple.developer.icloud-services"
+        ],
+        "required": true
+      },
+      "experimental": false,
+      "id": "cloudkit-session-sync",
+      "lastVerified": "2027-01-01",
+      "simulator": false,
+      "sourcePaths": [
+        "HarnessMobile/Core/Sync/CloudSessionSync.swift",
+        "HarnessMobile/App/AppModel+CloudSync.swift",
+        "HarnessMobile/Features/Settings/GeneralPreferencesView.swift"
+      ],
+      "state": "VERIFY",
+      "surfaces": [
+        "sync",
+        "ui",
+        "boundary"
+      ],
+      "testPaths": [
+        "HarnessMobileTests/CloudSessionSyncTests.swift"
+      ],
+      "unit": false
+    },
+    {
+      "boundaryPaths": [
+        "HarnessMobile/Resources/Info.plist"
+      ],
+      "compiled": true,
+      "device": true,
+      "entitlement": {
+        "names": [],
+        "required": false
+      },
+      "experimental": false,
+      "id": "eventkit-write",
+      "lastVerified": "2027-01-01",
+      "simulator": false,
+      "sourcePaths": [
+        "HarnessMobile/Core/Tools/EventKitWriteTools.swift"
+      ],
+      "state": "VERIFY",
+      "surfaces": [
+        "production",
+        "ui",
+        "boundary"
+      ],
+      "testPaths": [
+        "HarnessMobileTests/EventKitWriteToolsTests.swift"
+      ],
+      "unit": false
+    },
+    {
+      "boundaryPaths": [
+        "Scripts/audit-no-remote-execution.sh"
+      ],
+      "compiled": true,
+      "device": true,
+      "entitlement": {
+        "names": [],
+        "required": false
+      },
+      "experimental": false,
+      "id": "mcp-http-transport",
+      "lastVerified": "2027-01-01",
+      "simulator": false,
+      "sourcePaths": [
+        "HarnessMobile/Core/Tools/MCP/MCPHTTPTransport.swift",
+        "HarnessMobile/Core/Tools/MCP/MCPModels.swift",
+        "HarnessMobile/Core/Tools/MCP/MCPToolSuite.swift"
+      ],
+      "state": "VERIFY",
+      "surfaces": [
+        "boundary",
+        "ui"
+      ],
+      "testPaths": [
+        "HarnessMobileTests/MCPClientTests.swift"
+      ],
+      "unit": false
+    },
+    {
+      "boundaryPaths": [
+        "HarnessMobile/HarnessMobile.entitlements",
+        "Scripts/audit-no-remote-execution.sh"
+      ],
+      "compiled": true,
+      "device": true,
+      "entitlement": {
+        "names": [
+          "com.apple.security.application-groups"
+        ],
+        "required": false
+      },
+      "experimental": false,
+      "id": "dev-tools",
+      "lastVerified": "2027-01-01",
+      "simulator": false,
+      "sourcePaths": [
+        "HarnessMobile/Core/Tools/DevTools.swift",
+        "HarnessMobile/Core/Permissions/DevicePermissionPolicy.swift"
+      ],
+      "state": "VERIFY",
+      "surfaces": [
+        "production",
+        "ui",
+        "boundary"
+      ],
+      "testPaths": [
+        "HarnessMobileTests/EventKitWriteToolsTests.swift"
+      ],
+      "unit": false
+    },
+    {
+      "boundaryPaths": [
+        "HarnessMobile/Core/Backup/BackupService.swift"
+      ],
+      "compiled": true,
+      "device": true,
+      "entitlement": {
+        "names": [],
+        "required": false
+      },
+      "experimental": false,
+      "id": "local-backup-restore",
+      "lastVerified": "2027-01-01",
+      "simulator": true,
+      "sourcePaths": [
+        "HarnessMobile/Core/Backup/ZipArchive.swift",
+        "HarnessMobile/Core/Backup/BackupService.swift",
+        "HarnessMobile/App/AppModel+Backup.swift",
+        "HarnessMobile/Features/Settings/BackupRestoreView.swift"
+      ],
+      "state": "VERIFY",
+      "surfaces": [
+        "ui",
+        "boundary"
+      ],
+      "testPaths": [
+        "HarnessMobileTests/CloudSessionSyncTests.swift"
+      ],
+      "unit": true
+    },
+    {
+      "boundaryPaths": [
+        "Scripts/audit-no-remote-execution.sh"
+      ],
+      "compiled": false,
+      "device": true,
+      "entitlement": {
+        "names": [],
+        "required": false
+      },
+      "experimental": false,
+      "id": "build-tab-theos",
+      "lastVerified": "2027-01-01",
+      "simulator": false,
+      "sourcePaths": [
+        "HarnessMobile/App/AppModel+Build.swift",
+        "HarnessMobile/Features/Build/BuildView.swift",
+        "HarnessMobile/Core/Tools/DevTools.swift"
+      ],
+      "state": "VERIFY",
+      "surfaces": [
+        "ui",
+        "production"
+      ],
+      "testPaths": [
+        "HarnessMobileTests/CloudSessionSyncTests.swift"
+      ],
+      "unit": false
     }
   ],
-  "generatedAt": "2026-08-28",
+  "generatedAt": "2027-01-01",
   "repository": "deepseek-harness-ios",
   "schemaVersion": 1
 }

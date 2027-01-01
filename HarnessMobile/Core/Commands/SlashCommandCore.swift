@@ -644,6 +644,9 @@ enum SlashCommandAction: Codable, Sendable, Equatable {
     case model(selection: SlashModelSelection?)
     case compact
     case status
+    case thinking(mode: ReasoningMode?)
+    case speed(mode: ResponseSpeedMode?)
+    case workspace
 
     private enum CodingKeys: String, CodingKey {
         case kind
@@ -670,6 +673,9 @@ enum SlashCommandAction: Codable, Sendable, Equatable {
         case status
         case goalCommand
         case feedback
+        case thinking
+        case speed
+        case workspace
     }
 
     init(from decoder: Decoder) throws {
@@ -706,6 +712,12 @@ enum SlashCommandAction: Codable, Sendable, Equatable {
             self = .compact
         case .status:
             self = .status
+        case .thinking:
+            self = .thinking(mode: try container.decodeIfPresent(ReasoningMode.self, forKey: .mode))
+        case .speed:
+            self = .speed(mode: try container.decodeIfPresent(ResponseSpeedMode.self, forKey: .mode))
+        case .workspace:
+            self = .workspace
         }
     }
 
@@ -745,6 +757,14 @@ enum SlashCommandAction: Codable, Sendable, Equatable {
             try container.encode(Kind.compact, forKey: .kind)
         case .status:
             try container.encode(Kind.status, forKey: .kind)
+        case let .thinking(mode):
+            try container.encode(Kind.thinking, forKey: .kind)
+            try container.encodeIfPresent(mode, forKey: .mode)
+        case let .speed(mode):
+            try container.encode(Kind.speed, forKey: .kind)
+            try container.encodeIfPresent(mode, forKey: .mode)
+        case .workspace:
+            try container.encode(Kind.workspace, forKey: .kind)
         }
     }
 }
@@ -1678,6 +1698,40 @@ enum SlashCommandBuiltins {
         make(name: "status", description: "Xem trạng thái phiên hiện tại") { invocation in
             try requireNoArguments(invocation, usage: "/status (no arguments)")
             return .success(action: .status)
+        },
+        make(
+            name: "thinking",
+            description: "Bật/tắt suy nghĩ và chọn mức effort cho phiên hiện tại",
+            hint: "[off|minimal|low|medium|high|xhigh|max]"
+        ) { invocation in
+            let input = try bounded(invocation.parsed.trimmedInput, command: "thinking", maximumBytes: 64)
+            let mode = input.isEmpty ? nil : ReasoningMode(rawValue: input.lowercased())
+            guard input.isEmpty || mode != nil else {
+                throw SlashCommandArgumentError.invalidArguments(
+                    command: "thinking",
+                    usage: "/thinking [off|minimal|low|medium|high|xhigh|max]"
+                )
+            }
+            return .success(action: .thinking(mode: mode))
+        },
+        make(
+            name: "speed",
+            description: "Đổi tốc độ phản hồi của phiên (chuẩn hoặc nhanh x2)",
+            hint: "[standard|double]"
+        ) { invocation in
+            let input = try bounded(invocation.parsed.trimmedInput, command: "speed", maximumBytes: 64)
+            let mode = input.isEmpty ? nil : ResponseSpeedMode(rawValue: input.lowercased())
+            guard input.isEmpty || mode != nil else {
+                throw SlashCommandArgumentError.invalidArguments(
+                    command: "speed",
+                    usage: "/speed [standard|double]"
+                )
+            }
+            return .success(action: .speed(mode: mode))
+        },
+        make(name: "workspace", description: "Xem đường dẫn workspace riêng của phiên hiện tại") { invocation in
+            try requireNoArguments(invocation, usage: "/workspace (no arguments)")
+            return .success(action: .workspace)
         }
     ]
 

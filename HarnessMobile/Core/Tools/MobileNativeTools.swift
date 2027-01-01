@@ -82,7 +82,12 @@ enum MobileNativeToolKit {
         "reminders_list",
         "secure_authenticate"
     ]
-    static let approvedNames = coreApprovedNames.union(IOSCapabilityToolKit.approvedNames)
+    static let approvedNames = coreApprovedNames
+        .union(IOSCapabilityToolKit.approvedNames)
+        .union(UtilityToolKit.approvedNames)
+        .union(EventKitWriteToolKit.approvedNames)
+        .union(QRCodeToolKit.approvedNames)
+        .union(DevToolKit.approvedNames)
 
 #if os(iOS)
     static func makeSystemTools(workspaceStore: WorkspaceStore) -> [any LocalAgentTool] {
@@ -99,7 +104,12 @@ enum MobileNativeToolKit {
             RemindersListTool(),
             SecureAuthenticateTool(provider: SystemDeviceOwnerAuthenticator())
         ]
-        return coreTools + IOSCapabilityToolKit.makeSystemTools(workspaceStore: workspaceStore)
+        return coreTools
+            + IOSCapabilityToolKit.makeSystemTools(workspaceStore: workspaceStore)
+            + UtilityToolKit.makeTools()
+            + EventKitWriteToolKit.makeTools()
+            + QRCodeToolKit.makeTools(store: workspaceStore)
+            + DevToolKit.makeTools(store: workspaceStore)
     }
 #endif
 }
@@ -456,6 +466,7 @@ struct ClipboardWriteTool: LocalAgentTool {
         let text = try arguments.requiredString("text", maximumUTF8Bytes: 32 * 1_024, allowEmpty: true)
         #if os(iOS)
         await MainActor.run { UIPasteboard.general.string = text }
+        ClipboardHistoryTool.record(text)
         return JSONValue.object([
             "written": .bool(true),
             "characterCount": .number(Double(text.count)),

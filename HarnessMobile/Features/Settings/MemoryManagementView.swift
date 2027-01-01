@@ -7,9 +7,13 @@ struct MemoryManagementView: View {
     @State private var isPreparingExport = false
     @State private var isFileExporterPresented = false
     @State private var exportDocument: ConversationExportFileDocument?
+    @State private var manualFactText = ""
+    @State private var isConfirmingForgetAll = false
 
     var body: some View {
         List {
+            brainSection
+
             sessionSection
 
             Section {
@@ -24,7 +28,7 @@ struct MemoryManagementView: View {
                     }
                 }
                 DisclosureGroup("Phạm vi lưu trữ & gửi") {
-                    Text("Bộ nhớ chỉ lưu trên máy này. Chỉ nội dung mô hình tường minh lưu qua memory_write mới được ghi; không tự động sao chép cả đoạn hội thoại. Nội dung đọc hoặc tiêm có thể được gửi tới nhà cung cấp mô hình bạn cấu hình.")
+                    Text("Bộ nhớ chỉ lưu trên máy này. AI ghi nhớ khi bạn nhờ tường minh qua memory_write; ứng dụng cũng tự học các điều bạn khẳng định rõ ràng trong chat (tên, nghề, nơi ở, sở thích, mục tiêu, cách trả lời mong muốn) thành hồ sơ người dùng. Bạn xoá từng mục hoặc quên tất cả bất cứ lúc nào. Nội dung được nhắc lại có thể được gửi tới nhà cung cấp mô hình bạn cấu hình.")
                         .font(.footnote)
                         .foregroundStyle(.secondary)
                         .fixedSize(horizontal: false, vertical: true)
@@ -74,6 +78,18 @@ struct MemoryManagementView: View {
         } message: { record in
             Text("Thao tác này sẽ xóa vĩnh viễn bộ nhớ \(scopeLabel(for: record)) này, không thể hoàn tác.")
         }
+        .confirmationDialog(
+            "Quên mọi điều đã học?",
+            isPresented: $isConfirmingForgetAll,
+            titleVisibility: .visible
+        ) {
+            Button("Quên tất cả điều đã học", role: .destructive) {
+                Task { await model.forgetAllLearnedFacts() }
+            }
+            Button("Hủy", role: .cancel) {}
+        } message: {
+            Text("Mọi hồ sơ tự học và điều bạn dạy sẽ bị xoá khỏi bộ nhớ trên máy này. Các ghi chú AI tự lưu tường minh vẫn giữ nguyên.")
+        }
         .fileExporter(
             isPresented: $isFileExporterPresented,
             document: exportDocument,
@@ -85,6 +101,39 @@ struct MemoryManagementView: View {
                 model.presentError(error)
             }
         }
+    }
+
+    private var brainSection: some View {
+        Section {
+            Text("Bộ não tự học từ những gì bạn khẳng định trong chat (tên, nghề nghiệp, nơi ở, tuổi, sở thích, mục tiêu, điều dặn, cách trả lời mong muốn...). Hồ sơ chỉ lưu trên máy này, được nhắc lại cho AI ở các phiên sau, và bạn xoá được từng mục hoặc quên tất cả bất cứ lúc nào.")
+                .font(.footnote)
+                .foregroundStyle(.secondary)
+                .fixedSize(horizontal: false, vertical: true)
+            HStack {
+                TextField("Dạy AI nhớ thêm điều gì đó...", text: $manualFactText)
+                    .textFieldStyle(.roundedBorder)
+                Button("Lưu") {
+                    saveManualFact()
+                }
+                .disabled(manualFactText.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
+                .accessibilityIdentifier("memory-add-fact")
+            }
+            Button(role: .destructive) {
+                isConfirmingForgetAll = true
+            } label: {
+                Label("Quên mọi điều đã học", systemImage: "trash")
+            }
+            .accessibilityIdentifier("memory-forget-all")
+        } header: {
+            Label("Bộ não của bạn", systemImage: "brain.head.profile")
+        }
+    }
+
+    private func saveManualFact() {
+        let trimmed = manualFactText.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !trimmed.isEmpty else { return }
+        manualFactText = ""
+        Task { await model.addUserMemoryFact(trimmed) }
     }
 
     private func prepareExport() {

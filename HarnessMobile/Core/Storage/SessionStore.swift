@@ -865,6 +865,27 @@ actor SessionStore {
         }
     }
 
+    /// Merges sessions from a backup file into the local store. Sessions whose
+    /// ID already exists locally are kept as-is (local wins); new ones are
+    /// appended and become active only if there is no active session yet.
+    @discardableResult
+    func importSessions(_ imported: [ConversationSession]) throws -> Int {
+        guard !imported.isEmpty else { return 0 }
+        var snapshot = try readSnapshot()
+        let existingIDs = Set(snapshot.sessions.map(\.id))
+        var added = 0
+        for session in imported where !existingIDs.contains(session.id) {
+            snapshot.sessions.append(session)
+            added += 1
+        }
+        if snapshot.activeSessionID == nil, let first = snapshot.sessions.first {
+            snapshot.activeSessionID = first.id
+        }
+        snapshot.updatedAt = .now
+        try writeSnapshot(snapshot)
+        return added
+    }
+
     private func writeSnapshot(_ snapshot: StoreSnapshot) throws {
         try FileManager.default.createDirectory(
             at: directory,

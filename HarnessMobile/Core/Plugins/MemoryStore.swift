@@ -158,6 +158,49 @@ actor MemoryStore {
         try persist()
     }
 
+    /// Upsert a fact the app learned from the user's own words ("brain").
+    /// With a non-empty key prefix, older learned facts starting with that
+    /// prefix are replaced (e.g. a new hometown supersedes the old one).
+    /// Exact duplicates are ignored. Returns true when the store changed.
+    @discardableResult
+    func upsertUserFact(keyPrefix: String, content: String) throws -> Bool {
+        try ensureLoaded()
+        let normalized = content.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !normalized.isEmpty else { throw MemoryStoreError.invalidContent }
+        guard normalized.utf8.count <= Self.maximumRecordBytes else {
+            throw MemoryStoreError.contentTooLarge
+        }
+        let needle = normalized.lowercased()
+        if records.contains(where: {
+            $0.provenance == .userManaged && $0.content.lowercased() == needle
+        }) {
+            return false
+        }
+        if !keyPrefix.isEmpty {
+            records.removeAll {
+                $0.provenance == .userManaged && $0.content.hasPrefix(keyPrefix)
+            }
+        }
+        guard records.count < Self.maximumRecordCount else {
+            throw MemoryStoreError.recordLimitExceeded
+        }
+        records.append(
+            MemoryRecord(content: normalized, scope: .global, provenance: .userManaged)
+        )
+        try persist()
+        return true
+    }
+
+    /// Remove every auto-learned / manually taught fact ("forget me").
+    @discardableResult
+    func deleteUserManagedFacts() throws -> Int {
+        try ensureLoaded()
+        let before = records.count
+        records.removeAll { $0.provenance == .userManaged }
+        if records.count != before { try persist() }
+        return before - records.count
+    }
+
     func isEnabled(for sessionID: UUID) throws -> Bool {
         try ensureLoaded()
         return !disabledSessionIDs.contains(sessionID)
@@ -455,5 +498,116 @@ private struct MemoryGetTool: LocalAgentTool {
         return records.map { record in
             "[memory \(record.id.uuidString.lowercased())]\n\(record.content)"
         }.joined(separator: "\n\n")
+    }
+}
+
+
+/// Extracts durable user-profile facts from a single user message the user
+/// themselves typed ("tôi tên là...", "hãy nhớ..."). Pure local heuristics:
+/// no network, no model call. Captured facts are stored as userManaged
+/// records and recalled automatically in later sessions.
+enum UserProfileFactExtractor {
+    struct Fact: Equatable {
+        /// Non-empty => replace older learned facts sharing this prefix.
+        let key: String
+        let content: String
+    }
+
+    static func facts(from rawText: String) -> [Fact] {
+        let text = rawText.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !text.isEmpty, text.count <= 2_000, !text.hasPrefix("/") else { return [] }
+        var facts: [Fact] = []
+        func add(key: String, _ raw: String) {
+            let content = cleaned(raw)
+            guard !content.isEmpty else { return }
+            let fact = Fact(key: key, content: content)
+            if !facts.contains(fact) { facts.append(fact) }
+        }
+
+        // Explicit "remember this" instructions win verbatim.
+        for cap in captures(text, pattern: "(?:hãy nhớ|nhớ giúp mình|nhớ giúp tôi|nhớ nhé|ghi nhớ giùm|remember(?: that)?)\\s*[:;,]?\\s*([^\\n]{3,160})") {
+            add(key: "", cap)
+        }
+        // Name
+        for cap in captures(text, pattern: "(?:tôi|mình|tớ)\\s+tên\\s+là\\s+([^.,;\\n]{2,60})") {
+            add(key: "Người dùng tên là", "Người dùng tên là \(cap)")
+        }
+        for cap in captures(text, pattern: "my name is\\s+([^.,;\\n]{2,60})") {
+            add(key: "Người dùng tên là", "Người dùng tên là \(cap)")
+        }
+        // Age
+        for cap in captures(text, pattern: "(?:tôi|mình|tớ)\\s+(\\d{1,3})\\s+tuổi") {
+            add(key: "Người dùng năm nay", "Người dùng năm nay \(cap) tuổi")
+        }
+        for cap in captures(text, pattern: "\\bI am (\\d{1,3}) years old\\b") {
+            add(key: "Người dùng năm nay", "Người dùng năm nay \(cap) tuổi")
+        }
+        // Work
+        for cap in captures(text, pattern: "(?:tôi|mình|tớ)\\s+(?:làm nghề|nghề nghiệp là|đang làm nghề|làm việc là)\\s+([^.,;\\n]{2,80})") {
+            add(key: "Người dùng làm nghề", "Người dùng làm nghề \(cap)")
+        }
+        for cap in captures(text, pattern: "\\bI work as\\s+(?:a\\s+|an\\s+)?([^.,;\\n]{2,60})") {
+            add(key: "Người dùng làm nghề", "Người dùng làm nghề \(cap)")
+        }
+        // Location
+        for cap in captures(text, pattern: "(?:tôi|mình|tớ)(?:\\s+sống)?\\s+ở\\s+([^.,;\\n]{2,60})") {
+            add(key: "Người dùng sống ở", "Người dùng sống ở \(cap)")
+        }
+        for cap in captures(text, pattern: "\\bI live in\\s+([^.,;\\n]{2,60})") {
+            add(key: "Người dùng sống ở", "Người dùng sống ở \(cap)")
+        }
+        // Likes / dislikes (accumulate, exact-dedupe only)
+        for cap in captures(text, pattern: "(?:tôi|mình|tớ)(?:\\s+rất)?\\s+thích\\s+([^.,;\\n]{2,100})") {
+            add(key: "", "Người dùng thích \(cap)")
+        }
+        for cap in captures(text, pattern: "\\bI (?:really )?like\\s+([^.,;\\n]{2,100})") {
+            add(key: "", "Người dùng thích \(cap)")
+        }
+        for cap in captures(text, pattern: "(?:tôi|mình|tớ)(?:\\s+rất)?\\s+(?:không thích|ghét)\\s+([^.,;\\n]{2,100})") {
+            add(key: "", "Người dùng không thích \(cap)")
+        }
+        for cap in captures(text, pattern: "\\bI (?:don't like|dont like|hate)\\s+([^.,;\\n]{2,100})") {
+            add(key: "", "Người dùng không thích \(cap)")
+        }
+        // Learning / goals
+        for cap in captures(text, pattern: "(?:tôi|mình|tớ)\\s+đang học\\s+([^.,;\\n]{2,100})") {
+            add(key: "", "Người dùng đang học \(cap)")
+        }
+        for cap in captures(text, pattern: "(?:mục tiêu của (?:tôi|mình|tớ) là)\\s+([^.,;\\n]{2,120})") {
+            add(key: "", "Mục tiêu của người dùng: \(cap)")
+        }
+        // Preferred answer style (replaces older preference)
+        for cap in captures(text, pattern: "(?:trả lời|hãy trả lời|nói chuyện)\\s+(?:bằng\\s+)?((?:tiếng việt|tiếng anh|ngắn gọn|chi tiết|vui vẻ|trang trọng|dễ hiểu)[^.,;\\n]*)") {
+            add(key: "Người dùng muốn cách trả lời:", "Người dùng muốn cách trả lời: \(cap)")
+        }
+        // Standing instructions ("đừng bao giờ ...")
+        for cap in captures(text, pattern: "(đừng(?: bao giờ)?\\s+[^.,;\\n]{3,100})") {
+            add(key: "", "Người dùng dặn \(cap)")
+        }
+        return facts
+    }
+
+    private static func captures(_ text: String, pattern: String) -> [String] {
+        guard let regex = try? NSRegularExpression(pattern: pattern, options: [.caseInsensitive]) else {
+            return []
+        }
+        let fullRange = NSRange(text.startIndex..., in: text)
+        return regex.matches(in: text, options: [], range: fullRange).compactMap { match in
+            guard match.numberOfRanges > 1 else { return nil }
+            let groupRange = match.range(at: 1)
+            guard groupRange.location != NSNotFound,
+                  let range = Range(groupRange, in: text) else { return nil }
+            return String(text[range])
+        }
+    }
+
+    private static func cleaned(_ raw: String) -> String {
+        var value = raw.trimmingCharacters(in: .whitespacesAndNewlines)
+        value = value.trimmingCharacters(in: CharacterSet(charactersIn: " .?!,:;•-\"'"))
+        guard value.count >= 2 else { return "" }
+        let lowered = value.lowercased()
+        guard !lowered.contains("http://"), !lowered.contains("https://") else { return "" }
+        if value.count > 160 { value = String(value.prefix(160)) }
+        return value.hasSuffix(".") ? value : value + "."
     }
 }

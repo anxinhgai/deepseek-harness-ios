@@ -228,10 +228,13 @@ final class AppModel: ObservableObject, SessionControlling, SettingsControlling,
     var latestUsage: ModelTokenUsage? { selectedRunPresentation?.latestUsage }
     @Published var workspaceFiles: [WorkspaceStore.FileEntry] = []
     @Published var workspaceMounts: [WorkspaceStore.MountSnapshot] = []
-    @Published var hasStagedImage = false
-    @Published private var stagedImageReference: AgentImageAttachmentRef?
-    @Published var hasStagedFile = false
-    @Published private var stagedFileReference: AgentFileAttachmentRef?
+    @Published var appPreferences: AppPreferences = .default
+    @Published var syncAccountStatus: CloudSessionSync.AccountStatus?
+    @Published var syncStatusMessage: String?
+    @Published private var stagedImageReferences: [AgentImageAttachmentRef] = []
+    var hasStagedImage: Bool { !allStagedImageReferences.isEmpty }
+    @Published private var stagedFileReferences: [AgentFileAttachmentRef] = []
+    var hasStagedFile: Bool { !allStagedFileReferences.isEmpty }
     @Published private var stagedUploadReceipts: [UUID: (sessionID: UUID, reference: AgentFileAttachmentRef)] = [:]
     @Published private var stagedRPCFileReferences: [AgentFileAttachmentRef] = []
     @Published private var stagedShareAdmission: WorkspaceShareAdmission?
@@ -252,12 +255,13 @@ final class AppModel: ObservableObject, SessionControlling, SettingsControlling,
         selectedRunPresentation?.lastBackgroundEvent ?? scheduleBackgroundEvent
     }
     @Published var pendingDraft: String?
+    var stagedImagePreviews: [AgentImageAttachmentRef] { allStagedImageReferences }
+    var stagedFilePreviews: [AgentFileAttachmentRef] { allStagedFileReferences }
     private var allStagedImageReferences: [AgentImageAttachmentRef] {
-        (stagedImageReference.map { [$0] } ?? [])
-            + (stagedShareAdmission?.imageAttachments ?? [])
+        stagedImageReferences + (stagedShareAdmission?.imageAttachments ?? [])
     }
     private var allStagedFileReferences: [AgentFileAttachmentRef] {
-        (stagedFileReference.map { [$0] } ?? [])
+        stagedFileReferences
             + (stagedShareAdmission?.fileAttachments ?? [])
             + stagedRPCFileReferences
     }
@@ -518,16 +522,16 @@ final class AppModel: ObservableObject, SessionControlling, SettingsControlling,
         await refreshVisibleJobs()
     }
 
-    private let settingsStore: SettingsStore
+    let settingsStore: SettingsStore
     // Internal only so `AppModel+ProviderBundles.swift` can own the provider
     // installation coordination without reopening the full composition root.
     let providerBundleStore: AgentProviderBundleStore
     let providerBundleInstaller: AgentProviderBundleInstaller
     private let agentPresetStore: AgentPresetRegistryStore
-    private let credentialStore: CredentialStore
+    let credentialStore: CredentialStore
     private let oauthRefreshCoordinator = ProviderOAuthRefreshCoordinator()
     private let oauthRefreshClient = ProviderOAuthRefreshClient()
-    private let sessionStore: SessionStore
+    let sessionStore: SessionStore
     private let appIntentInboxStore: AppIntentInboxStore
     private let sessionQueryReadModel: SessionQueryReadModel
     private let feedbackSidecarStore: MessageFeedbackSidecarStore
@@ -651,7 +655,28 @@ final class AppModel: ObservableObject, SessionControlling, SettingsControlling,
         self.workspaceRegistry = workspaceRegistry
         self.memoryStore = memoryStore
         self.mcpRegistry = MCPClientRegistry(
-            workspaceURLProvider: { try await workspaceStore.rootURL() }
+            workspaceURLProvider: { try await workspaceStore.rootURL() },
+            transportFactory: { [credentialStore] configuration, workspaceURL in
+                if configuration.server.transport == .http {
+                    let token: String?
+                    if let reference = configuration.server.tokenReference,
+                       let url = configuration.server.url {
+                        let origin = (URL(string: url)?.host).map { "https://\($0)" } ?? url
+                        token = try? await credentialStore.readAPIKey(
+                            for: reference,
+                            expectedOrigin: origin
+                        )
+                    } else {
+                        token = nil
+                    }
+                    return MCPHTTPTransport(
+                        server: configuration.server,
+                        token: token,
+                        limits: configuration.limits
+                    )
+                }
+                return ISHMCPStdioTransport(configuration: configuration.server, workspaceURL: workspaceURL)
+            }
         )
         self.mcpConfigurationStore = mcpConfigurationStore
         self.terminalProvider = ISHTerminalSessionProvider(
@@ -730,6 +755,10 @@ final class AppModel: ObservableObject, SessionControlling, SettingsControlling,
         providerBundles = providerBundleStore.load()
         defaultAgentPresetID = settingsStore.loadDefaultAgentPresetID()
         trustedToolApprovals = settingsStore.loadToolApprovalGrants()
+        appPreferences = (try? settingsStore.loadAppPreferences()) ?? .default
+        Task {
+            await ISHSandboxCoordinator.shared.setGuestNetworkEnabled(appPreferences.ishNetworkEnabled)
+        }
         pendingLegacyConfiguration = loadedProviderDirectory.legacyConfiguration
         let userQuestionProvider = ContinuationUserQuestionProvider()
         fallbackUserQuestionProvider = userQuestionProvider
@@ -829,8 +858,7 @@ final class AppModel: ObservableObject, SessionControlling, SettingsControlling,
         let receiptID = UUID()
         stagedUploadReceipts[receiptID] = (sessionID, reference)
         if activeSessionID == sessionID {
-            stagedFileReference = reference
-            hasStagedFile = true
+            stagedFileReferences.append(reference)
         }
         return .object([
             "receiptId": .string(receiptID.uuidString.lowercased()),
@@ -1808,10 +1836,8 @@ final class AppModel: ObservableObject, SessionControlling, SettingsControlling,
         // newly-created conversation inherit the last image from a previous
         // conversation and then send it as historical input. Composer images
         // are only admitted through `stageImage(_:)` in the active session.
-        hasStagedImage = false
-        stagedImageReference = nil
-        hasStagedFile = false
-        stagedFileReference = nil
+        stagedImageReferences.removeAll()
+        stagedFileReferences.removeAll()
         stagedShareAdmission = nil
         await refreshPluginInventory()
         isReady = true
@@ -2757,8 +2783,7 @@ final class AppModel: ObservableObject, SessionControlling, SettingsControlling,
             // composer instead of silently dropping the user's image.
             if hasStagedImage,
                execution.descriptor.imagePolicy == .accepted {
-                stagedImageReference = nil
-                hasStagedImage = false
+                stagedImageReferences.removeAll()
                 stagedShareAdmission = stagedShareAdmission.map {
                     WorkspaceShareAdmission(
                         handoffID: $0.handoffID,
@@ -2884,6 +2909,7 @@ final class AppModel: ObservableObject, SessionControlling, SettingsControlling,
         let trimmed = text.trimmingCharacters(in: .whitespacesAndNewlines)
         let hasAnyStagedAttachment = !allStagedImageReferences.isEmpty || !allStagedFileReferences.isEmpty
         guard !trimmed.isEmpty || hasAnyStagedAttachment else { return false }
+        await learnUserProfileFacts(from: trimmed)
         if isRunning {
             if hasAnyStagedAttachment {
                 presentError(
@@ -2924,10 +2950,8 @@ final class AppModel: ObservableObject, SessionControlling, SettingsControlling,
         )
         // The immutable attachment remains on disk for history/retry; only
         // clear the composer slot so a later message cannot reuse it.
-        stagedImageReference = nil
-        hasStagedImage = false
-        stagedFileReference = nil
-        hasStagedFile = false
+        stagedImageReferences.removeAll()
+        stagedFileReferences.removeAll()
         stagedRPCFileReferences = []
         stagedShareAdmission = nil
         let shouldRename = messages.isEmpty
@@ -3445,10 +3469,8 @@ final class AppModel: ObservableObject, SessionControlling, SettingsControlling,
     func resetConversation(preserveTrajectory: Bool = false) async {
         cancelRun()
         selectedRunPresentation = nil
-        hasStagedImage = false
-        stagedImageReference = nil
-        hasStagedFile = false
-        stagedFileReference = nil
+        stagedImageReferences.removeAll()
+        stagedFileReferences.removeAll()
         stagedShareAdmission = nil
         messages = []
         controlState.unlockAgentPresetForBlankConversation()
@@ -3469,10 +3491,8 @@ final class AppModel: ObservableObject, SessionControlling, SettingsControlling,
     }
 
     func createConversation(title: String = "Phiên mới") async {
-        hasStagedImage = false
-        stagedImageReference = nil
-        hasStagedFile = false
-        stagedFileReference = nil
+        stagedImageReferences.removeAll()
+        stagedFileReferences.removeAll()
         stagedShareAdmission = nil
         do {
             let session = try await sessionStore.createSession(
@@ -3541,10 +3561,8 @@ final class AppModel: ObservableObject, SessionControlling, SettingsControlling,
 
     func switchConversation(to id: UUID) async {
         guard id != activeSessionID else { return }
-        hasStagedImage = false
-        stagedImageReference = nil
-        hasStagedFile = false
-        stagedFileReference = nil
+        stagedImageReferences.removeAll()
+        stagedFileReferences.removeAll()
         stagedShareAdmission = nil
         do {
             let session = try await sessionStore.switchActiveSession(to: id)
@@ -3990,8 +4008,8 @@ final class AppModel: ObservableObject, SessionControlling, SettingsControlling,
             return
         }
         do {
-            stagedImageReference = try await workspaceStore.stageImage(data)
-            hasStagedImage = true
+            let reference = try await workspaceStore.stageImage(data)
+            stagedImageReferences.append(reference)
         } catch {
             presentError(error)
         }
@@ -4009,11 +4027,25 @@ final class AppModel: ObservableObject, SessionControlling, SettingsControlling,
             return
         }
         do {
-            stagedFileReference = try await workspaceStore.stageFileAttachment(from: url)
-            hasStagedFile = true
+            let reference = try await workspaceStore.stageFileAttachment(from: url)
+            stagedFileReferences.append(reference)
         } catch {
             presentError(error)
         }
+    }
+
+    /// Multi-attachment composer helpers: remove one staged item, or clear all.
+    func removeStagedImage(id: UUID) {
+        stagedImageReferences.removeAll { $0.id == id }
+    }
+
+    func removeStagedFile(id: UUID) {
+        stagedFileReferences.removeAll { $0.id == id }
+    }
+
+    func clearStagedAttachments() {
+        stagedImageReferences.removeAll()
+        stagedFileReferences.removeAll()
     }
 
     func installShareAdmission(_ admission: WorkspaceShareAdmission) {
@@ -4035,8 +4067,6 @@ final class AppModel: ObservableObject, SessionControlling, SettingsControlling,
         } else {
             stagedShareAdmission = admission
         }
-        hasStagedImage = !allStagedImageReferences.isEmpty
-        hasStagedFile = !allStagedFileReferences.isEmpty
         if let inlineText = admission.inlineText, !inlineText.isEmpty {
             let existing = pendingDraft?.trimmingCharacters(in: .whitespacesAndNewlines)
             pendingDraft = [existing, inlineText]
@@ -6598,7 +6628,8 @@ final class AppModel: ObservableObject, SessionControlling, SettingsControlling,
             let projection = try ConversationCompactor.project(
                 messages: durableHistory,
                 workState: workState,
-                maximumUTF8Bytes: executionSnapshot.contextLimitUTF8Bytes
+                maximumUTF8Bytes: executionSnapshot.contextLimitUTF8Bytes,
+                toolResultMaxBytes: effectiveToolResultBudgetBytes
             )
             omittedContextMessages = projection.omittedMessageCount
             let stateSummary = projection.stateSummary
@@ -6617,7 +6648,8 @@ final class AppModel: ObservableObject, SessionControlling, SettingsControlling,
                 stateSummary: stateSummary,
                 interactionMode: executionSnapshot.interactionMode,
                 permissionMode: executionSnapshot.permissionMode,
-                customPrompt: configuration.customSystemPrompt
+                maximumParallelToolCalls: effectiveResponseSpeed.parallelToolCap,
+                customPrompt: configuration.customSystemPrompt ?? appPreferences.globalSystemPrompt
             )
             let traceStore = self.traceStore
             let trajectoryRepository = self.trajectoryRepository
@@ -6666,7 +6698,8 @@ final class AppModel: ObservableObject, SessionControlling, SettingsControlling,
                         stateSummary: stateSummary,
                         interactionMode: executionSnapshot.interactionMode,
                         permissionMode: executionSnapshot.permissionMode,
-                        customPrompt: configuration.customSystemPrompt
+                        maximumParallelToolCalls: effectiveResponseSpeed.parallelToolCap,
+                        customPrompt: configuration.customSystemPrompt ?? appPreferences.globalSystemPrompt
                     )
                 },
                 apiKeyProvider: { [weak self] configuration in
@@ -6751,6 +6784,7 @@ final class AppModel: ObservableObject, SessionControlling, SettingsControlling,
                     fileSystem: WorkspaceFileSystemProvider(store: workspaceStore)
                 ),
                 permissionMode: executionSnapshot.permissionMode,
+                maximumParallelToolCalls: effectiveResponseSpeed.parallelToolCap,
                 agentPreset: executionSnapshot.agentPreset,
                 traceHandler: { [weak self, traceStore] draft in
                     // A run ID is not a sufficient ownership key when parent
@@ -7087,7 +7121,7 @@ final class AppModel: ObservableObject, SessionControlling, SettingsControlling,
             stateSummary: stateSummary,
             interactionMode: controlState.interactionMode,
             permissionMode: controlState.permissionMode,
-            customPrompt: configuration.customSystemPrompt
+            customPrompt: configuration.customSystemPrompt ?? appPreferences.globalSystemPrompt
         )
     }
 
@@ -7408,6 +7442,22 @@ final class AppModel: ObservableObject, SessionControlling, SettingsControlling,
             return "Các yêu cầu sau sẽ lược \(projection.omittedMessageCount) tin nhắn cũ hơn, và giữ nguyên vẹn giao dịch công cụ gần nhất."
         case .status:
             return statusCommandText()
+        case let .thinking(mode):
+            if mode == nil {
+                let current = effectiveConfiguration.reasoningMode
+                return "Mức suy nghĩ hiện tại của phiên: \(current.title). Dùng /thinking off|minimal|low|medium|high|xhigh|max để đổi."
+            }
+            try await setSessionReasoningMode(mode!)
+            let applied = effectiveConfiguration.reasoningMode
+            return "Đã đặt mức suy nghĩ của phiên: \(applied.title) (có hiệu lực từ yêu cầu tiếp theo)."
+        case let .speed(mode):
+            if mode == nil {
+                return "Tốc độ hiện tại của phiên: \(effectiveResponseSpeed.title). Dùng /speed standard|double để đổi."
+            }
+            try await setSessionResponseSpeed(mode!)
+            return "Đã đặt tốc độ phiên: \(effectiveResponseSpeed.title)."
+        case .workspace:
+            return "Workspace riêng của phiên này: /workspace/\(activeSessionWorkspacePath()) — mở tab Tệp để xem và chỉnh sửa."
         }
     }
 
@@ -9446,7 +9496,7 @@ final class AppModel: ObservableObject, SessionControlling, SettingsControlling,
         }
     }
 
-    private func refreshSessionSummaries() async {
+    func refreshSessionSummaries() async {
         do {
             await refreshSessionRunProjection()
             _ = try await sessionQueryReadModel.rebuild(persistence: trajectoryRepository)
@@ -9683,7 +9733,7 @@ final class AppModel: ObservableObject, SessionControlling, SettingsControlling,
     }
 }
 
-private enum AppCommandError: LocalizedError {
+enum AppCommandError: LocalizedError {
     case unknownProvider(String)
     case unsupportedAgentPreset(String)
     case invalidState(String)

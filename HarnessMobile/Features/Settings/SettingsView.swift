@@ -24,6 +24,18 @@ struct SettingsView: View {
                     SettingsLinkLabel(title: "Mô hình & Nhà cung cấp", systemImage: "server.rack", tint: .blue)
                 }
                 .accessibilityIdentifier("settings-model-providers")
+                Toggle(isOn: Binding(
+                    get: { model.appPreferences.tokenSaverMode },
+                    set: { enabled in
+                        var preferences = model.appPreferences
+                        preferences.tokenSaverMode = enabled
+                        model.appPreferences = (try? preferences.validated()) ?? preferences
+                        try? model.settingsStore.saveAppPreferences(model.appPreferences)
+                    }
+                )) {
+                    Label("Tiết kiệm token", systemImage: "leaf.arrow.circlepath")
+                }
+                .accessibilityIdentifier("token-saver-toggle")
             } header: { Label("Mô hình", systemImage: "server.rack") }
 
             Section {
@@ -52,6 +64,18 @@ struct SettingsView: View {
             } header: { Label("Công cụ mở rộng", systemImage: "puzzlepiece.extension") }
 
             Section {
+                NavigationLink {
+                    BackupRestoreView()
+                } label: {
+                    SettingsLinkLabel(title: "Sao lưu & Khôi phục", systemImage: "externaldrive.badge.timemachine", tint: .green)
+                }
+                .accessibilityIdentifier("settings-backup-restore")
+                NavigationLink {
+                    GeneralPreferencesView()
+                } label: {
+                    SettingsLinkLabel(title: "Cài đặt chung", systemImage: "slider.horizontal.3", tint: .teal)
+                }
+                .accessibilityIdentifier("settings-general-preferences")
                 NavigationLink {
                     WebSearchSettingsView()
                 } label: {
@@ -118,8 +142,18 @@ struct SettingsView: View {
                 }
                 .accessibilityIdentifier("settings-memory")
                 LabeledContent("Lưu trữ phiên", value: "Lưu bền trên máy")
-                LabeledContent("Đồng bộ", value: "Chưa bật")
-                Text("Phiên, quỹ đạo và tệp không gian làm việc lưu tại iPhone này. Phiên bản hiện tại không tải thông tin đăng nhập hay nội dung phiên lên dịch vụ đồng bộ.")
+                NavigationLink {
+                    CloudSyncSettingsView()
+                } label: {
+                    HStack {
+                        SettingsLinkLabel(title: "Đồng bộ", systemImage: "icloud.and.arrow.up", tint: .blue)
+                        Spacer()
+                        Text(model.isSyncEnabled ? "Đang bật" : "Chưa bật")
+                            .foregroundStyle(.secondary)
+                    }
+                }
+                .accessibilityIdentifier("settings-cloud-sync")
+                Text("Phiên, quỹ đạo và tệp không gian làm việc lưu tại iPhone này. Bật “Đồng bộ” để sao lưu tiêu đề và nội dung các phiên chat lên iCloud (Apple ID của thiết bị) để khôi phục khi đổi máy. API key không bao giờ được đồng bộ.")
                     .font(.footnote)
                     .foregroundStyle(.secondary)
             } header: { Label("Lưu trữ & Đồng bộ", systemImage: "externaldrive") }
@@ -150,8 +184,37 @@ struct SettingsView: View {
                     LabeledContent("Agent Loop", value: "Trên máy")
                     LabeledContent("Công cụ & Tệp", value: "Trên máy")
                     LabeledContent("Thực thi lệnh", value: "iSH / Alpine trên điện thoại")
-                    LabeledContent("Mạng Linux", value: "Mặc định bật")
-                    Text("Nhà cung cấp mô hình chỉ phụ trách suy luận. shell_execute, tệp và vòng Agent đều thực thi trong iPhone; mạng Linux mặc định khả dụng, cũng có thể chủ động tắt tại trang “Lệnh”.")
+                    Toggle(isOn: Binding(
+                        get: { model.appPreferences.ishNetworkEnabled },
+                        set: { enabled in
+                            var preferences = model.appPreferences
+                            preferences.ishNetworkEnabled = enabled
+                            model.appPreferences = (try? preferences.validated()) ?? preferences
+                            try? model.settingsStore.saveAppPreferences(model.appPreferences)
+                            Task {
+                                await ISHSandboxCoordinator.shared.setGuestNetworkEnabled(enabled)
+                            }
+                        }
+                    )) {
+                        Label("Mạng Linux (iSH)", systemImage: "network")
+                    }
+                    .accessibilityIdentifier("ish-network-toggle")
+                    Button {
+                        Task {
+                            let workspaceURL = try await model.workspaceStore.rootURL()
+                            _ = try? await ISHSandboxCoordinator.shared.execute(
+                                sessionID: "maintenance.\(UUID().uuidString.lowercased())",
+                                command: "apk cache clean 2>/dev/null; rm -rf /tmp/* 2>/dev/null; sync; echo 'Đã dọn dẹp iSH'",
+                                workspaceURL: workspaceURL,
+                                timeout: 60,
+                                policy: ISHSandboxExecutionPolicy(mode: .dangerFullAccess, workspaceRoot: workspaceURL)
+                            )
+                        }
+                    } label: {
+                        Label("Dọn dẹp & tối ưu iSH", systemImage: "wind")
+                    }
+                    .accessibilityIdentifier("ish-optimize-button")
+                    Text("Nhà cung cấp mô hình chỉ phụ trách suy luận. shell_execute, tệp và vòng Agent đều thực thi trong iPhone bằng Linux iSH nhúng. Tắt mạng Linux khi không cần để giảm overhead; nút dọn dẹp giải phóng cache và /tmp của khách.")
                         .font(.footnote)
                         .foregroundStyle(.secondary)
                 }
@@ -846,6 +909,10 @@ private struct MCPServerDraft: Identifiable {
     let id = UUID()
     var originalName: String?
     var serverName = ""
+    var transport: MCPTransportKind = .stdio
+    var url = ""
+    var token = ""
+    var noTokenNeeded = false
     var command = ""
     var argsText = ""
     var envText = ""
@@ -856,6 +923,12 @@ private struct MCPServerDraft: Identifiable {
         if let configured {
             originalName = configured.server.serverName
             serverName = configured.server.serverName
+            transport = configured.server.transport
+            url = configured.server.url ?? ""
+            // Token chi doc tu Keychain de biet may chu da cau hinh token;
+            // gia tri that khong bao gio duoc dien vao truong nay.
+            noTokenNeeded = configured.server.tokenReference == nil
+            token = ""
             command = configured.server.command
             argsText = configured.server.args.joined(separator: "\n")
             envText = configured.server.env
@@ -882,9 +955,21 @@ private struct MCPServerDraft: Identifiable {
             .map { $0.trimmingCharacters(in: .whitespaces) }
             .filter { !$0.isEmpty }
         let trimmedCwd = cwd.trimmingCharacters(in: .whitespacesAndNewlines)
+        let trimmedName = serverName.trimmingCharacters(in: .whitespacesAndNewlines)
+        let trimmedURL = url.trimmingCharacters(in: .whitespacesAndNewlines)
+        let trimmedToken = token.trimmingCharacters(in: .whitespacesAndNewlines)
+        let tokenReference: String?
+        if transport == .http, !noTokenNeeded, !trimmedToken.isEmpty {
+            tokenReference = "mcp.\(trimmedName.lowercased()).token"
+        } else {
+            tokenReference = nil
+        }
         return MCPConfiguredServer(
             server: MCPStdioServerConfiguration(
-                serverName: serverName.trimmingCharacters(in: .whitespacesAndNewlines),
+                serverName: trimmedName,
+                transport: transport,
+                url: transport == .http && !trimmedURL.isEmpty ? trimmedURL : nil,
+                tokenReference: tokenReference,
                 command: command.trimmingCharacters(in: .whitespacesAndNewlines),
                 args: args,
                 env: env,
@@ -892,6 +977,13 @@ private struct MCPServerDraft: Identifiable {
             ),
             isEnabled: isEnabled
         )
+    }
+
+    /// Token nhap trong editor chi ton tai trong bo nho, sau do luu vao
+    /// Keychain qua AppModel; khong ghi vao file cau hinh JSON.
+    var pendingToken: String? {
+        let trimmed = token.trimmingCharacters(in: .whitespacesAndNewlines)
+        return trimmed.isEmpty ? nil : trimmed
     }
 }
 
@@ -901,6 +993,9 @@ private struct MCPSettingsView: View {
     @State private var loadError: String?
     @State private var editorDraft: MCPServerDraft?
     @State private var deleteCandidate: MCPConfiguredServer?
+    @State private var testServer: MCPConfiguredServer?
+    @State private var testingServerName: String?
+    @State private var testMessage: String?
 
     var body: some View {
         List {
@@ -918,12 +1013,30 @@ private struct MCPSettingsView: View {
                             Spacer()
                             snapshotLabel(for: entry)
                         }
-                        Text(entry.server.command + " " + entry.server.args.joined(separator: " "))
+                        Text(serverSubtitle(for: entry))
                             .font(.footnote)
                             .foregroundStyle(.secondary)
                             .lineLimit(1)
-                        Toggle("Bật", isOn: binding(for: entry))
-                            .font(.subheadline)
+                        HStack {
+                            Toggle("Bật", isOn: binding(for: entry))
+                                .font(.subheadline)
+                            Spacer()
+                            Button {
+                                testServer = entry
+                            } label: {
+                                Label("Test kết nối", systemImage: "waveform.path.ecg")
+                                    .font(.caption.weight(.medium))
+                            }
+                            .buttonStyle(.bordered)
+                            .controlSize(.small)
+                            .disabled(testingServerName != nil)
+                            .accessibilityIdentifier("mcp-test-\(entry.server.serverName)")
+                        }
+                        if testingServerName == entry.server.serverName, let testMessage {
+                            Text(testMessage)
+                                .font(.caption)
+                                .foregroundStyle(testMessage.hasPrefix("Kết nối thành công") ? .green : .red)
+                        }
                     }
                     .contentShape(Rectangle())
                     .onTapGesture { editorDraft = MCPServerDraft(configured: entry) }
@@ -936,7 +1049,7 @@ private struct MCPSettingsView: View {
                     }
                 }
             } header: {
-                Text("Máy chủ MCP (stdio trong iSH)")
+                Text("Máy chủ MCP (stdio trong iSH hoặc HTTP từ xa)")
             }
 
             Section {
@@ -951,7 +1064,7 @@ private struct MCPSettingsView: View {
                     Label("Kết nối lại tất cả", systemImage: "arrow.clockwise")
                 }
             } footer: {
-                Text("Công cụ MCP chỉ xuất hiện trong cuộc trò chuyện khi máy chủ kết nối thành công, với tên dạng mcp__<may_chu>__<cong_cu>. Lệnh chạy trong Linux iSH nhúng của ứng dụng; tên máy chủ chỉ gồm chữ, số, dấu gạch dưới và gạch ngang (tối đa 32 ký tự).")
+                Text("Công cụ MCP chỉ xuất hiện khi máy chủ kết nối thành công, với tên dạng mcp__<may_chu>__<cong_cu>. Máy chủ stdio chạy trong Linux iSH nhúng của ứng dụng; máy chủ HTTP kết nối tới URL từ xa và token (nếu có) chỉ lưu trong Keychain, không bao giờ ghi vào file cấu hình. Tên máy chủ chỉ gồm chữ, số, dấu gạch dưới và gạch ngang (tối đa 32 ký tự).")
             }
         }
         .navigationTitle("Máy chủ MCP")
@@ -970,8 +1083,33 @@ private struct MCPSettingsView: View {
         .sheet(item: $editorDraft) { draft in
             MCPServerEditorView(draft: draft) { updated in
                 editorDraft = nil
-                save(updated, replacing: draft.originalName)
+                Task {
+                    if let token = draft.pendingToken,
+                       let url = updated.server.url {
+                        try? await model.saveMCPServerToken(
+                            token,
+                            forServerName: updated.server.serverName,
+                            url: url
+                        )
+                    } else if updated.server.transport == .http && draft.noTokenNeeded {
+                        try? await model.saveMCPServerToken(
+                            "",
+                            forServerName: updated.server.serverName,
+                            url: updated.server.url ?? ""
+                        )
+                    }
+                    save(updated, replacing: draft.originalName)
+                }
             }
+        }
+        .task(id: testServer?.server.serverName) {
+            guard let server = testServer else { return }
+            testingServerName = server.server.serverName
+            testMessage = nil
+            let result = await model.testMCPServer(server)
+            testMessage = result
+            testingServerName = nil
+            testServer = nil
         }
         .confirmationDialog(
             "Xóa máy chủ MCP?",
@@ -987,6 +1125,14 @@ private struct MCPSettingsView: View {
         } message: {
             Text(deleteCandidate.map { "Máy chủ \($0.server.serverName) sẽ bị gỡ khỏi cấu hình." } ?? "")
         }
+    }
+
+    private func serverSubtitle(for entry: MCPConfiguredServer) -> String {
+        if entry.server.transport == .http {
+            let url = entry.server.url ?? ""
+            return "HTTP · \(url)" + (entry.server.tokenReference != nil ? " · có token (Keychain)" : " · không cần token")
+        }
+        return entry.server.command + " " + entry.server.args.joined(separator: " ")
     }
 
     @ViewBuilder
@@ -1061,33 +1207,77 @@ private struct MCPServerEditorView: View {
         self.onSave = onSave
     }
 
+    private var trimmedName: String {
+        draft.serverName.trimmingCharacters(in: .whitespacesAndNewlines)
+    }
+
+    private var trimmedURL: String {
+        draft.url.trimmingCharacters(in: .whitespacesAndNewlines)
+    }
+
+    private var canSave: Bool {
+        guard !trimmedName.isEmpty else { return false }
+        if draft.transport == .http {
+            return trimmedURL.hasPrefix("https://")
+        }
+        return !draft.command.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
+    }
+
     var body: some View {
         NavigationStack {
             Form {
                 Section("Máy chủ") {
                     TextField("Tên máy chủ (vd: filesystem)", text: $draft.serverName)
                         .autocorrectionDisabled()
-                    TextField("Lệnh (vd: python3, npx, /le/duong/dan/script.py)", text: $draft.command)
-                        .autocorrectionDisabled()
-                        .textInputAutocapitalization(.never)
+                    Picker("Loại kết nối", selection: $draft.transport) {
+                        Text("HTTP từ xa (URL)").tag(MCPTransportKind.http)
+                        Text("Lệnh cục bộ trong iSH (stdio)").tag(MCPTransportKind.stdio)
+                    }
+                    .pickerStyle(.segmented)
                     Toggle("Bật khi mở ứng dụng", isOn: $draft.isEnabled)
                 }
-                Section {
-                    TextEditor(text: $draft.argsText)
-                        .frame(minHeight: 70)
-                } header: {
-                    Text("Đối số (mỗi dòng một đối số)")
-                }
-                Section {
-                    TextEditor(text: $draft.envText)
-                        .frame(minHeight: 70)
-                } header: {
-                    Text("Biến môi trường (KEY=GIÁ_TRỊ, mỗi dòng một mục)")
-                }
-                Section("Thư mục làm việc") {
-                    TextField("Để trống = thư mục workspace", text: $draft.cwd)
-                        .autocorrectionDisabled()
-                        .textInputAutocapitalization(.never)
+
+                if draft.transport == .http {
+                    // Don gian theo yeu cau: chi URL + token + nut "khong can token".
+                    Section("Kết nối HTTP") {
+                        TextField("URL máy chủ MCP (https://…)", text: $draft.url)
+                            .autocorrectionDisabled()
+                            .textInputAutocapitalization(.never)
+                            .keyboardType(.URL)
+                        SecureField("Token (Bearer) — để trống nếu không cần", text: $draft.token)
+                            .autocorrectionDisabled()
+                            .textInputAutocapitalization(.never)
+                        Toggle("Máy chủ này không cần token", isOn: $draft.noTokenNeeded)
+                            .onChange(of: draft.noTokenNeeded) { needed in
+                                if needed { draft.token = "" }
+                            }
+                        Text("Token chỉ được lưu trong Keychain của máy này (không ghi vào file cấu hình, không gửi kèm prompt hay log).")
+                            .font(.footnote)
+                            .foregroundStyle(.secondary)
+                    }
+                } else {
+                    Section {
+                        TextField("Lệnh (vd: python3, npx, /le/duong/dan/script.py)", text: $draft.command)
+                            .autocorrectionDisabled()
+                            .textInputAutocapitalization(.never)
+                    }
+                    Section {
+                        TextEditor(text: $draft.argsText)
+                            .frame(minHeight: 70)
+                    } header: {
+                        Text("Đối số (mỗi dòng một đối số)")
+                    }
+                    Section {
+                        TextEditor(text: $draft.envText)
+                            .frame(minHeight: 70)
+                    } header: {
+                        Text("Biến môi trường (KEY=GIÁ_TRỊ, mỗi dòng một mục)")
+                    }
+                    Section("Thư mục làm việc") {
+                        TextField("Để trống = thư mục workspace", text: $draft.cwd)
+                            .autocorrectionDisabled()
+                            .textInputAutocapitalization(.never)
+                    }
                 }
             }
             .navigationTitle(draft.originalName == nil ? "Thêm máy chủ MCP" : "Sửa máy chủ MCP")
@@ -1100,10 +1290,7 @@ private struct MCPServerEditorView: View {
                         onSave(draft.makeConfigured())
                         dismiss()
                     }
-                    .disabled(
-                        draft.serverName.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
-                            || draft.command.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
-                    )
+                    .disabled(!canSave)
                 }
             }
         }

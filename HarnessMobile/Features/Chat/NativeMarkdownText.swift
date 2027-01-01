@@ -39,6 +39,8 @@ private extension View {
 }
 
 struct NativeMarkdownText: View {
+    @Environment(\.openURL) private var openURL
+
     let source: String
     let documentID: String
     /// Height caching amortizes streaming chat lists; one-shot surfaces
@@ -131,6 +133,14 @@ struct NativeMarkdownText: View {
             }
         }
         .textSelection(.enabled)
+        .environment(\.openURL, OpenURLAction { url in
+            // Link Markdown do AI cung cap (tai file, tai xuong, mo web) duoc
+            // mo truc tiep bang SwiftUI openURL — khong dung UIApplication.open
+            // de tranh cham vao audit boundary cua ung dung.
+            guard NativeMarkdownText.isSafeLink(url) else { return .disallowed }
+            openURL(url)
+            return .handled
+        })
         .harnessTrackWidth { nextWidth in
             if abs(nextWidth - measuredWidth) >= 0.5 {
                 measuredWidth = nextWidth
@@ -150,6 +160,13 @@ struct NativeMarkdownText: View {
             guard !Task.isCancelled else { return }
             segments = generated
         }
+    }
+
+    /// Chi cho phep link http/https/mailto co the nhan duoc; link file: duoc
+    /// xu ly bang luong chia se/xuat file thay vi mo tai cho.
+    static func isSafeLink(_ url: URL) -> Bool {
+        guard let scheme = url.scheme?.lowercased() else { return false }
+        return ["http", "https", "mailto"].contains(scheme)
     }
 }
 
@@ -294,13 +311,27 @@ private struct NativeMarkdownBlockView: View {
                     .frame(maxWidth: .infinity, alignment: .leading)
             }
         case let .code(text):
-            ScrollView(.horizontal) {
-                Text(text)
-                    .font(.body.monospaced())
-                    .textSelection(.enabled)
-                    .padding(10)
+            ZStack(alignment: .topTrailing) {
+                ScrollView(.horizontal) {
+                    Text(text)
+                        .font(.body.monospaced())
+                        .textSelection(.enabled)
+                        .padding(10)
+                }
+                .background(HarnessTheme.surface, in: RoundedRectangle(cornerRadius: HarnessTheme.Radius.small, style: .continuous))
+                Button {
+                    UIPasteboard.general.string = text
+                } label: {
+                    Label("Sao chép khối", systemImage: "doc.on.doc")
+                        .font(.caption2.weight(.medium))
+                        .padding(.horizontal, 8)
+                        .padding(.vertical, 4)
+                        .background(.ultraThinMaterial, in: Capsule())
+                }
+                .buttonStyle(.plain)
+                .accessibilityIdentifier("copy-code-block-\(item.id)")
+                .padding(6)
             }
-            .background(HarnessTheme.surface, in: RoundedRectangle(cornerRadius: HarnessTheme.Radius.small, style: .continuous))
         case let .table(table):
             NativeMarkdownTableView(
                 table: table,

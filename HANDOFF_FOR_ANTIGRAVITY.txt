@@ -1,0 +1,88 @@
+HANDOFF FOR ANTIGRAVITY — Deepseek Harness iOS 16 (redo UI + thêm chức năng)
+================================================================================
+Nguồn gốc: fork anxinhgai/deepseek-harness-ios, branch codex/deepseek-parity,
+HEAD 5a35bb7. Gói này là bản mới nhất đã build xanh trên CI
+(run 52980791581, IPA unsigned cho TrollStore, minOS 16.2).
+File TONG_HOP_TINH_NANG.txt ở thư mục gốc là bản tổng hợp tính năng hiện có,
+việc còn thiếu và checklist test máy — đọc kỹ trước khi sửa.
+
+MỤC TIÊU ĐƯỢC GIAO
+--------------------------------------------------------------------------------
+1) Làm lại giao diện (UI/UX) của app theo ngôn ngữ thiết kế của upstream
+   deepseek-ai/deepseek-harness (Settings kiểu sidebar/card, hàng model có
+   chevron, nút Apply nền đen / Cancel outline...) nhưng adapt sang SwiftUI
+   thuần cho iOS 16 — KHÔNG port React/Web trực tiếp.
+2) Thêm các chức năng còn thiếu theo roadmap trong TONG_HOP_TINH_NANG.txt
+   (mục 5, ưu tiên P0 trước): kiểm chứng entitlements với TrollStore,
+   test MCP end-to-end + nút Test kết nối/log, toolchain office trong iSH,
+   upload file lớn/iCloud, MCP resources/prompts, LSP bền vững...
+
+RÀNG BUỘC CỨNG (không được phá)
+--------------------------------------------------------------------------------
+- Máy đích: iPhone iOS 16.7.15. minOS = 16.2. TUYỆT ĐỐI không nâng minOS;
+  mọi API iOS 18+ phải thay bằng tương đương iOS 16.
+- Linux của app = iSH (Alpine ARM64 nhúng sẵn, OpenMinis). Giữ iSH dùng bình
+  thường; AI dùng Linux THÔNG QUA iSH. Không thay bằng Linux đóng sẵn khác.
+- Không remote execution: shell/plugin/tool chạy trên máy; chỉ inference gọi
+  API của người dùng cấu hình. Script Scripts/audit-no-remote-execution.sh
+  quét pattern mạng ngoài allowlist — cân nhắc kỹ trước khi thêm URLSession/
+  socket/connect vào file mới (transport thật nằm ở Core/Network, Core/Tools/MCP).
+- API key chỉ ở Keychain (CredentialStore), không đưa vào iSH/plugin/log/prompt.
+- Tên app "Deepseek Harness", icon cá voi giữ nguyên.
+- Toàn bộ UI tiếng Việt. Chỉ giữ nguyên 3 khối CJK có chủ đích (prompt gửi
+  model, snapshot UITesting, template <goal_round>).
+- Upload ảnh thư viện và file bất kỳ phải hoạt động (đã sửa đợt này:
+  PhotosPicker nằm trong ChatInputBar, fileImporter [.item],
+  WorkspaceStore.stageFileAttachment chờ tải iCloud bằng vòng đọc-lại).
+- Giữ nút Stop tin cậy (cancelAllWaits + watchdog), giữ cơ chế
+  replaceMCPConfigurations/installConfiguredMCPPlugins trong AppModel —
+  KHÔNG thêm wiring MCP trùng lặp.
+- ChatView rất nhạy lỗi "compiler unable to type-check": body phải tách nhỏ
+  (computed property / view con như scaffold + breadcrumbInset hiện tại),
+  tránh nhồi modifier dài vào một biểu thức.
+
+KIẾN TRÚC NHANH (đọc để khỏi lạc)
+--------------------------------------------------------------------------------
+- AppModel (@MainActor) là trung tâm trạng thái; AgentRuntime (actor) chạy vòng lặp.
+- Provider adapters: Core/Network (DeepSeek/OpenAI-compatible/Anthropic, SSE).
+- Tool: Core/Tools + ProductionToolCatalog.swift (nguồn sự thật danh sách tool).
+- iSH: Core/Tools/ISH (shell, installer rootfs, sandbox coordinator); terminal
+  ở Features/Terminal.
+- Plugin: Core/Plugins (Cordis Host-half chạy trong Node của iSH,
+  NativeAgent sidecar), UI ở Features/Plugins.
+- MCP: Core/Tools/MCP (Models/Client/StdioTransport/ToolSuite); UI cấu hình ở
+  Features/Settings/SettingsView.swift (mục "Công cụ mở rộng").
+- Skills: Core/Skills/MobileSkillRegistry.swift; roots .dsh/skills,
+  .agents/skills, Skills trong workspace.
+- UI: Features/Chat, Sessions, Console, Workspace, Settings, Setup, Plugins,
+  Terminal, Trajectory, WorkState. Tài liệu: DESIGN_SYSTEM.md,
+  FRONTEND_GUIDELINES.md, CAPABILITY_CATALOG.md, Docs/DESKTOP_PARITY.md,
+  Docs/MOBILE_CAPABILITIES.md, APP_FLOW.md.
+
+BUILD / KIỂM TRA
+--------------------------------------------------------------------------------
+- Cần macOS + Xcode Beta, build arm64 (HarnessISH không có slice x86_64):
+    DEVELOPER_DIR=/Applications/Xcode-beta.app/Contents/Developer \
+      swift test --build-path /tmp/hm-build
+    ./Scripts/audit-no-remote-execution.sh
+- CI chính: .github/workflows/build-unsigned-ipa.yml — chỉ chạy được trên
+  macos-26 / macos-latest / macos-27 (KHÔNG dùng macos-15). Hàng đợi macOS của
+  GitHub hay nghẽn; run bị huỷ khi queued là bình thường, phân biệt với fail
+  thật bằng việc job có step chạy hay không.
+- Scripts/build-unsigned-ipa.sh đã codesign ad-hoc nhúng entitlements vào
+  Mach-O (cần cho TrollStore: platform-application, no-container...).
+- Lưu ý README gốc trong repo vẫn ghi iOS 18+ (bản upstream): bản fork này đã
+  port xuống iOS 16.2, lấy mã nguồn trong gói làm chuẩn.
+
+GHI CHÚ ĐÓNG GÓI
+--------------------------------------------------------------------------------
+- Gói này xuất từ git archive HEAD 5a35bb7: đầy đủ mã nguồn đã commit,
+  không kèm .git, không kèm secret/token nào.
+- Đã loại 2 thư mục ảnh chụp evidence nặng (Docs/UIAuditEvidence,
+  Docs/ui-evidence-2026-09-02, tổng ~42MB) để gói nhẹ cho Antigravity;
+  ảnh gốc vẫn nằm trên GitHub branch codex/deepseek-parity. Thư mục
+  Docs/Evidence (ảnh README dùng) vẫn giữ nguyên.
+- IPA build sẵn mới nhất (run 52980791581) nằm ngoài gói:
+  HarnessMobile-ios16-unsigned.ipa
+  SHA-256 39c39bc35adf9f3ab39fb0ccaf74f8f66c1effe5b4854a46b27197402033e0a6
+================================================================================

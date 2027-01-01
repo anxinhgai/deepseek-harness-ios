@@ -938,10 +938,21 @@ private final class LiveSpeechRecognitionBridge {
             if speech == .restricted { throw MobileNativeToolError.restricted("Nhận dạng giọng nói") }
             throw MobileNativeToolError.permissionDenied("Nhận dạng giọng nói")
         }
-        let microphone = await withCheckedContinuation { continuation in
-            AVAudioSession.sharedInstance().requestRecordPermission { granted in continuation.resume(returning: granted) }
+        let session = AVAudioSession.sharedInstance()
+        if session.recordPermission != .granted {
+            // Chi tu dong xin quyen he thong neu nguoi dung da bat "AI tu xin
+            // quyen nay" trong Cai dat -> Quyyen dien thoai. Nguoc lai, bao loi
+            // huong dan bat tay thu cong.
+            guard DevicePermissionPolicy.aiMayAutoRequest(.microphone) else {
+                throw MobileNativeToolError.permissionDenied(
+                    "Micrô — vào Cài đặt → Quyền điện thoại để cho phép AI tự xin quyền này"
+                )
+            }
+            let microphone = await withCheckedContinuation { continuation in
+                session.requestRecordPermission { granted in continuation.resume(returning: granted) }
+            }
+            guard microphone else { throw MobileNativeToolError.permissionDenied("Micrô") }
         }
-        guard microphone else { throw MobileNativeToolError.permissionDenied("Micrô") }
     }
 }
 
@@ -1025,7 +1036,15 @@ private enum MapKitCapabilityBridge {
 @MainActor
 private enum PhotoLibraryCapabilityBridge {
     static func list(mediaType: String, limit: Int, favoriteOnly: Bool) async throws -> String {
-        let status = await PHPhotoLibrary.requestAuthorization(for: .readWrite)
+        var status = PHPhotoLibrary.authorizationStatus(for: .readWrite)
+        if status == .notDetermined || status == .denied {
+            guard DevicePermissionPolicy.aiMayAutoRequest(.photos) else {
+                throw MobileNativeToolError.permissionDenied(
+                    "Thư viện ảnh — vào Cài đặt → Quyền điện thoại để cho phép AI tự xin quyền này"
+                )
+            }
+            status = await PHPhotoLibrary.requestAuthorization(for: .readWrite)
+        }
         guard status == .authorized || status == .limited else {
             if status == .restricted { throw MobileNativeToolError.restricted("Thư viện ảnh") }
             throw MobileNativeToolError.permissionDenied("Thư viện ảnh")

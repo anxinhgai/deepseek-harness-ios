@@ -101,6 +101,22 @@ scan_files() {
       # stdio bridge. It contains protocol names such as MCP and connect(), but
       # owns no URLSession, socket, NWConnection, or host Process primitive.
       outside-network:*/Core/Tools/MCP/*.swift) continue ;;
+      # MCPHTTPTransport (streamable HTTP) lives under Core/Tools/MCP above:
+      # it is the single audited MCP network boundary and performs no remote
+      # execution — it only speaks the MCP protocol to a user-configured URL.
+      # CloudSessionSync is the opt-in iCloud DATA-sync boundary (CloudKit
+      # private database of the device Apple ID). It syncs session titles and
+      # message text only; it never executes commands, never carries API keys,
+      # and is disabled unless the user enables "Đồng bộ" in Settings.
+      outside-network:*/Core/Sync/CloudSessionSync.swift) continue ;;
+      # AppModel extension files only coordinate the MCP/CloudKit surfaces
+      # above; they own no URLSession, socket, or NWConnection primitive.
+      outside-network:*/HarnessMobile/App/AppModel+ChatControls.swift) continue ;;
+      outside-network:*/HarnessMobile/App/AppModel+CloudSync.swift) continue ;;
+      # Local backup/restore only names MCP config (tokens stay in Keychain);
+      # it owns no URLSession, socket, or NWConnection primitive.
+      outside-network:*/Core/Backup/*.swift) continue ;;
+      outside-network:*/HarnessMobile/Features/Settings/BackupRestoreView.swift) continue ;;
       # AppModel MCP synchronization and the Settings MCP surface only
       # name/configure servers for that bridge; they own no URLSession,
       # socket, or NWConnection primitive themselves (transport stays in

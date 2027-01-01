@@ -1,0 +1,263 @@
+================================================================================
+TỔNG HỢP TÍNH NĂNG HARNESS MOBILE (PHIÊN BẢN iOS 16)
+Fork: anxinhgai/deepseek-harness-ios | Branch: codex/deepseek-parity
+HEAD hiện tại: 5a35bb7
+IPA mới nhất đã build xanh: run 52980791581
+IPA: /home/user/HarnessMobile-ios16-unsigned.ipa
+SHA-256: 39c39bc35adf9f3ab39fb0ccaf74f8f66c1effe5b4854a46b27197402033e0a6
+Ngày tổng hợp: 2026-12-27
+
+Ký hiệu trạng thái dùng trong file:
+  [ĐÃ CÓ]        = đã có trong code / đã build xanh
+  [CẦN TEST MÁY] = đã code + build nhưng chưa xác nhận chạy thật trên iPhone iOS 16.7.15
+  [CHƯA CÓ]      = chưa làm hoặc mới ở mức partial theo Docs/DESKTOP_PARITY.md
+================================================================================
+
+
+1) TÍNH NĂNG GỐC ĐÃ CÓ SẴN TRONG HARNESS MOBILE (trước đợt port này)
+--------------------------------------------------------------------------------
+Đây là nền tảng của bản fork, đợt này chủ yếu port xuống iOS 16 + vá + bổ sung.
+
+A. Provider / model (BYOK - dùng API key của người dùng)
+  - Hỗ trợ DeepSeek, OpenAI-compatible (OpenRouter...), Anthropic Messages.
+  - Streaming SSE, reasoning/thinking replay cho DeepSeek.
+  - Tự dò danh sách model (/models), cache 24h theo credential.
+  - Provider profiles: tạo/sửa/xoá/activate, custom base URL, retry theo profile.
+  - API key lưu Keychain, KHÔNG đưa vào iSH/plugin/log/prompt.
+
+B. Agent loop
+  - Chat nhiều lượt, gọi tool nối tiếp, merge tool-result.
+  - Plan / todo, @file: và @session: tham chiếu ngữ cảnh, /goal /plan (kèm ảnh).
+  - Sub-agent con có địa chỉ ổn định, gửi tin nhắn đánh thức lại, xem danh sách.
+  - Workflow: chạy JavaScript có giới hạn trong Node của iSH, fan-out sub-agent.
+  - Trajectory: ghi run/turn/step, thời gian tool, usage, lỗi, xuất chẩn đoán đã che key.
+
+C. Giao diện / điều hướng
+  - Tab Chat / Sessions / Console / Files / Commands + sheet Settings.
+  - Danh sách phiên: tạo, đổi tên, xoá, tìm kiếm, fork, archive, sắp xếp.
+  - Chat: markdown, bảng, code block, tool card, câu hỏi chọn cho agent, schedule panel.
+  - Session breadcrumb khi mở phiên con lồng nhau.
+  - WorkState dock (việc đang chạy), Jobs panel (job nền của phiên).
+
+D. Workspace / file
+  - Workspace riêng trong app: đọc/ghi/sửa (str_replace), tìm kiếm, import file/ảnh.
+  - File đính kèm gắn với hội thoại và trajectory.
+  - Giới hạn upload hiện tại: đọc toàn bộ file vào RAM, tối đa 64MB.
+
+E. Tool chạy trên máy (native iOS)
+  - Camera + OCR (Vision), chọn ảnh, Location, Motion, Notification, Face ID (LocalAuth).
+  - Contacts, Calendar, Reminders, Clipboard, Device state, Speech (nói/đọc), NaturalLanguage.
+  - MapKit tìm địa điểm/đường đi, mở Deep Link hệ thống, PhotoKit đọc metadata.
+  - HealthKit đọc, BLE quét (scan) giới hạn.
+  - Web: WebFetch, web_search qua DeepSeek / Exa / Perplexity (cần key tương ứng).
+
+F. iSH / Linux trong app (giữ nguyên theo yêu cầu của anh)
+  - iSH ARM64 Alpine guest nhúng trong app, cài rootfs ngay trên máy.
+  - shell_execute: stdout/stderr tách riêng, timeout, huỷ được, chạy nền (run_in_background).
+  - Terminal tương tác iSH (ISHTerminalView / ISHInteractiveTerminalView).
+  - Bật/tắt mạng cho guest độc lập với mạng provider.
+  - Đây chính là cách AI dùng Linux trên iPhone: KHÔNG thay bằng bản Linux đóng sẵn khác.
+
+G. Plugin
+  - Cordis Host-half chạy trong Node của iSH: define/run/stop/undefine/inspect.
+  - Cài plugin từ Marketplace / GitHub repo / file ZIP, bật-tắt, update có rollback.
+  - Plugin khai báo được tool/prompt/command động, settings inspector, slash command.
+  - Native Client Sidecar (dsh.nativeClient) cho phần giao diện khai báo được.
+  - Agent presets (standard/minimal/Cordis/PTC...), Profile Bundles Codex/Claude Code (opt-in).
+
+H. MCP (lõi đã có sẵn trước đợt này)
+  - MCPClient JSON-RPC/NDJSON qua transport stdio trong iSH (ISHMCPStdioTransport).
+  - Lưu cấu hình mcp-servers.json (tối đa 32 server, schemaVersion 1).
+  - Tool của MCP server được expose tên dạng: mcp__<server>__<tool>
+  - Plugin id dạng mcp.<serverName>, version "stdio-1".
+
+I. LSP
+  - LSPTool theo giao thức Content-Length 4 thao tác kiểu upstream, host chạy trong iSH.
+
+J. Khác
+  - Background: Live Activity, thông báo hoàn tất, job nền session-owned.
+  - Share Extension + App Intents/Shortcuts mở vào phiên.
+  - Local server chỉ-đọc 127.0.0.1 (/health, /status) cho chẩn đoán.
+  - Audit nội bộ cấm remote execution: không chuyển shell/plugin lên server.
+
+
+2) PHẦN ĐÃ THÊM / ĐÃ SỬA TRONG ĐỢT NÀY (port iOS 16 + parity upstream)
+--------------------------------------------------------------------------------
+Các mốc commit chính: 5b9f084 -> 9a59d60 -> f9e4391 -> 7e3ec41 -> df46145
+-> 6c70d94 -> cacae0d -> 3570f10 -> a1fb157 -> 62bfa43 -> 5e10a71 -> 5a35bb7
+
+A. Port xuống iOS 16.7.15 [ĐÃ CÓ]
+  - Hạ minOS từ iOS 18+ của upstream xuống 16.2 (build thực tế để TrollStore cài trên 16.7.15).
+  - Sửa hàng loạt API iOS 18+ sang tương đương iOS 16 (compile theo từng vòng CI).
+  - Tách ChatView.body thành scaffold + computed property để gỡ lỗi
+    "compiler unable to type-check" của SwiftUI trên toolchain CI.
+
+B. Việt hoá toàn bộ giao diện app [ĐÃ CÓ]
+  - Dịch literal trong Features/App/SystemIntegration (quét lại = 0 chữ CJK).
+  - Còn 3 khối CJK giữ nguyên có chủ đích: prompt gửi model, snapshot UITesting,
+    template <goal_round>. Tài liệu README/docs trong repo vẫn là bản gốc tiếng Trung.
+
+C. Nút Dừng (Stop) tin cậy [ĐÃ CÓ]
+  - cancelAllWaits đánh thức các waiter đang chờ -> huỷ sạch.
+  - cancelRun: huỷ registry thật, có watchdog 2,5s ép về trạng thái cancelled,
+    vá cả race khi đang cài iSH. Trước đây bấm Stop hay bị kẹt UI.
+
+D. Sửa upload ảnh + upload file [ĐÃ CÓ - CẦN TEST MÁY lại]
+  - Ảnh thư viện: bỏ PhotosPicker khỏi Menu (iOS 16 dễ nuốt sự kiện trong Menu),
+    chuyển picker vào thẳng ChatInputBar; ảnh HEIC/chụp màn hình chuẩn hoá JPEG 0.85.
+  - File bất kỳ: bỏ whitelist magic-number, PDF kiểm mềm %PDF-, đuôi rỗng -> .bin,
+    importer mở [.item] (mọi loại file).
+  - File iCloud chưa tải: gọi startDownloadingUbiquitousItem rồi đọc lại tối đa
+    20 lần x 0,5s, chỉ nhận khi Data không rỗng (thay cách dò enum gây lỗi compile).
+  - API tải iCloud và API Button(action:) đã sửa đúng cú pháp iOS 16.
+
+E. Effort + System prompt tuỳ chỉnh kiểu Claude [ĐÃ CÓ]
+  - Radio list mức suy nghĩ trong SessionModelPickerView (chuỗi "Mức suy nghĩ (effort)").
+  - TextEditor cho system prompt tuỳ chỉnh theo phiên ("System prompt tùy chỉnh").
+
+F. Nhận diện app [ĐÃ CÓ]
+  - Tên hiển thị "Deepseek Harness", icon cá voi (AppIcon-1024) theo ảnh anh chọn.
+  - Tint DeepSeek toàn app + bo góc composer 24pt, theo ngôn ngữ thiết kế upstream
+    (Settings kiểu sidebar/card/nút Apply đen - đã adapt sang SwiftUI iOS 16,
+    không port trực tiếp React/Web).
+
+G. Quyền / Entitlements cho TrollStore [ĐÃ CÓ - CẦN TEST MÁY]
+  - Thêm keychain-access-groups, mở rộng lên 47 khoá entitlements cho app.
+  - Build script nay codesign ad-hoc NHÚNG entitlements vào Mach-O
+    (đã verify IPA có LC_CODE_SIGNATURE chứa platform-application, no-container),
+    kèm application.entitlements cho app + 2 appex (Share/LiveActivity: app groups).
+  - Lưu ý: TrollStore ký lại lúc cài có thể ghi đè chữ ký tuỳ chọn cài đặt.
+
+H. MCP: bổ sung màn hình cấu hình [ĐÃ CÓ - CẦN TEST MÁY với server thật]
+  - Settings thêm mục "Công cụ mở rộng" gồm MCPSettingsView + MCPServerEditorView:
+    thêm/sửa/xoá MCP server (tên, command, args, env, cwd), xem snapshot trạng thái.
+  - persist() gọi model.replaceMCPConfigurations(...) rồi refreshMCPSnapshots()
+    (dùng lại wiring mcpRegistry có sẵn, không thêm registry trùng).
+  - Thêm AppModel/SettingsView vào allowlist của audit nội bộ
+    (chỉ là cấu hình/giao diện; transport mạng thật nằm ở Core/Tools/MCP đã audit).
+
+I. Skills bổ sung từ upstream [ĐÃ CÓ]
+  Registry bundled hiện có: dsh-badge, reverse-engineering, office, code-review,
+  agent-experience.
+  - reverse-engineering: dịch ngược IPA/APK/EXE (skill tự thêm ở đợt trước).
+  - office (port từ upstream packages/skill/skill-office): tạo/đọc/sửa/validate
+    Word/PowerPoint/Excel... LƯU Ý: các tool document_render/convert/recalculate
+    của upstream CHƯA có trên mobile -> skill hướng dẫn agent dùng shell/Python
+    trong iSH thay thế.
+  - code-review (adapt từ .agents/skills/dsh-code-review của upstream).
+  - agent-experience (từ tool-design.md của upstream: cách thiết kế tool cho agent).
+  - Hệ thống skill nền tảng đã có: thư mục .dsh/skills, .agents/skills, Skills;
+    gọi bằng tool skill, lệnh /skill-name, palette @.
+
+J. iSH + Python [ĐÃ CÓ]
+  - System prompt bổ sung hướng dẫn: trong iSH chạy
+    "apk add --no-cache python3" (và py3-pip + pip install bộ office) khi cần Python.
+  - Rootfs Alpine trong IPA (alpine-rootfs.zip ~3,96MB, 523 entries) KHÔNG có sẵn
+    python3/node cài theo kiểu đóng gói - máy tự cài qua apk khi dùng iSH.
+
+
+3) ĐỐI CHIẾU UPSTREAM deepseek-ai/deepseek-harness - ĐÃ LẤY GÌ, CHƯA LẤY GÌ
+--------------------------------------------------------------------------------
+Đã lấy/adapt:
+  - Ngôn ngữ giao diện Settings (card provider, hàng model, nút Apply đen/Cancel outline).
+  - Skill office, code-review, agent-experience (đã ghi ở mục 2I).
+  - MCP tools qua stdio (lõi có sẵn + nay có UI cấu hình).
+
+Chưa lấy / không lấy nguyên văn:
+  - ~34 SKILL.md của upstream: phần lớn là skill nội bộ phát triển dsh-*
+    (dsh-doc, dsh-badge một phần...) - giá trị thấp cho người dùng cuối trên iPhone.
+  - Web UI/React, dsh.client browser plugin, theme: [CHƯA CÓ] - không chạy được
+    trong iSH Host, chỉ chạy được nếu viết nativeClient sidecar riêng từng plugin.
+  - Desktop child_process/node-pty/worker workflow: thay bằng iSH/native tương đương.
+
+
+4) VIỆC CẦN TEST TRÊN MÁY THẬT (iPhone iOS 16.7.15) - làm trước khi coi là xong
+--------------------------------------------------------------------------------
+[ ] 1. Cài IPA mới bằng TrollStore (ghi đè bản cũ): còn báo "sandbox" không?
+       Ghi lại tuỳ chọn cài đặt đã dùng trong TrollStore.
+[ ] 2. Bấm nút ảnh -> thư viện ảnh: chọn được ảnh HEIC + ảnh chụp màn hình không?
+[ ] 3. Camera chụp ảnh đính kèm (hồi trước chỉ tính năng này chạy).
+[ ] 4. Đính kèm file bất kỳ: PDF, ZIP, file không đuôi, file trên iCloud
+       (kể cả file mới ở dạng "chưa tải về" - icon đám mây).
+[ ] 5. MCP: thêm 1 server thật (ví dụ filesystem/memory) trong
+       Settings -> Công cụ mở rộng; kiểm tra connect, liệt kê tool, gọi thử 1 tool,
+       sửa cấu hình -> reconnect, tắt server -> báo lỗi dễ hiểu.
+[ ] 6. iSH lần đầu: cài rootfs, chạy shell_execute (uname, ls), chạy nền rồi huỷ;
+       thử lệnh "apk add --no-cache python3" và mở terminal tương tác.
+[ ] 7. Bấm Stop giữa lúc model đang trả lời / tool đang chạy / shell đang chạy.
+[ ] 8. Effort + system prompt tuỳ chỉnh áp dụng đúng theo từng phiên.
+[ ] 9. Share Extension và Live Activity trên iOS 16 với bản TrollStore.
+[ ] 10. Provider thật: DeepSeek và OpenRouter (key của anh) - stream, tool-call,
+        thinking, gửi ảnh.
+
+
+5) CÒN THIẾU / NÊN THÊM NỮA (roadmap đề xuất, xếp theo ưu tiên)
+--------------------------------------------------------------------------------
+P0 - Nên làm ngay để dùng ổn định:
+  [ ] Xác minh entitlements sau khi TrollStore ký lại. Nếu vẫn báo sandbox:
+      tìm cách resilient (giữ chữ ký nhúng / chọn đúng tuỳ chọn cài của TrollStore),
+      test quyền thật: Keychain groups, App Groups cho Share/LiveActivity.
+  [ ] Test MCP end-to-end với server thật; bổ sung nút "Test kết nối" + log lỗi
+      ngay trong màn hình MCP (hiện mới xem snapshot).
+  [ ] Office toolchain trọn gói: hiện skill office phải dựa vào agent tự
+      "apk add python3" + pip. Nên đóng sẵn (hoặc script 1 lệnh) bộ
+      python3+pypdf/openpyxl/python-docx/LibreOffice-headless, và cân nhắc
+      làm tool document_render/convert/recalculate dạng wrapper trong iSH
+      cho đúng parity upstream.
+  [ ] Test upload file lớn gần giới hạn 64MB và file iCloud placeholder:
+      cân nhắc chuyển sang copy/đọc theo luồng thay vì nạp toàn bộ vào RAM.
+
+P1 - Bổ sung để gần parity upstream hơn:
+  [ ] MCP: hỗ trợ resources/prompts (hiện chủ yếu là tools) và direct dynamic
+      tool definitions; per-workspace LSP processes bền vững.
+  [ ] Agent inbox checkpoints + Host llm/stream bridge (qua tường lửa credential,
+      có backpressure/huỷ từng phần).
+  [ ] UI sự kiện tool lồng nhau (workflow con) hoàn chỉnh; workflow journaling
+      và resume sau restart (hiện: không background workflow, không resume).
+  [ ] UI import/sửa agent preset của người dùng; Code Mode thêm provider
+      ngoài Python/iSH.
+  [ ] Skills: giao diện quản lý skill trong app, theo dõi thư mục ngoài;
+      chọn lọc port thêm skill upstream hữu ích cho end-user (nghiên cứu/tìm kiếm,
+      git/PR...) thay vì skill nội bộ dsh-*.
+  [ ] Provider: kiểm chứng gateway riêng (private gateway) với các field
+      thinking/cache/strict nâng cao trên máy thật.
+  [ ] Native tools còn partial: PhotoKit ghi/export, BLE connect/read/write
+      (hiện mới scan), hỏi xác nhận trước khi chia sẻ toạ độ vị trí.
+  [ ] Độ hoàn thiện UI theo Docs/DESKTOP_PARITY.md (còn Partial): slash command,
+      long-conversation presentation, markdown/bảng, message feedback,
+      plugin settings forms nâng cao, thông tin Jobs ở header như desktop.
+
+P2 - Tuỳ nhu cầu / giới hạn nền tảng:
+  [ ] Browser dsh.client runtime: [CHƯA CÓ] - về nguyên tắc không port trực tiếp
+      được; chỉ làm native sidecar cho từng plugin cụ thể.
+  [ ] Remote backend e2b/webhook/ACP (D-011): hiện TODO, chỉ bật khi cấu hình
+      tường minh - chỉ làm nếu anh cần chạy việc từ xa.
+  [ ] Đo hiệu năng trên máy thật: phiên 240 tin nhắn, stream dài, cài plugin,
+      cài rootfs, nhiệt/RAM khi iSH chạy nền (iOS không resume được tiến trình
+      iSH sau khi bị jetsam - đây là giới hạn hệ điều hành).
+  [ ] Dịch nốt README/docs gốc trong repo (UI app đã xong; docs vẫn tiếng Trung).
+  [ ] Phân phối App Store: plugin tải về chạy trong iSH chỉ hợp với sideload/
+      TrollStore, cần đánh giá chính sách nếu muốn phát hành chính thống.
+
+Giới hạn không nên phá (đã chốt từ đầu):
+  - Không nâng minOS: máy đích iOS 16.7.15, mọi API iOS 18+ phải có tương đương iOS 16.
+  - Giữ iSH làm Linux của app; không thay bằng Linux đóng sẵn riêng.
+  - Không remote execution mặc định: lệnh/plugin chạy trên máy, key không rời Keychain.
+  - Không fake location/silent audio/VoIP để giữ app chạy nền.
+
+
+6) GHI CHÚ NGOÀI HARNESS
+--------------------------------------------------------------------------------
+  - LangCore Live2D Studio (ios/LangCoreStudio, fork anxinhgai/langcore-live2d-studio,
+    IPA: /home/user/LangCoreLive2DStudio-ios16-unsigned.ipa) là dự án phụ TÁCH BIỆT,
+    không nằm trong IPA Harness ở trên.
+  - CI build dùng workflow .github/workflows/build-unsigned-ipa.yml,
+    chỉ dùng nhãn macos-26 / macos-latest / macos-27 (macos-15 KHÔNG build được).
+    Hàng đợi macOS của GitHub hay nghẽn: run bị huỷ khi queued là chuyện thường,
+    phân biệt với fail thật (có step chạy rồi lỗi) khi xem log.
+  - Token GitHub cá nhân đã dùng trong phiên làm việc này: anh nên thu hồi/đổi mới
+    (revoke/rotate) vì đã xuất hiện trong lịch sử chat.
+================================================================================
+HẾT - File này do trợ lý tổng hợp từ git log (5a35bb7), Docs/DESKTOP_PARITY.md,
+CAPABILITY_CATALOG.md và IPA run 52980791581 ngày 2026-12-27.
+================================================================================

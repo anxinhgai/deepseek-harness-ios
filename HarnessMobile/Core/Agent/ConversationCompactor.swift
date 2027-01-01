@@ -179,19 +179,22 @@ enum ConversationCompactor {
 
     static func project(
         session: ConversationSession,
-        maximumUTF8Bytes: Int
+        maximumUTF8Bytes: Int,
+        toolResultMaxBytes: Int = ToolResultPruner.defaultMaxBytes
     ) throws -> ConversationContextProjection {
         try project(
             messages: session.messages,
             workState: session.workState,
-            maximumUTF8Bytes: maximumUTF8Bytes
+            maximumUTF8Bytes: maximumUTF8Bytes,
+            toolResultMaxBytes: toolResultMaxBytes
         )
     }
 
     static func project(
         messages: [AgentMessage],
         workState: ConversationWorkState = ConversationWorkState(),
-        maximumUTF8Bytes: Int
+        maximumUTF8Bytes: Int,
+        toolResultMaxBytes: Int = ToolResultPruner.defaultMaxBytes
     ) throws -> ConversationContextProjection {
         guard maximumUTF8Bytes > 0 else {
             throw ConversationCompactionError.invalidMaximumUTF8Bytes
@@ -203,7 +206,7 @@ enum ConversationCompactor {
         // head, a middle marker, and a bounded tail. Tool calls, steps, errors
         // and metadata are preserved — only the text content changes. The full
         // original stays in the durable session log for exact replay.
-        let pruned = pruneOversizedToolResults(repaired)
+        let pruned = pruneOversizedToolResults(repaired, maxBytes: toolResultMaxBytes)
         let units = makeUnits(pruned)
         guard !units.isEmpty else {
             let summary = makeStateSummary(workState: workState, omittedMessageCount: 0)

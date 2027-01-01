@@ -9,6 +9,7 @@ struct SettingsStore {
     private let sessionTitleSettingsKey = "agent.session-title.v1"
     private let toolApprovalGrantsKey = "tool.approval-grants.v1"
     private let defaultAgentPresetKey = "agent.default-preset.v1"
+    private let appPreferencesKey = "app.preferences.v1"
 
     init(defaults: UserDefaults = .standard) {
         self.defaults = defaults
@@ -163,6 +164,20 @@ struct SettingsStore {
         defaults.set(id, forKey: defaultAgentPresetKey)
     }
 
+    func loadAppPreferences() throws -> AppPreferences {
+        guard let data = defaults.data(forKey: appPreferencesKey),
+              let decoded = try? JSONDecoder().decode(AppPreferences.self, from: data),
+              let validated = try? decoded.validated() else {
+            return .default
+        }
+        return validated
+    }
+
+    func saveAppPreferences(_ preferences: AppPreferences) throws {
+        let validated = try preferences.validated()
+        defaults.set(try JSONEncoder().encode(validated), forKey: appPreferencesKey)
+    }
+
     func clear() {
         defaults.removeObject(forKey: legacyConfigurationKey)
         defaults.removeObject(forKey: providerDirectoryKey)
@@ -170,6 +185,7 @@ struct SettingsStore {
         defaults.removeObject(forKey: timeContextSettingsKey)
         defaults.removeObject(forKey: sessionTitleSettingsKey)
         defaults.removeObject(forKey: defaultAgentPresetKey)
+        defaults.removeObject(forKey: appPreferencesKey)
     }
 
     private func loadLegacyConfiguration() -> AgentConfiguration? {
