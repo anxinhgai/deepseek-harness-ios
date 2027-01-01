@@ -100,7 +100,7 @@ struct ModelEffortSheet: View {
                 .disabled(model.isRunning)
             }
 
-            Section("Mô hình") {
+            Section {
                 ForEach(model.availableModels, id: \.id) { available in
                     Button {
                         selectModel(available.id)
@@ -118,6 +118,8 @@ struct ModelEffortSheet: View {
                     }
                     .buttonStyle(.plain)
                 }
+            } header: {
+                Text("Mô hình")
             } footer: {
                 Text("Mô hình áp dụng cho phiên hiện tại. Cấu hình nhà cung cấp và API key ở Cài đặt → Mô hình & Nhà cung cấp.")
             }

@@ -7129,12 +7129,14 @@ final class AppModel: ObservableObject, SessionControlling, SettingsControlling,
         stateSummary: String?,
         interactionMode: ConversationInteractionMode,
         permissionMode: ToolPermissionMode,
+        maximumParallelToolCalls: Int = MobileHarnessPrompt.maximumParallelToolCalls,
         customPrompt: String? = nil
     ) async -> String {
         let prompt = await Self.systemPrompt(
             stateSummary: stateSummary,
             interactionMode: interactionMode,
             permissionMode: permissionMode,
+            maximumParallelToolCalls: maximumParallelToolCalls,
             customPrompt: customPrompt
         )
         let skills = await skillRegistry.modelCatalogPrompt()
