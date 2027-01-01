@@ -655,7 +655,7 @@ private struct WorkspaceFileCardsView: View {
         let separators = CharacterSet.whitespacesAndNewlines.union(
             CharacterSet(charactersIn: "\"'`()[]{}<>")
         )
-        for token in text.split(whereSeparator: { separators.contains($0) }) {
+        for token in text.split(whereSeparator: { character in character.unicodeScalars.allSatisfy { separators.contains($0) } }) {
             var candidate = String(token).trimmingCharacters(in: CharacterSet(charactersIn: ".,;:"))
             if candidate.hasPrefix("/workspace/") {
                 candidate = String(candidate.dropFirst("/workspace/".count))

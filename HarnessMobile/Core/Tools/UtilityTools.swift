@@ -1232,17 +1232,18 @@ struct CSVToJSONTool: LocalAgentTool {
         while let character = iterator.next() {
             if inQuotes {
                 if character == "\"" {
-                    if let next = iterator.next(), next == "\"" {
+                    let following = iterator.next()
+                    if following == "\"" {
                         field.append("\"")
                     } else {
                         inQuotes = false
-                        if let next = next {
-                            if next == delimiter {
+                        if let following {
+                            if following == delimiter {
                                 endField()
-                            } else if next == "\n" {
+                            } else if following == "\n" {
                                 endRow()
-                            } else if next != "\r" {
-                                field.append(next)
+                            } else if following != "\r" {
+                                field.append(following)
                             }
                         }
                     }
@@ -2109,22 +2110,28 @@ struct DeviceInfoTool: LocalAgentTool {
             object["disk_free_mb"] = .number(free / 1_048_576)
         }
 #if os(iOS)
-        let device = UIDevice.current
-        object["model"] = .string(device.model)
-        object["name"] = .string(device.name)
-        object["system_name"] = .string(device.systemName)
-        object["system_version"] = .string(device.systemVersion)
-        let wasMonitoring = device.isBatteryMonitoringEnabled
-        device.isBatteryMonitoringEnabled = true
-        let level = device.batteryLevel
-        device.isBatteryMonitoringEnabled = wasMonitoring
-        object["battery_level_percent"] = level >= 0 ? .number(Double(level) * 100) : .null
-        switch device.batteryState {
-        case .charging: object["battery_state"] = .string("charging")
-        case .full: object["battery_state"] = .string("full")
-        case .discharging: object["battery_state"] = .string("discharging")
-        @unknown default: object["battery_state"] = .null
+        let deviceValues: [String: JSONValue] = await MainActor.run {
+            let device = UIDevice.current
+            var values: [String: JSONValue] = [
+                "model": .string(device.model),
+                "name": .string(device.name),
+                "system_name": .string(device.systemName),
+                "system_version": .string(device.systemVersion)
+            ]
+            let wasMonitoring = device.isBatteryMonitoringEnabled
+            device.isBatteryMonitoringEnabled = true
+            let level = device.batteryLevel
+            device.isBatteryMonitoringEnabled = wasMonitoring
+            values["battery_level_percent"] = level >= 0 ? .number(Double(level) * 100) : .null
+            switch device.batteryState {
+            case .charging: values["battery_state"] = .string("charging")
+            case .full: values["battery_state"] = .string("full")
+            case .unplugged: values["battery_state"] = .string("discharging")
+            @unknown default: values["battery_state"] = .null
+            }
+            return values
         }
+        for (key, value) in deviceValues { object[key] = value }
 #endif
         return JSONValue.object(object).displayText
     }
