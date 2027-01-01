@@ -9,7 +9,7 @@ struct ModelEffortSheet: View {
 
     private let effortLevels: [ReasoningMode] = [.minimal, .low, .medium, .high, .xhigh, .max]
     private let effortTitles: [ReasoningMode: String] = [
-        .minimal: "Thấp",
+        .minimal: "Tối thiểu",
         .low: "Thấp",
         .medium: "Trung bình",
         .high: "Cao",

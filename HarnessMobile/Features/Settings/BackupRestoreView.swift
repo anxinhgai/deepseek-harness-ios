@@ -85,21 +85,16 @@ struct BackupRestoreView: View {
                 statusMessage = "Đã xuất bản sao lưu. Hãy lưu file .zip vào nơi an toàn (Files, iCloud Drive, máy tính…)."
             }
         }
-        .fileImporter(
-            isPresented: $isImporterPresented,
-            allowedContentTypes: [.zip],
-            allowsMultipleSelection: false
-        ) { result in
-            switch result {
-            case let .success(urls):
+        .sheet(isPresented: $isImporterPresented) {
+            HarnessDocumentPicker(
+                allowedContentTypes: [.zip],
+                allowsMultipleSelection: false
+            ) { urls in
+                isImporterPresented = false
                 guard let url = urls.first else { return }
-                let didStart = url.startAccessingSecurityScopedResource()
                 Task {
                     isWorking = true
-                    defer {
-                        isWorking = false
-                        if didStart { url.stopAccessingSecurityScopedResource() }
-                    }
+                    defer { isWorking = false }
                     do {
                         let result = try await model.restoreBackup(from: url)
                         statusMessage = "Đã khôi phục: thêm \(result.sessionsAdded) phiên chat, ghi \(result.workspaceFilesWritten) tệp workspace\(result.preferencesApplied ? ", đã áp dụng cài đặt" : "")."
@@ -107,8 +102,8 @@ struct BackupRestoreView: View {
                         statusMessage = error.localizedDescription
                     }
                 }
-            case let .failure(error):
-                statusMessage = error.localizedDescription
+            } onCancel: {
+                isImporterPresented = false
             }
         }
     }

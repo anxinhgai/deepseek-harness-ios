@@ -25,6 +25,16 @@ struct ChatView: View {
     @State private var isSessionOptionsPresented = false
     @State private var isSchedulePanelPresented = false
     @State private var isExportFormatPresented = false
+    @State private var pendingSheetAfterDismissal: DeferredChatSheet?
+
+    private enum DeferredChatSheet {
+        case settings
+        case jobs
+        case schedule
+        case export
+        case sessionModelPicker
+        case agentPresetPicker
+    }
     @State private var isFileExporterPresented = false
     @State private var exportDocument: ConversationExportFileDocument?
     @State private var exportContentType = UTType.json
@@ -148,7 +158,7 @@ struct ChatView: View {
 
     var body: some View {
         scaffold
-        .sheet(isPresented: $isSessionOptionsPresented) {
+        .sheet(isPresented: $isSessionOptionsPresented, onDismiss: presentPendingDeferredSheet) {
             NavigationStack {
                 sessionOptionsPanel
                     // The session controls are deliberately entered through the
@@ -175,32 +185,20 @@ struct ChatView: View {
             let items = selectedPhotos
             await loadSelectedPhotos(items)
         }
-        .fileImporter(
-            isPresented: $isFileImporterPresented,
-            allowedContentTypes: [.item],
-            allowsMultipleSelection: true
-        ) { result in
-            switch result {
-            case let .success(urls):
-                guard !urls.isEmpty else {
-                    model.presentError(
-                        NSError(
-                            domain: "HarnessMobile",
-                            code: 400,
-                            userInfo: [
-                                NSLocalizedDescriptionKey: "Không có tệp nào để nhập."
-                            ]
-                        )
-                    )
-                    return
-                }
+        .sheet(isPresented: $isFileImporterPresented) {
+            HarnessDocumentPicker(
+                allowedContentTypes: [.data],
+                allowsMultipleSelection: true
+            ) { urls in
+                isFileImporterPresented = false
+                guard !urls.isEmpty else { return }
                 Task {
                     for url in urls {
                         await model.stageFileAttachment(from: url)
                     }
                 }
-            case let .failure(error):
-                model.presentError(error)
+            } onCancel: {
+                isFileImporterPresented = false
             }
         }
         .task(id: draft) {
@@ -237,11 +235,14 @@ struct ChatView: View {
                     .environmentObject(model)
             }
         }
-        .sheet(isPresented: $isSessionsSheetPresented) {
+        .sheet(isPresented: $isSessionsSheetPresented, onDismiss: presentPendingDeferredSheet) {
             NavigationStack {
                 SessionsView(
                     onConversationOpened: { isSessionsSheetPresented = false },
-                    onOpenSettings: { isSessionsSheetPresented = false },
+                    onOpenSettings: {
+                        pendingSheetAfterDismissal = .settings
+                        isSessionsSheetPresented = false
+                    },
                     onOpenTools: { isSessionsSheetPresented = false }
                 )
             }
@@ -348,6 +349,29 @@ struct ChatView: View {
         }
     }
 
+    /// Mở sheet đích SAU khi sheet hiện tại (danh sách phiên / tùy chọn
+    /// phiên) đóng hẳn. Đặt cả đóng lẫn mở trong cùng một lần bấm khiến
+    /// SwiftUI nuốt lần mở thứ hai — người dùng bấm Cài đặt xong bị đưa về
+    /// màn chat chứ không vào được Cài đặt.
+    private func presentPendingDeferredSheet() {
+        guard let pending = pendingSheetAfterDismissal else { return }
+        pendingSheetAfterDismissal = nil
+        switch pending {
+        case .settings:
+            isSettingsPresented = true
+        case .jobs:
+            isJobsPresented = true
+        case .schedule:
+            isSchedulePanelPresented = true
+        case .export:
+            isExportFormatPresented = true
+        case .sessionModelPicker:
+            model.isSessionModelPickerRequested = true
+        case .agentPresetPicker:
+            model.isSessionAgentPresetPickerRequested = true
+        }
+    }
+
     @ViewBuilder
     private var sessionOptionsPanel: some View {
         ScrollView {
@@ -371,7 +395,7 @@ struct ChatView: View {
                 Divider()
 
                 Button {
-                    model.isSessionAgentPresetPickerRequested = true
+                    pendingSheetAfterDismissal = .agentPresetPicker
                     isSessionOptionsPresented = false
                 } label: {
                     Label(
@@ -402,7 +426,7 @@ struct ChatView: View {
                 Divider()
 
                 Button {
-                    model.isSessionModelPickerRequested = true
+                    pendingSheetAfterDismissal = .sessionModelPicker
                     isSessionOptionsPresented = false
                 } label: {
                     Label("Đổi mô hình", systemImage: "cpu")
@@ -410,29 +434,29 @@ struct ChatView: View {
                 .disabled(model.isRunning)
 
                 Button {
-                    isSettingsPresented = true
+                    pendingSheetAfterDismissal = .settings
                     isSessionOptionsPresented = false
                 } label: {
                     Label("Cài đặt", systemImage: "gearshape")
                 }
 
                 Button {
-                    isJobsPresented = true
+                    pendingSheetAfterDismissal = .jobs
                     isSessionOptionsPresented = false
                 } label: {
                     Label("Tác vụ nền", systemImage: "list.bullet.rectangle")
                 }
 
                 Button {
+                    pendingSheetAfterDismissal = .schedule
                     isSessionOptionsPresented = false
-                    isSchedulePanelPresented = true
                 } label: {
                     Label("Nhắc hẹn giờ", systemImage: "clock.badge.checkmark")
                 }
                 .accessibilityIdentifier("Nhắc hẹn giờ")
 
                 Button {
-                    isExportFormatPresented = true
+                    pendingSheetAfterDismissal = .export
                     isSessionOptionsPresented = false
                 } label: {
                     Label("Xuất hội thoại", systemImage: "square.and.arrow.up")

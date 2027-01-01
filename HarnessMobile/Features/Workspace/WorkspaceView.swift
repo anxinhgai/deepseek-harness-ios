@@ -1,10 +1,10 @@
 import SwiftUI
+import UIKit
 import UniformTypeIdentifiers
 
 struct WorkspaceView: View {
     @EnvironmentObject private var model: AppModel
-    @State private var isFileImporterPresented = false
-    @State private var isFolderImporterPresented = false
+    @State private var importMode: WorkspaceImportMode?
     @State private var reauthorizingMountID: UUID?
     @State private var mountPendingRemoval: WorkspaceStore.MountSnapshot?
     @State private var isRemovalConfirmationPresented = false
@@ -12,6 +12,14 @@ struct WorkspaceView: View {
     @State private var exportDocument: ConversationExportFileDocument?
     @State private var exportContentType: UTType = .data
     @State private var exportFilename = "workspace-file"
+
+    private enum WorkspaceImportMode: String, Identifiable {
+        case files
+        case folder
+        case reauthorizeFolder
+
+        var id: String { rawValue }
+    }
 
     var body: some View {
         List {
@@ -33,13 +41,13 @@ struct WorkspaceView: View {
 
                         HStack(spacing: HarnessTheme.Spacing.small) {
                             Button("Nhập tệp", systemImage: "doc.badge.plus") {
-                                isFileImporterPresented = true
+                                importMode = .files
                             }
                             .buttonStyle(.bordered)
 
                             Button("Gắn thư mục", systemImage: "externaldrive.badge.plus") {
                                 reauthorizingMountID = nil
-                                isFolderImporterPresented = true
+                                importMode = .folder
                             }
                             .buttonStyle(.borderedProminent)
                         }
@@ -66,11 +74,11 @@ struct WorkspaceView: View {
             ToolbarItem(placement: .topBarTrailing) {
                 Menu {
                     Button("Nhập tệp", systemImage: "doc.badge.plus") {
-                        isFileImporterPresented = true
+                        importMode = .files
                     }
                     Button("Gắn thư mục", systemImage: "externaldrive.badge.plus") {
                         reauthorizingMountID = nil
-                        isFolderImporterPresented = true
+                        importMode = .folder
                     }
                 } label: {
                     Image(systemName: "plus")
@@ -80,34 +88,6 @@ struct WorkspaceView: View {
         }
         .refreshable {
             await model.refreshWorkspace(forceMountRefresh: true)
-        }
-        .fileImporter(
-            isPresented: $isFileImporterPresented,
-            allowedContentTypes: [.item],
-            allowsMultipleSelection: true
-        ) { result in
-            switch result {
-            case let .success(urls):
-                guard !urls.isEmpty else {
-                    model.presentError(
-                        NSError(
-                            domain: "HarnessMobile",
-                            code: 400,
-                            userInfo: [NSLocalizedDescriptionKey: "Không có tệp nào để nhập."]
-                        )
-                    )
-                    return
-                }
-                // Luôn bật phản hồi khi chọn: đánh dấu đang nhập để UI không "đơ".
-                Task {
-                    for url in urls {
-                        await model.importDocument(url)
-                    }
-                    await model.refreshWorkspace(forceMountRefresh: false)
-                }
-            case let .failure(error):
-                model.presentError(error)
-            }
         }
         .fileExporter(
             isPresented: $isFileExporterPresented,
@@ -120,24 +100,35 @@ struct WorkspaceView: View {
                 model.presentError(error)
             }
         }
-        .fileImporter(
-            isPresented: $isFolderImporterPresented,
-            allowedContentTypes: [.folder]
-        ) { result in
-            switch result {
-            case let .success(url):
-                let mountID = reauthorizingMountID
-                reauthorizingMountID = nil
-                Task {
-                    if let mountID {
-                        await model.reauthorizeWorkspaceMount(id: mountID, url: url)
-                    } else {
-                        await model.mountWorkspaceFolder(url)
+        .sheet(item: $importMode) { mode in
+            HarnessDocumentPicker(
+                allowedContentTypes: mode == .files ? [.data] : [.folder],
+                allowsMultipleSelection: mode == .files
+            ) { urls in
+                importMode = nil
+                switch mode {
+                case .files:
+                    guard !urls.isEmpty else { return }
+                    Task {
+                        for url in urls {
+                            await model.importDocument(url)
+                        }
+                        await model.refreshWorkspace(forceMountRefresh: false)
                     }
+                case .folder:
+                    guard let url = urls.first else { return }
+                    Task { await model.mountWorkspaceFolder(url) }
+                case .reauthorizeFolder:
+                    guard let url = urls.first, let mountID = reauthorizingMountID else {
+                        reauthorizingMountID = nil
+                        return
+                    }
+                    reauthorizingMountID = nil
+                    Task { await model.reauthorizeWorkspaceMount(id: mountID, url: url) }
                 }
-            case let .failure(error):
+            } onCancel: {
+                importMode = nil
                 reauthorizingMountID = nil
-                model.presentError(error)
             }
         }
         .confirmationDialog(
@@ -171,7 +162,7 @@ struct WorkspaceView: View {
 
     private func reauthorize(_ mount: WorkspaceStore.MountSnapshot) {
         reauthorizingMountID = mount.id
-        isFolderImporterPresented = true
+        importMode = .reauthorizeFolder
     }
 
     private func requestRemoval(_ mount: WorkspaceStore.MountSnapshot) {
@@ -350,6 +341,54 @@ private struct WorkspaceFileRow: View {
                     .frame(width: 44, height: 44)
             }
             .accessibilityLabel("Xuất \(file.path)")
+        }
+    }
+}
+
+/// UIDocumentPickerViewController dùng trực tiếp (thay .fileImporter của
+/// SwiftUI): trên iOS 16, .fileImporter với UTType .item làm bảng chọn file
+/// không hiện, hoặc hiện nhưng bấm "Mở" không đóng bảng / không phản hồi,
+/// còn 2 .fileImporter trên cùng một view cũng hay trục trặc. Picker UIKit
+/// với .data (tệp) / .folder (thư mục) ổn định hơn; asCopy trả bản sao tạm
+/// trong tmp nên phía đọc không cần giữ security-scope.
+struct HarnessDocumentPicker: UIViewControllerRepresentable {
+    let allowedContentTypes: [UTType]
+    let allowsMultipleSelection: Bool
+    let onPick: ([URL]) -> Void
+    let onCancel: () -> Void
+
+    func makeUIViewController(context: Context) -> UIDocumentPickerViewController {
+        let picker = UIDocumentPickerViewController(
+            forOpeningContentTypes: allowedContentTypes,
+            asCopy: true
+        )
+        picker.allowsMultipleSelection = allowsMultipleSelection
+        picker.shouldShowFileExtensions = true
+        picker.delegate = context.coordinator
+        return picker
+    }
+
+    func updateUIViewController(_ uiViewController: UIDocumentPickerViewController, context: Context) {}
+
+    func makeCoordinator() -> Coordinator {
+        Coordinator(onPick: onPick, onCancel: onCancel)
+    }
+
+    final class Coordinator: NSObject, UIDocumentPickerDelegate {
+        private let onPick: ([URL]) -> Void
+        private let onCancel: () -> Void
+
+        init(onPick: @escaping ([URL]) -> Void, onCancel: @escaping () -> Void) {
+            self.onPick = onPick
+            self.onCancel = onCancel
+        }
+
+        func documentPicker(_ controller: UIDocumentPickerViewController, didPickDocumentsAt urls: [URL]) {
+            onPick(urls)
+        }
+
+        func documentPickerWasCancelled(_ controller: UIDocumentPickerViewController) {
+            onCancel()
         }
     }
 }

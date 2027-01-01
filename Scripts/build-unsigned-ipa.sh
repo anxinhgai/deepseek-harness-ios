@@ -150,13 +150,13 @@ for appex_bundle in "$APP_BUNDLE"/PlugIns/*.appex; do
   if [ -n "$appex_ent" ] && [ -f "$appex_ent" ]; then
     codesign --force --sign - --timestamp=none --entitlements "$appex_ent" "$appex_bundle" \
       && echo "==> Da ky nhung entitlements: $appex_bundle" \
-      || echo "warning: codesign appex loi ($appex_bundle), giu nguyen" >&2
+      || { echo "error: codesign appex loi ($appex_bundle) - dung build de tranh IPA mat entitlements" >&2; exit 1; }
   fi
 done
 if [ -f "$APP_BUNDLE/application.entitlements" ]; then
   codesign --force --sign - --timestamp=none --entitlements "$APP_BUNDLE/application.entitlements" "$APP_BUNDLE" \
     && echo "==> Da ky nhung entitlements: $APP_BUNDLE" \
-    || echo "warning: codesign app loi, giu nguyen ban chua ky" >&2
+    || { echo "error: codesign app loi - dung build de tranh IPA mat entitlements" >&2; exit 1; }
 fi
 
 zip -qry HarnessMobile-unsigned.ipa Payload

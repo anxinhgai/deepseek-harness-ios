@@ -10,7 +10,8 @@ import Foundation
 actor CloudSessionSync {
     static let shared = CloudSessionSync()
 
-    private let container: CKContainer
+    private let containerIdentifier = "iCloud.com.llf.harnessmobile"
+    private var cachedContainer: CKContainer?
     private let zoneID: CKRecordZone.ID
     private let recordType = "HarnessSession"
     private let maximumPayloadBytes = 512 * 1_024
@@ -52,12 +53,37 @@ actor CloudSessionSync {
         let messagesJSON: String
     }
 
-    init(container: CKContainer = .default()) {
-        self.container = container
+    init() {
         self.zoneID = CKRecordZone.ID(zoneName: "HarnessMobile", ownerName: CKCurrentUserDefaultName)
     }
 
+    /// Dựng CKContainer rất dễ chết cứng: thiếu entitlement
+    /// com.apple.developer.icloud-container-identifiers (vd bản ký lại làm
+    /// mất entitlements) thì init ném NSInvalidArgumentException dạng
+    /// Objective-C — Swift không bắt được, app văng ngay khi chạm Đồng bộ.
+    /// Chỉ dựng container sau khi các probe nil-trả (không ném) xác nhận
+    /// iCloud khả dụng; ngược lại các hàm bên dưới báo trạng thái
+    /// "chưa đăng nhập / thiếu quyền" thay vì crash.
+    private var container: CKContainer? {
+        if let cachedContainer { return cachedContainer }
+        guard FileManager.default.ubiquityIdentityToken != nil,
+              FileManager.default.containerURL(forUbiquityContainerIdentifier: containerIdentifier) != nil else {
+            return nil
+        }
+        let created = CKContainer(identifier: containerIdentifier)
+        cachedContainer = created
+        return created
+    }
+
+    private var unavailableStatus: AccountStatus {
+        AccountStatus(
+            signedIn: false,
+            description: "Chưa đăng nhập iCloud, hoặc bản cài thiếu quyền iCloud (entitlements). Đăng nhập Apple ID ở Cài đặt iOS \u2192 tên của bạn \u2192 iCloud; nếu vẫn báo lỗi này, hãy cài lại bản build đã nhúng entitlements."
+        )
+    }
+
     func accountStatus() async -> AccountStatus {
+        guard let container else { return unavailableStatus }
         do {
             let status = try await container.accountStatus()
             switch status {
@@ -77,11 +103,12 @@ actor CloudSessionSync {
         }
     }
 
-    private var database: CKDatabase {
-        container.privateCloudDatabase
+    private var database: CKDatabase? {
+        container?.privateCloudDatabase
     }
 
     private func ensureZone() async throws {
+        guard let database else { throw SyncError.unknown(unavailableStatus.description) }
         do {
             _ = try await database.save(CKRecordZone(zoneID: zoneID))
         } catch {
@@ -113,6 +140,7 @@ actor CloudSessionSync {
         record["archived"] = payload.archived ? 1 : 0
         record["updatedAt"] = payload.updatedAt
         record["payload"] = data.base64EncodedString()
+        guard let database else { throw SyncError.unknown(unavailableStatus.description) }
         try await database.save(record)
     }
 
@@ -132,6 +160,7 @@ actor CloudSessionSync {
                 records.append(record)
             }
         }
+        guard let database else { throw SyncError.unknown(unavailableStatus.description) }
         try await withCheckedThrowingContinuation { continuation in
             operation.queryResultBlock = { result in
                 switch result {

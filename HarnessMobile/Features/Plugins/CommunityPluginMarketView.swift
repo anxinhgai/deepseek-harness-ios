@@ -117,19 +117,18 @@ struct CommunityPluginMarketView: View {
                 CommunityPluginGitHubInstallSheet()
             }
         }
-        .fileImporter(
-            isPresented: $isFileImporterPresented,
-            allowedContentTypes: [.zip],
-            allowsMultipleSelection: false
-        ) { result in
-            guard case let .success(urls) = result, let url = urls.first else {
-                if case let .failure(error) = result {
-                    model.reportISHPluginMarketplaceError(error)
+        .sheet(isPresented: $isFileImporterPresented) {
+            HarnessDocumentPicker(
+                allowedContentTypes: [.zip],
+                allowsMultipleSelection: false
+            ) { urls in
+                isFileImporterPresented = false
+                guard let url = urls.first else { return }
+                Task {
+                    _ = await model.importISHMarketplacePluginArchive(from: url)
                 }
-                return
-            }
-            Task {
-                _ = await model.importISHMarketplacePluginArchive(from: url)
+            } onCancel: {
+                isFileImporterPresented = false
             }
         }
         .task {
