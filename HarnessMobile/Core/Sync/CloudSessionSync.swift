@@ -78,7 +78,7 @@ actor CloudSessionSync {
     private var unavailableStatus: AccountStatus {
         AccountStatus(
             signedIn: false,
-            description: "Chưa đăng nhập iCloud, hoặc bản cài thiếu quyền iCloud (entitlements). Đăng nhập Apple ID ở Cài đặt iOS \u2192 tên của bạn \u2192 iCloud; nếu vẫn báo lỗi này, hãy cài lại bản build đã nhúng entitlements."
+            description: "Chưa đăng nhập iCloud, hoặc bản cài thiếu quyền iCloud (entitlements). Đăng nhập Apple ID ở Cài đặt iOS → tên của bạn → iCloud; nếu vẫn báo lỗi này, hãy cài lại bản build đã nhúng entitlements."
         )
     }
 
