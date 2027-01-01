@@ -384,6 +384,111 @@ actor WorkspaceStore {
         return result.sorted { $0.path.localizedStandardCompare($1.path) == .orderedAscending }
     }
 
+    /// Danh sách tệp trong thư mục riêng của một phiên (đường dẫn đầy đủ
+    /// theo gốc workspace, vd: Sessions/session-<digest>/note.txt).
+    func listSessionFiles(forSessionID sessionID: String) throws -> [FileEntry] {
+        let directory = try sessionWorkspaceDirectory(forSessionID: sessionID)
+        let prefix = try sessionWorkspacePath(forSessionID: sessionID)
+        var result: [FileEntry] = []
+        try appendFiles(at: directory, pathPrefix: prefix, skippingTopLevel: [], to: &result)
+        return result.sorted { $0.path.localizedStandardCompare($1.path) == .orderedAscending }
+    }
+
+    /// Xoá một tệp hoặc thư mục trong workspace theo đường dẫn tương đối từ
+    /// gốc. Từ chối các thư mục hệ thống của app (Attachments, mounts, ...)
+    /// và các thư mục gốc dùng chung (Skills, Sessions, ...) ở dạng đơn lẻ.
+    func deletePath(_ relativePath: String) throws {
+        try ensureRoot()
+        let parts = relativePath.split(separator: "/").map(String.init)
+        guard let first = parts.first else { throw WorkspaceError.invalidPath }
+        let protectedTopLevel: Set<String> = ["Attachments", "mounts", ".harness-mobile"]
+        let protectedRoots: Set<String> = [".dsh", ".agents", "Skills", "Sessions"]
+        if protectedTopLevel.contains(first) { throw WorkspaceError.invalidPath }
+        if parts.count == 1 && protectedRoots.contains(first) { throw WorkspaceError.invalidPath }
+        let url = try containedURL(for: relativePath, write: true)
+        guard fileManager.fileExists(atPath: url.path) else { throw WorkspaceError.notAFile }
+        try fileManager.removeItem(at: url)
+    }
+
+    /// Xoá một tệp hoặc thư mục bên trong thư mục riêng của phiên, theo
+    /// đường dẫn tương đối trong phiên. Không cho thoát ra ngoài thư mục
+    /// của phiên và không xoá chính thư mục phiên.
+    func deleteSessionEntry(forSessionID sessionID: String, relativePath: String) throws {
+        try ensureRoot()
+        let trimmed = relativePath.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !trimmed.isEmpty, !trimmed.hasPrefix("/"),
+              !trimmed.split(separator: "/").contains("..") else {
+            throw WorkspaceError.invalidPath
+        }
+        let sessionDir = try sessionWorkspaceDirectory(forSessionID: sessionID)
+        let candidate = sessionDir.appendingPathComponent(trimmed).standardizedFileURL
+        let sessionRoot = sessionDir.resolvingSymlinksInPath().standardizedFileURL
+        let resolved = candidate.resolvingSymlinksInPath().standardizedFileURL
+        guard Self.isContained(resolved, in: sessionRoot), resolved.path != sessionRoot.path else {
+            throw WorkspaceError.pathEscapesWorkspace
+        }
+        guard fileManager.fileExists(atPath: candidate.path) else { throw WorkspaceError.notAFile }
+        let values = try candidate.resourceValues(forKeys: [.isSymbolicLinkKey])
+        guard values.isSymbolicLink != true else { throw WorkspaceError.invalidPath }
+        try fileManager.removeItem(at: candidate)
+    }
+
+    /// Nhập tệp từ bên ngoài thẳng vào thư mục riêng của một phiên.
+    func importFile(from externalURL: URL, intoSessionID sessionID: String) throws -> FileEntry {
+        try ensureRoot()
+        let didAccess = externalURL.startAccessingSecurityScopedResource()
+        defer {
+            if didAccess {
+                externalURL.stopAccessingSecurityScopedResource()
+            }
+        }
+        let sourceValues = try externalURL.resourceValues(
+            forKeys: [.isRegularFileKey, .isSymbolicLinkKey, .fileSizeKey]
+        )
+        guard sourceValues.isRegularFile == true, sourceValues.isSymbolicLink != true else {
+            throw WorkspaceError.notAFile
+        }
+        guard let size = sourceValues.fileSize, size <= maximumReadableBytes else {
+            throw WorkspaceError.fileTooLarge(maximumReadableBytes)
+        }
+        let directory = try sessionWorkspaceDirectory(forSessionID: sessionID)
+        let safeName = Self.sanitizedFilename(externalURL.lastPathComponent)
+        var destination = directory.appendingPathComponent(safeName)
+        if fileManager.fileExists(atPath: destination.path) {
+            let ext = destination.pathExtension
+            let stem = destination.deletingPathExtension().lastPathComponent
+            var placed = false
+            for index in 2...999 {
+                let candidateName = ext.isEmpty ? "\(stem)-\(index)" : "\(stem)-\(index).\(ext)"
+                let candidate = directory.appendingPathComponent(candidateName)
+                if !fileManager.fileExists(atPath: candidate.path) {
+                    destination = candidate
+                    placed = true
+                    break
+                }
+            }
+            guard placed else { throw WorkspaceError.tooManyConflicts }
+        }
+        try fileManager.copyItem(at: externalURL, to: destination)
+        let resolved = destination.resolvingSymlinksInPath().standardizedFileURL
+        guard Self.isContained(resolved, in: directory.resolvingSymlinksInPath()) else {
+            try? fileManager.removeItem(at: destination)
+            throw WorkspaceError.pathEscapesWorkspace
+        }
+#if os(iOS)
+        try fileManager.setAttributes(
+            [.protectionKey: FileProtectionType.complete],
+            ofItemAtPath: destination.path
+        )
+#endif
+        let prefix = try sessionWorkspacePath(forSessionID: sessionID)
+        return FileEntry(
+            path: "\(prefix)/\(destination.lastPathComponent)",
+            size: Int64(size),
+            modifiedAt: .now
+        )
+    }
+
     func skillDocuments() throws -> [SkillDocument] {
         try ensureRoot()
         let roots: [(path: String, source: MobileSkillSource)] = [

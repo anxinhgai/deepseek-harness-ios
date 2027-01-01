@@ -58,7 +58,10 @@ struct WorkspaceView: View {
                     ForEach(model.workspaceFiles, id: \.path) { file in
                         WorkspaceFileRow(
                             file: file,
-                            onExport: { export(file) }
+                            onExport: { export(file) },
+                            onDelete: {
+                                Task { await model.deleteWorkspaceFile(path: file.path) }
+                            }
                         )
                     }
                 }
@@ -266,6 +269,11 @@ private struct WorkspaceMountRow: View {
             }
             .accessibilityLabel("Quản lý gắn kết \(mount.name)")
         }
+        .swipeActions(edge: .trailing, allowsFullSwipe: true) {
+            Button(role: .destructive, action: onRemove) {
+                Label("Gỡ thư mục", systemImage: "trash")
+            }
+        }
     }
 
     private var statusIcon: String {
@@ -314,6 +322,7 @@ private struct WorkspaceMountRow: View {
 private struct WorkspaceFileRow: View {
     let file: WorkspaceStore.FileEntry
     let onExport: () -> Void
+    let onDelete: () -> Void
 
     var body: some View {
         HStack(spacing: 10) {
@@ -341,6 +350,13 @@ private struct WorkspaceFileRow: View {
                     .frame(width: 44, height: 44)
             }
             .accessibilityLabel("Xuất \(file.path)")
+        }
+        .swipeActions(edge: .trailing, allowsFullSwipe: true) {
+            if !file.path.hasPrefix("mounts/") {
+                Button(role: .destructive, action: onDelete) {
+                    Label("Xóa", systemImage: "trash")
+                }
+            }
         }
     }
 }
@@ -389,6 +405,229 @@ struct HarnessDocumentPicker: UIViewControllerRepresentable {
 
         func documentPickerWasCancelled(_ controller: UIDocumentPickerViewController) {
             onCancel()
+        }
+    }
+}
+
+/// Workspace riêng của phiên đang mở: liệt kê tệp/thư mục AI tạo trong
+/// phiên này, vuốt để xóa, bấm vào tệp để mở/chia sẻ ra ngoài máy.
+struct SessionWorkspaceView: View {
+    @EnvironmentObject private var model: AppModel
+    @Environment(\.dismiss) private var dismiss
+
+    @State private var shareItem: ShareItem?
+    @State private var isImporterPresented = false
+    @State private var folderPendingDeletion: String?
+
+    var body: some View {
+        Group {
+            if model.sessionWorkspaceFiles.isEmpty {
+                HarnessContentUnavailableView(
+                    "Phiên này chưa có tệp nào",
+                    systemImage: "folder.badge.plus",
+                    description: Text("Tệp AI tạo trong phiên này sẽ nằm tại đây. Anh/chị cũng nhập được tệp vào từ nút + ở trên.")
+                )
+                .frame(maxWidth: .infinity, maxHeight: .infinity)
+            } else {
+                List {
+                    if !folders.isEmpty {
+                        Section("Thư mục") {
+                            ForEach(folders, id: \.self) { folder in
+                                folderRow(folder)
+                            }
+                        }
+                    }
+                    Section("Tệp") {
+                        ForEach(model.sessionWorkspaceFiles, id: \.path) { file in
+                            fileRow(file)
+                        }
+                    }
+                }
+                .listStyle(.insetGrouped)
+            }
+        }
+        .background(HarnessTheme.pageBackground)
+        .navigationTitle("Workspace của phiên")
+        .navigationBarTitleDisplayMode(.inline)
+        .toolbar {
+            ToolbarItem(placement: .topBarLeading) {
+                Button("Xong") { dismiss() }
+            }
+            ToolbarItem(placement: .topBarTrailing) {
+                Button {
+                    isImporterPresented = true
+                } label: {
+                    Image(systemName: "doc.badge.plus")
+                }
+                .accessibilityLabel("Nhập tệp vào workspace của phiên")
+            }
+        }
+        .task { await model.refreshSessionWorkspace() }
+        .refreshable { await model.refreshSessionWorkspace() }
+        .sheet(item: $shareItem) { item in
+            ActivityShareSheet(url: item.url)
+        }
+        .sheet(isPresented: $isImporterPresented) {
+            HarnessDocumentPicker(
+                allowedContentTypes: [.data],
+                allowsMultipleSelection: true
+            ) { urls in
+                isImporterPresented = false
+                Task {
+                    for url in urls {
+                        await model.importDocumentToSession(url)
+                    }
+                }
+            } onCancel: {
+                isImporterPresented = false
+            }
+        }
+        .confirmationDialog(
+            "Xóa thư mục này?",
+            isPresented: Binding(
+                get: { folderPendingDeletion != nil },
+                set: { presented in
+                    if !presented { folderPendingDeletion = nil }
+                }
+            ),
+            titleVisibility: .visible
+        ) {
+            if let folder = folderPendingDeletion {
+                Button("Xóa “\(lastComponent(folder))”", role: .destructive) {
+                    let target = folder
+                    folderPendingDeletion = nil
+                    Task { await model.deleteSessionWorkspaceEntry(relativePath: target) }
+                }
+            }
+            Button("Hủy", role: .cancel) { folderPendingDeletion = nil }
+        } message: {
+            Text("Toàn bộ tệp trong thư mục này của phiên sẽ bị xóa khỏi máy.")
+        }
+    }
+
+    private func folderRow(_ folder: String) -> some View {
+        HStack(spacing: 10) {
+            HarnessIconTile(systemImage: "folder.fill", tint: .orange, size: 32)
+            VStack(alignment: .leading, spacing: 2) {
+                Text(lastComponent(folder))
+                Text(folder)
+                    .font(.caption.monospaced())
+                    .foregroundStyle(.secondary)
+                    .lineLimit(1)
+            }
+            Spacer(minLength: 8)
+            Text("\(fileCount(in: folder)) tệp")
+                .font(.caption)
+                .foregroundStyle(.secondary)
+        }
+        .swipeActions(edge: .trailing, allowsFullSwipe: true) {
+            Button(role: .destructive) {
+                folderPendingDeletion = folder
+            } label: {
+                Label("Xóa thư mục", systemImage: "trash")
+            }
+        }
+        .accessibilityLabel("Thư mục \(folder), vuốt để xóa")
+    }
+
+    private func fileRow(_ file: WorkspaceStore.FileEntry) -> some View {
+        Button {
+            open(file)
+        } label: {
+            HStack(spacing: 10) {
+                HarnessIconTile(systemImage: Self.fileIcon(for: file.path), tint: .secondary, size: 32)
+                VStack(alignment: .leading, spacing: 2) {
+                    Text(lastComponent(file.path))
+                        .lineLimit(1)
+                    Text("\(relativePath(of: file.path)) · \(ByteCountFormatter.string(fromByteCount: file.size, countStyle: .file))")
+                        .font(.caption)
+                        .foregroundStyle(.secondary)
+                        .lineLimit(1)
+                }
+                Spacer(minLength: 8)
+                Image(systemName: "square.and.arrow.up")
+                    .foregroundStyle(.secondary)
+            }
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .swipeActions(edge: .trailing, allowsFullSwipe: true) {
+            Button(role: .destructive) {
+                Task {
+                    await model.deleteSessionWorkspaceEntry(
+                        relativePath: relativePath(of: file.path)
+                    )
+                }
+            } label: {
+                Label("Xóa", systemImage: "trash")
+            }
+        }
+        .accessibilityLabel("Tệp \(lastComponent(file.path)), chạm để mở, vuốt để xóa")
+    }
+
+    private func open(_ file: WorkspaceStore.FileEntry) {
+        Task {
+            do {
+                let data = try await model.workspaceFileData(path: file.path)
+                let tempURL = FileManager.default.temporaryDirectory
+                    .appendingPathComponent(
+                        "harness-\(UUID().uuidString.lowercased())-\(lastComponent(file.path))"
+                    )
+                try data.write(to: tempURL, options: [.atomic])
+                shareItem = ShareItem(url: tempURL)
+            } catch {
+                model.presentError(error)
+            }
+        }
+    }
+
+    private func relativePath(of path: String) -> String {
+        let parts = path.split(separator: "/")
+        if parts.count > 2, parts[0] == "Sessions", parts[1].hasPrefix("session-") {
+            return parts.dropFirst(2).joined(separator: "/")
+        }
+        return path
+    }
+
+    private func lastComponent(_ path: String) -> String {
+        (path as NSString).lastPathComponent
+    }
+
+    private var folders: [String] {
+        var set = Set<String>()
+        for file in model.sessionWorkspaceFiles {
+            let rel = relativePath(of: file.path)
+            var current = ""
+            for dir in rel.split(separator: "/").dropLast() {
+                current = current.isEmpty ? String(dir) : "\(current)/\(dir)"
+                set.insert(current)
+            }
+        }
+        return set.sorted { $0.localizedStandardCompare($1) == .orderedAscending }
+    }
+
+    private func fileCount(in folder: String) -> Int {
+        model.sessionWorkspaceFiles.filter {
+            relativePath(of: $0.path).hasPrefix(folder + "/")
+        }.count
+    }
+
+    private static func fileIcon(for path: String) -> String {
+        switch (path as NSString).pathExtension.lowercased() {
+        case "png", "jpg", "jpeg", "gif", "heic", "webp":
+            return "photo"
+        case "zip", "tar", "gz", "xz", "7z":
+            return "archivebox"
+        case "pdf":
+            return "doc.richtext"
+        case "swift", "m", "h", "c", "cpp", "py", "js", "ts", "json", "sh", "html", "css", "x":
+            return "chevron.left.forwardslash.chevron.right"
+        case "mp3", "wav", "m4a", "aac":
+            return "music.note"
+        case "mp4", "mov", "m4v":
+            return "film"
+        default:
+            return "doc.text"
         }
     }
 }

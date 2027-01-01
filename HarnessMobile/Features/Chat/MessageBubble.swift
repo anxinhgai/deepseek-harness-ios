@@ -9,6 +9,8 @@ struct MessageBubble: View, Equatable {
     let onEditUserMessage: (AgentMessage) -> Void
     let onToggleFeedback: (UUID, MessageFeedbackRating) -> Void
     let onUpdateFeedbackNote: (UUID, String) -> Void
+    let workspaceFiles: [WorkspaceStore.FileEntry]
+    let onOpenWorkspaceFile: (WorkspaceStore.FileEntry) -> Void
 
     @State private var feedbackNoteEditor: FeedbackNoteEditor?
     @State private var visibleToolCallLimit = 4
@@ -97,6 +99,14 @@ struct MessageBubble: View, Equatable {
                         source: message.content,
                         documentID: "message-\(message.id.uuidString)"
                     )
+
+                    if message.role == .assistant {
+                        WorkspaceFileCardsView(
+                            messageText: message.content,
+                            files: workspaceFiles,
+                            onOpen: onOpenWorkspaceFile
+                        )
+                    }
                 }
 
                 if message.role == .tool {
@@ -345,6 +355,7 @@ struct MessageBubble: View, Equatable {
         lhs.message == rhs.message
             && lhs.canRerunUserMessage == rhs.canRerunUserMessage
             && lhs.retryUserMessageID == rhs.retryUserMessageID
+            && lhs.workspaceFiles == rhs.workspaceFiles
     }
 }
 
@@ -554,5 +565,137 @@ private struct ReasoningDisclosure: View {
         }
         guard value.count > 160 else { return value }
         return String(value.prefix(160)) + "…"
+    }
+}
+
+struct ShareItem: Identifiable {
+    let id = UUID()
+    let url: URL
+}
+
+struct ActivityShareSheet: UIViewControllerRepresentable {
+    let url: URL
+
+    func makeUIViewController(context: Context) -> UIActivityViewController {
+        UIActivityViewController(activityItems: [url], applicationActivities: nil)
+    }
+
+    func updateUIViewController(_ uiViewController: UIActivityViewController, context: Context) {}
+}
+
+/// Thẻ tải tệp kiểu Gemini: khi AI nhắc tới tệp có thật trong workspace,
+/// hiện thẻ tên tệp + loại + dung lượng và nút "Mở" để lưu/chia sẻ ra máy.
+private struct WorkspaceFileCardsView: View {
+    let messageText: String
+    let files: [WorkspaceStore.FileEntry]
+    let onOpen: (WorkspaceStore.FileEntry) -> Void
+
+    var body: some View {
+        let matched = Self.matchedFiles(in: messageText, files: files)
+        if !matched.isEmpty {
+            VStack(alignment: .leading, spacing: 8) {
+                ForEach(matched, id: \.path) { file in
+                    fileCard(file)
+                }
+            }
+        }
+    }
+
+    private func fileCard(_ file: WorkspaceStore.FileEntry) -> some View {
+        let name = (file.path as NSString).lastPathComponent
+        let ext = (file.path as NSString).pathExtension.uppercased()
+        let sizeText = ByteCountFormatter.string(fromByteCount: file.size, countStyle: .file)
+        return HStack(spacing: 10) {
+            HarnessIconTile(systemImage: Self.fileIcon(for: file.path), tint: .accentColor, size: 36)
+            VStack(alignment: .leading, spacing: 2) {
+                Text(name)
+                    .font(.subheadline.weight(.medium))
+                    .lineLimit(1)
+                Text(ext.isEmpty ? sizeText : "\(ext) · \(sizeText)")
+                    .font(.caption)
+                    .foregroundStyle(.secondary)
+                    .lineLimit(1)
+            }
+            Spacer(minLength: 8)
+            Button("Mở") {
+                onOpen(file)
+            }
+            .font(.subheadline.weight(.semibold))
+            .buttonStyle(.borderedProminent)
+            .controlSize(.small)
+            .accessibilityLabel("Mở tệp \(name)")
+            .accessibilityIdentifier("open-workspace-file-\(name)")
+        }
+        .padding(12)
+        .background(
+            Color(uiColor: .secondarySystemBackground),
+            in: RoundedRectangle(cornerRadius: 14, style: .continuous)
+        )
+        .overlay {
+            RoundedRectangle(cornerRadius: 14, style: .continuous)
+                .stroke(Color(uiColor: .separator).opacity(0.5), lineWidth: 0.5)
+        }
+    }
+
+    /// Tìm trong nội dung tin nhắn các đường dẫn tệp có thật: dạng
+    /// `/workspace/<path>`, đường dẫn tương đối đầy đủ, hoặc tên tệp thuần
+    /// trùng với tệp trong workspace. Tối đa 4 thẻ, không trùng lặp.
+    static func matchedFiles(
+        in text: String,
+        files: [WorkspaceStore.FileEntry]
+    ) -> [WorkspaceStore.FileEntry] {
+        guard !files.isEmpty, !text.isEmpty else { return [] }
+        let byPath = Dictionary(files.map { ($0.path, $0) }, uniquingKeysWith: { first, _ in first })
+        let byName = Dictionary(
+            files.map { ((($0.path as NSString).lastPathComponent), $0) },
+            uniquingKeysWith: { first, _ in first }
+        )
+        var found: [WorkspaceStore.FileEntry] = []
+        var seen: Set<String> = []
+        let separators = CharacterSet.whitespacesAndNewlines.union(
+            CharacterSet(charactersIn: "\"'`()[]{}<>")
+        )
+        for token in text.split(whereSeparator: { separators.contains($0) }) {
+            var candidate = String(token).trimmingCharacters(in: CharacterSet(charactersIn: ".,;:"))
+            if candidate.hasPrefix("/workspace/") {
+                candidate = String(candidate.dropFirst("/workspace/".count))
+            } else if candidate.hasPrefix("workspace/") {
+                candidate = String(candidate.dropFirst("workspace/".count))
+            }
+            candidate = candidate.trimmingCharacters(in: CharacterSet(charactersIn: ".,;:"))
+            guard !candidate.isEmpty else { continue }
+            if let file = byPath[candidate], seen.insert(file.path).inserted {
+                found.append(file)
+            } else if candidate.contains("/"),
+                      let file = files.first(where: { $0.path.hasSuffix("/" + candidate) }),
+                      seen.insert(file.path).inserted {
+                found.append(file)
+            } else if !candidate.contains("/"), candidate.contains("."),
+                      let file = byName[candidate],
+                      seen.insert(file.path).inserted {
+                found.append(file)
+            }
+            if found.count >= 4 { break }
+        }
+        return found
+    }
+
+    static func fileIcon(for path: String) -> String {
+        switch (path as NSString).pathExtension.lowercased() {
+        case "png", "jpg", "jpeg", "gif", "heic", "webp":
+            return "photo"
+        case "zip", "tar", "gz", "xz", "7z", "deb", "ipa":
+            return "archivebox"
+        case "pdf":
+            return "doc.richtext"
+        case "swift", "m", "h", "c", "cpp", "py", "js", "ts", "json", "sh", "html", "css", "x", "plist":
+            return "chevron.left.forwardslash.chevron.right"
+        case "mp3", "wav", "m4a", "aac":
+            return "music.note"
+        case "mp4", "mov", "m4v":
+            return "film"
+        default:
+            return "doc.text"
+        }
     }
 }

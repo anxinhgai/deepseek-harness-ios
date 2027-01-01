@@ -9,7 +9,6 @@ struct ChatView: View {
     @State private var conversationMode = ConversationMode.chat
     @StateObject private var trajectoryState = TrajectoryViewState()
     @State private var draft = ""
-    @State private var selectedPhotos: [PhotosPickerItem] = []
     @State private var isQuickControlsPresented = false
     @State private var isModelEffortSheetPresented = false
     @State private var isSessionsSheetPresented = false
@@ -23,6 +22,8 @@ struct ChatView: View {
     @State private var isSettingsPresented = false
     @State private var isJobsPresented = false
     @State private var isSessionOptionsPresented = false
+    @State private var isSessionWorkspacePresented = false
+    @State private var shareItem: ShareItem?
     @State private var isSchedulePanelPresented = false
     @State private var isExportFormatPresented = false
     @State private var pendingSheetAfterDismissal: DeferredChatSheet?
@@ -92,29 +93,33 @@ struct ChatView: View {
         .accessibilityLabel("Chọn mô hình, hiện tại \(model.effectiveConfiguration.model)")
     }
 
-    private func loadSelectedPhotos(_ items: [PhotosPickerItem]) async {
-        guard !items.isEmpty else { return }
-        for item in items {
+    private func stagePickedPhotos(_ datas: [Data]) async {
+        for data in datas {
+            // Chuan hoa ve JPEG de tuong thich anh HEIC/chup man hinh khi dinh kem.
+            let stagedData: Data
+            if let image = UIImage(data: data),
+               let jpegData = image.jpegData(compressionQuality: 0.85) {
+                stagedData = jpegData
+            } else {
+                stagedData = data
+            }
+            await model.stageImage(stagedData)
+        }
+    }
+
+    private func openWorkspaceFile(_ file: WorkspaceStore.FileEntry) {
+        Task {
             do {
-                guard let data = try await item.loadTransferable(type: Data.self) else {
-                    throw CameraPickerError.noImageData
-                }
-                // Chuan hoa ve JPEG de tuong thich anh HEIC/chup man hinh khi dinh kem.
-                let stagedData: Data
-                if let image = UIImage(data: data),
-                   let jpegData = image.jpegData(compressionQuality: 0.85) {
-                    stagedData = jpegData
-                } else {
-                    stagedData = data
-                }
-                await model.stageImage(stagedData)
-            } catch is CancellationError {
-                break
+                let data = try await model.workspaceFileData(path: file.path)
+                let filename = (file.path as NSString).lastPathComponent
+                let tempURL = FileManager.default.temporaryDirectory
+                    .appendingPathComponent("harness-\(UUID().uuidString.lowercased())-\(filename)")
+                try data.write(to: tempURL, options: [.atomic])
+                shareItem = ShareItem(url: tempURL)
             } catch {
                 model.presentError(error)
             }
         }
-        selectedPhotos = []
     }
 
     private var scaffold: some View {
@@ -150,7 +155,10 @@ struct ChatView: View {
             }
 
             ToolbarItem(placement: .topBarTrailing) {
-                sessionOptionsButton
+                HStack(spacing: 2) {
+                    sessionWorkspaceButton
+                    sessionOptionsButton
+                }
             }
 
         }
@@ -180,10 +188,7 @@ struct ChatView: View {
         .onChange(of: model.activeSessionID) { _ in
             consumePendingDraft()
             Task { await model.refreshVisibleJobs() }
-        }
-        .task(id: selectedPhotos.count) {
-            let items = selectedPhotos
-            await loadSelectedPhotos(items)
+            Task { await model.refreshSessionWorkspace() }
         }
         .sheet(isPresented: $isFileImporterPresented) {
             HarnessDocumentPicker(
@@ -219,6 +224,17 @@ struct ChatView: View {
                 }
             }
             .ignoresSafeArea()
+            .interactiveDismissDisabled(true)
+        }
+        .sheet(isPresented: $isSessionWorkspacePresented) {
+            NavigationStack {
+                SessionWorkspaceView()
+            }
+            .presentationDetents([.medium, .large])
+            .presentationDragIndicator(.visible)
+        }
+        .sheet(item: $shareItem) { item in
+            ActivityShareSheet(url: item.url)
         }
         .sheet(isPresented: $isSettingsPresented) {
             NavigationStack {
@@ -468,6 +484,18 @@ struct ChatView: View {
         }
     }
 
+    private var sessionWorkspaceButton: some View {
+        Button {
+            isSessionWorkspacePresented = true
+        } label: {
+            Image(systemName: "folder")
+                .imageScale(.large)
+                .frame(width: 44, height: 44)
+        }
+        .accessibilityLabel("Workspace của phiên")
+        .accessibilityIdentifier("chat-session-workspace-button")
+    }
+
     private var sessionOptionsButton: some View {
         Button {
             isSessionOptionsPresented = true
@@ -497,7 +525,8 @@ struct ChatView: View {
         ConversationScroller(
             model: model,
             onStartInput: { isInputFocused = true },
-            onEditUserMessage: beginEditingUserMessage
+            onEditUserMessage: beginEditingUserMessage,
+            onOpenWorkspaceFile: { file in openWorkspaceFile(file) }
         )
         .safeAreaInset(edge: .bottom) {
             VStack(spacing: 0) {
@@ -505,7 +534,6 @@ struct ChatView: View {
 
                 ChatInputBar(
                     draft: $draft,
-                    selectedPhotos: $selectedPhotos,
                     isRunning: model.isRunning,
                     isSubmitting: model.isSubmitting,
                     submissionStatus: model.submissionStatus,
@@ -525,6 +553,9 @@ struct ChatView: View {
                     },
                     onPickFile: {
                         isFileImporterPresented = true
+                    },
+                    onPickPhotos: { datas in
+                        Task { await stagePickedPhotos(datas) }
                     },
                     onStartInput: { isInputFocused = true },
                     onShowCommands: showCommands,
@@ -881,6 +912,7 @@ private struct ConversationScroller: View {
     let model: AppModel
     let onStartInput: () -> Void
     let onEditUserMessage: (AgentMessage) -> Void
+    let onOpenWorkspaceFile: (WorkspaceStore.FileEntry) -> Void
 
     @State private var renderedMessageLimit = 80 // được cập nhật theo model.effectiveRenderedMessageLimit
     @State private var renderedMessages: [AgentMessage] = []
@@ -918,7 +950,9 @@ private struct ConversationScroller: View {
                     onRetryUserMessage: model.retryFromUserMessage,
                     onEditUserMessage: onEditUserMessage,
                     onToggleFeedback: model.toggleMessageFeedback,
-                    onUpdateFeedbackNote: model.updateMessageFeedbackNote
+                    onUpdateFeedbackNote: model.updateMessageFeedbackNote,
+                    workspaceFiles: model.workspaceFiles,
+                    onOpenWorkspaceFile: onOpenWorkspaceFile
                 )
                 .padding(.horizontal)
                 .padding(.top, 12)
@@ -1033,6 +1067,8 @@ private struct ConversationTimeline: View {
     let onEditUserMessage: (AgentMessage) -> Void
     let onToggleFeedback: (UUID, MessageFeedbackRating) -> Void
     let onUpdateFeedbackNote: (UUID, String) -> Void
+    let workspaceFiles: [WorkspaceStore.FileEntry]
+    let onOpenWorkspaceFile: (WorkspaceStore.FileEntry) -> Void
 
     var body: some View {
         LazyVStack(spacing: 14) {
@@ -1099,7 +1135,9 @@ private struct ConversationTimeline: View {
                         onRetryUserMessage: onRetryUserMessage,
                         onEditUserMessage: onEditUserMessage,
                         onToggleFeedback: onToggleFeedback,
-                        onUpdateFeedbackNote: onUpdateFeedbackNote
+                        onUpdateFeedbackNote: onUpdateFeedbackNote,
+                        workspaceFiles: workspaceFiles,
+                        onOpenWorkspaceFile: onOpenWorkspaceFile
                     )
                     .equatable()
 

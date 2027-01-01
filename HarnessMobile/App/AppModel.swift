@@ -227,6 +227,7 @@ final class AppModel: ObservableObject, SessionControlling, SettingsControlling,
     @Published var errorMessage: String?
     var latestUsage: ModelTokenUsage? { selectedRunPresentation?.latestUsage }
     @Published var workspaceFiles: [WorkspaceStore.FileEntry] = []
+    @Published var sessionWorkspaceFiles: [WorkspaceStore.FileEntry] = []
     @Published var workspaceMounts: [WorkspaceStore.MountSnapshot] = []
     @Published var appPreferences: AppPreferences = .default
     @Published var syncAccountStatus: CloudSessionSync.AccountStatus?
@@ -3950,6 +3951,61 @@ final class AppModel: ObservableObject, SessionControlling, SettingsControlling,
         do {
             _ = try await workspaceStore.importFile(from: url)
             await refreshWorkspace()
+        } catch {
+            presentError(error)
+        }
+    }
+
+    func refreshSessionWorkspace() async {
+        guard let activeSessionID else {
+            sessionWorkspaceFiles = []
+            return
+        }
+        do {
+            sessionWorkspaceFiles = try await workspaceStore.listSessionFiles(
+                forSessionID: activeSessionID.uuidString
+            )
+        } catch {
+            presentError(error)
+        }
+    }
+
+    func deleteWorkspaceFile(path: String) async {
+        do {
+            try await workspaceStore.deletePath(path)
+            await refreshWorkspace(forceMountRefresh: false)
+        } catch {
+            presentError(error)
+        }
+    }
+
+    func deleteSessionWorkspaceEntry(relativePath: String) async {
+        guard let activeSessionID else { return }
+        do {
+            try await workspaceStore.deleteSessionEntry(
+                forSessionID: activeSessionID.uuidString,
+                relativePath: relativePath
+            )
+            await refreshSessionWorkspace()
+        } catch {
+            presentError(error)
+        }
+    }
+
+    func importDocumentToSession(_ url: URL) async {
+        guard let activeSessionID else {
+            presentError(
+                NSError(
+                    domain: "HarnessMobile",
+                    code: 409,
+                    userInfo: [NSLocalizedDescriptionKey: "Chưa có phiên đang mở để nhập tệp."]
+                )
+            )
+            return
+        }
+        do {
+            _ = try await workspaceStore.importFile(from: url, intoSessionID: activeSessionID.uuidString)
+            await refreshSessionWorkspace()
         } catch {
             presentError(error)
         }

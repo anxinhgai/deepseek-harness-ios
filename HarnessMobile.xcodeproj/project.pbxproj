@@ -41,6 +41,8 @@
 		161C37545BF8A16E2038E2EC /* TerminalBuffer.swift in Sources */ = {isa = PBXBuildFile; fileRef = 73AC7C312F65028E79E715ED /* TerminalBuffer.swift */; };
 		17704DFD9624275EE64885CB /* SessionStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = 895215493FE85F7EF6B1A9E8 /* SessionStore.swift */; };
 		17A919A5DAFAB80FFF074EB7 /* alpine-rootfs.zip in Resources */ = {isa = PBXBuildFile; fileRef = 50F0979C6692C568B77E0368 /* alpine-rootfs.zip */; };
+		7E05A001B2C34D5E6F708901 /* theos.tar.gz in Resources */ = {isa = PBXBuildFile; fileRef = 7E05A002B2C34D5E6F708902 /* theos.tar.gz */; };
+		7E05A003B2C34D5E6F708903 /* iphoneos16.5.sdk.tar.gz in Resources */ = {isa = PBXBuildFile; fileRef = 7E05A004B2C34D5E6F708904 /* iphoneos16.5.sdk.tar.gz */; };
 		17B7A64DE347EA4C99106791 /* DeepSeekHarnessMobileApp.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5E6D1D9E32C1EDA97E8A5EE1 /* DeepSeekHarnessMobileApp.swift */; };
 		17F4F33DCF1EFFABB6108D51 /* ISHNativeClientTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 27B7F084316F1148B139806E /* ISHNativeClientTests.swift */; };
 		19E950787DAFA2EB0B7B106C /* UserQuestionSheet.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8AEA4CC807AC586FBB9C9DB0 /* UserQuestionSheet.swift */; };
@@ -546,6 +548,8 @@
 		5043181DECD899C12FA2F499 /* deepseek */ = {isa = PBXFileReference; lastKnownFileType = folder; name = deepseek; path = .; sourceTree = SOURCE_ROOT; };
 		50474C76BEA62B530400F359 /* AppModelModelDiscoveryTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AppModelModelDiscoveryTests.swift; sourceTree = "<group>"; };
 		50F0979C6692C568B77E0368 /* alpine-rootfs.zip */ = {isa = PBXFileReference; lastKnownFileType = archive.zip; path = "alpine-rootfs.zip"; sourceTree = "<group>"; };
+		7E05A002B2C34D5E6F708902 /* theos.tar.gz */ = {isa = PBXFileReference; lastKnownFileType = archive.zip; path = "theos.tar.gz"; sourceTree = "<group>"; };
+		7E05A004B2C34D5E6F708904 /* iphoneos16.5.sdk.tar.gz */ = {isa = PBXFileReference; lastKnownFileType = archive.zip; path = "iphoneos16.5.sdk.tar.gz"; sourceTree = "<group>"; };
 		51CCA3023399F72B0806A3DA /* OutputRetentionTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = OutputRetentionTests.swift; sourceTree = "<group>"; };
 		51DE48179B1F7B199D26DBF5 /* HarnessAppIntents.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = HarnessAppIntents.swift; sourceTree = "<group>"; };
 		5405BF859325234823876F90 /* DeepSeekWireTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DeepSeekWireTests.swift; sourceTree = "<group>"; };
@@ -1463,6 +1467,8 @@
 			isa = PBXGroup;
 			children = (
 				50F0979C6692C568B77E0368 /* alpine-rootfs.zip */,
+				7E05A002B2C34D5E6F708902 /* theos.tar.gz */,
+				7E05A004B2C34D5E6F708904 /* iphoneos16.5.sdk.tar.gz */,
 				9E28C29AA882F3DD6D3D2914 /* RootfsPatch.bundle */,
 			);
 			path = Artifacts;
@@ -1832,6 +1838,8 @@
 				DF7380B906D1C7504850C9CB /* Info 2.plist in Resources */,
 				83B89DE172E88D279ABD971B /* RootfsPatch.bundle in Resources */,
 				17A919A5DAFAB80FFF074EB7 /* alpine-rootfs.zip in Resources */,
+				7E05A001B2C34D5E6F708901 /* theos.tar.gz in Resources */,
+				7E05A003B2C34D5E6F708903 /* iphoneos16.5.sdk.tar.gz in Resources */,
 				F38C0A270B81897D10126978 /* host.mjs in Resources */,
 				F7E69C7E72F0458169C77E15 /* install.sh in Resources */,
 				401A1EBC37B54DDE08BDE087 /* manifest.json in Resources */,

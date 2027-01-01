@@ -76,6 +76,22 @@ jobs:
           ./Scripts/fix-for-free-signing.sh $ARGS
           git diff --stat
 
+      - name: Download bundled Theos + iOS SDK (offline install)
+        run: |
+          set -euo pipefail
+          mkdir -p Vendor/OpenMinisISH/Artifacts
+          curl -fsSL -o Vendor/OpenMinisISH/Artifacts/theos.tar.gz https://codeload.github.com/theos/theos/tar.gz/refs/heads/master
+          curl -fsSL -o /tmp/iPhoneOS16.5.sdk.tar.xz https://github.com/theos/sdks/releases/download/master-146e41f/iPhoneOS16.5.sdk.tar.xz
+          if command -v xz >/dev/null 2>&1; then
+            xz -dc /tmp/iPhoneOS16.5.sdk.tar.xz | gzip -9 > Vendor/OpenMinisISH/Artifacts/iphoneos16.5.sdk.tar.gz
+          else
+            python3 - <<'PYEOF'
+          import lzma, gzip, shutil
+          with lzma.open("/tmp/iPhoneOS16.5.sdk.tar.xz", "rb") as src, gzip.open("Vendor/OpenMinisISH/Artifacts/iphoneos16.5.sdk.tar.gz", "wb", compresslevel=9) as dst:
+              shutil.copyfileobj(src, dst, length=1024 * 1024)
+          PYEOF
+          fi
+          ls -lh Vendor/OpenMinisISH/Artifacts/theos.tar.gz Vendor/OpenMinisISH/Artifacts/iphoneos16.5.sdk.tar.gz
       - name: Build IPA unsigned
         shell: bash
         run: |

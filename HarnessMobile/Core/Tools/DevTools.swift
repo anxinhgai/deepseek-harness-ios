@@ -611,7 +611,7 @@ struct TheosInstallTool: LocalAgentTool {
     let store: WorkspaceStore
     let definition = ModelToolDefinition(
         name: "theos_install",
-        description: "Cài Theos (bộ công cụ build tweak .deb/.ipa/.dylib cho iOS) vào Linux iSH nhúng của app: cài gói cần thiết và clone theos vào /workspace/.theos. Chạy trên máy, không cần mạng từ phía app (iSH tự tải gói).",
+        description: "Cài Theos (bộ công cụ build tweak .deb/.ipa/.dylib cho iOS) vào Linux iSH nhúng của app: ưu tiên dùng bản Theos + SDK iOS đóng gói sẵn trong app (bung tại /workspace/.theos, không cần mạng); nếu không có bản đóng gói thì mới cài gói và clone từ GitHub. Chạy trên máy.",
         parameters: devObject([:], required: [])
     )
     let risk: ToolRisk = .sideEffect
@@ -623,15 +623,51 @@ struct TheosInstallTool: LocalAgentTool {
     }
     func execute(arguments: [String: JSONValue]) async throws -> String {
         try validate(arguments: arguments)
+        // Nap ban Theos + SDK dong goi san trong app (neu co) vao workspace
+        // de guest iSH thay o /workspace/.theos-bundle/ va bung ngay,
+        // khong can mang cho phan nay.
+        if let rootURL = try? await store.rootURL() {
+            let bundleDirectory = rootURL.appendingPathComponent(".theos-bundle", isDirectory: true)
+            try? FileManager.default.createDirectory(at: bundleDirectory, withIntermediateDirectories: true)
+            let bundledFiles: [(String, String)] = [
+                ("theos", "theos.tar.gz"),
+                ("iphoneos16.5.sdk", "iphoneos16.5.sdk.tar.gz")
+            ]
+            for (resource, fileName) in bundledFiles {
+                guard let source = Bundle.main.url(forResource: resource, withExtension: "tar.gz") else { continue }
+                let destination = bundleDirectory.appendingPathComponent(fileName)
+                let sourceSize = (try? FileManager.default.attributesOfItem(atPath: source.path)[.size] as? NSNumber)?.int64Value
+                let destinationSize = (try? FileManager.default.attributesOfItem(atPath: destination.path)[.size] as? NSNumber)?.int64Value
+                if sourceSize != nil, sourceSize == destinationSize { continue }
+                try? FileManager.default.removeItem(at: destination)
+                try? FileManager.default.copyItem(at: source, to: destination)
+            }
+        }
         let script = """
         set -e
         cd /workspace
-        if [ -d .theos ]; then echo "Theos đã có sẵn tại /workspace/.theos"; exit 0; fi
-        apk add --no-cache git perl make coreutils dpkg zip unzip 2>/dev/null || apk add --no-cache git perl make coreutils zip unzip
-        git clone --depth 1 https://github.com/theos/theos.git .theos
-        echo "Đã cài Theos vào /workspace/.theos"
+        if [ -d .theos/makefiles ]; then echo "Theos da co san tai /workspace/.theos"; rm -rf .theos-bundle; exit 0; fi
+        if [ -f .theos-bundle/theos.tar.gz ]; then
+          rm -rf .theos .theos-tmp
+          mkdir -p .theos .theos-tmp
+          tar -xzf .theos-bundle/theos.tar.gz -C .theos-tmp
+          for dir in .theos-tmp/*/; do mv "$dir"* .theos/ 2>/dev/null || true; done
+          rm -rf .theos-tmp
+          if [ -f .theos-bundle/iphoneos16.5.sdk.tar.gz ]; then
+            mkdir -p .theos/sdks
+            tar -xzf .theos-bundle/iphoneos16.5.sdk.tar.gz -C .theos/sdks
+          fi
+          command -v make >/dev/null 2>&1 || apk add --no-cache make perl coreutils 2>/dev/null || true
+          command -v dpkg >/dev/null 2>&1 || apk add --no-cache dpkg 2>/dev/null || true
+          rm -rf .theos-bundle
+          echo "Da cai Theos tu ban dong goi san trong app vao /workspace/.theos"
+        else
+          apk add --no-cache git perl make coreutils dpkg zip unzip 2>/dev/null || apk add --no-cache git perl make coreutils zip unzip
+          git clone --depth 1 https://github.com/theos/theos.git .theos
+          echo "Da cai Theos vao /workspace/.theos"
+        fi
         """
-        return try await ISHCommandRunner.shared.run(store: store, command: script, timeout: 900)
+        return try await ISHCommandRunner.shared.run(store: store, command: script, timeout: 1800)
     }
 }
 

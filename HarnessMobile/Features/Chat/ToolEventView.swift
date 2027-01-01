@@ -19,8 +19,13 @@ struct ToolEventTreeView: View {
                 .buttonStyle(.plain)
             }
 
-            ForEach(visibleEvents) { event in
-                ToolEventNodeView(event: event, isLive: isLive)
+            ForEach(displayRows) { row in
+                switch row {
+                case let .single(event):
+                    ToolEventNodeView(event: event, isLive: isLive)
+                case let .commands(group):
+                    ShellCommandGroupView(events: group, isLive: isLive)
+                }
             }
         }
         .accessibilityElement(children: .contain)
@@ -33,6 +38,106 @@ struct ToolEventTreeView: View {
 
     private var hiddenEventCount: Int {
         showsAllEvents ? 0 : max(0, events.count - visibleEvents.count)
+    }
+
+    /// Gom các lệnh iSH/bash chạy liên tiếp thành một nhóm thu gọn mặc định,
+    /// tránh một hàng dài card lệnh làm chậm và rối màn hình chat.
+    private var displayRows: [DisplayRow] {
+        var rows: [DisplayRow] = []
+        var pending: [AgentToolEvent] = []
+        func flush() {
+            if pending.count >= 2 {
+                rows.append(.commands(pending))
+            } else if let first = pending.first {
+                rows.append(.single(first))
+            }
+            pending.removeAll()
+        }
+        for event in visibleEvents {
+            if Self.isShellCommand(event) {
+                pending.append(event)
+            } else {
+                flush()
+                rows.append(.single(event))
+            }
+        }
+        flush()
+        return rows
+    }
+
+    private static func isShellCommand(_ event: AgentToolEvent) -> Bool {
+        let name = event.name.lowercased()
+        return name == "shell_execute"
+            || name.hasPrefix("ish_")
+            || name.contains("bash")
+            || name.contains("shell")
+            || name.contains("terminal")
+    }
+
+    private enum DisplayRow: Identifiable {
+        case single(AgentToolEvent)
+        case commands([AgentToolEvent])
+
+        var id: String {
+            switch self {
+            case let .single(event):
+                return "event-\(event.id.uuidString)"
+            case let .commands(group):
+                return "commands-\(group.first?.id.uuidString ?? "")-\(group.count)"
+            }
+        }
+    }
+}
+
+/// Một nhóm lệnh terminal chạy liên tiếp: mặc định thu gọn thành một hàng,
+/// chạm vào để mở xem từng lệnh (kiểu "Ran commands" của Gemini CLI).
+private struct ShellCommandGroupView: View {
+    let events: [AgentToolEvent]
+    let isLive: Bool
+
+    @State private var isExpanded = false
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 8) {
+            Button {
+                withAnimation(.easeInOut(duration: 0.2)) {
+                    isExpanded.toggle()
+                }
+            } label: {
+                HStack(spacing: 8) {
+                    Image(systemName: "terminal")
+                        .font(.subheadline.weight(.semibold))
+                    Text("Đã chạy \(events.count) lệnh")
+                        .font(.subheadline.weight(.medium))
+                    Spacer(minLength: 8)
+                    Image(systemName: isExpanded ? "chevron.up" : "chevron.down")
+                        .font(.caption.weight(.semibold))
+                        .foregroundStyle(.secondary)
+                }
+                .foregroundStyle(.primary)
+                .padding(.horizontal, 12)
+                .padding(.vertical, 9)
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .background(
+                    Color(uiColor: .secondarySystemBackground),
+                    in: RoundedRectangle(cornerRadius: 12, style: .continuous)
+                )
+                .contentShape(Rectangle())
+            }
+            .buttonStyle(.plain)
+            .accessibilityLabel("Nhóm \(events.count) lệnh terminal")
+            .accessibilityValue(isExpanded ? "Đã mở" : "Đã thu gọn")
+            .accessibilityIdentifier("shell-command-group")
+
+            if isExpanded {
+                VStack(alignment: .leading, spacing: 8) {
+                    ForEach(events) { event in
+                        ToolEventNodeView(event: event, isLive: isLive)
+                    }
+                }
+                .padding(.leading, 8)
+            }
+        }
     }
 }
 

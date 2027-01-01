@@ -311,27 +311,7 @@ private struct NativeMarkdownBlockView: View {
                     .frame(maxWidth: .infinity, alignment: .leading)
             }
         case let .code(text):
-            ZStack(alignment: .topTrailing) {
-                ScrollView(.horizontal) {
-                    Text(text)
-                        .font(.body.monospaced())
-                        .textSelection(.enabled)
-                        .padding(10)
-                }
-                .background(HarnessTheme.surface, in: RoundedRectangle(cornerRadius: HarnessTheme.Radius.small, style: .continuous))
-                Button {
-                    UIPasteboard.general.string = text
-                } label: {
-                    Label("Sao chép khối", systemImage: "doc.on.doc")
-                        .font(.caption2.weight(.medium))
-                        .padding(.horizontal, 8)
-                        .padding(.vertical, 4)
-                        .background(.ultraThinMaterial, in: Capsule())
-                }
-                .buttonStyle(.plain)
-                .accessibilityIdentifier("copy-code-block-\(item.id)")
-                .padding(6)
-            }
+            MarkdownCodeBlockView(text: text, blockID: "\(item.id)")
         case let .table(table):
             NativeMarkdownTableView(
                 table: table,
@@ -529,5 +509,96 @@ private extension NativeMarkdownTableAlignment {
         case .center: .center
         case .trailing: .trailing
         }
+    }
+}
+
+/// Khung khối mã kiểu Gemini: thẻ tối bo tròn, hàng tiêu đề chứa nhãn ngôn
+/// ngữ bên trái và nút Sao chép bên phải (nằm trên hàng riêng, không đè lên
+/// nội dung như bản ZStack trước đây).
+private struct MarkdownCodeBlockView: View {
+    let text: String
+    let blockID: String
+
+    @State private var copied = false
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 0) {
+            HStack(spacing: 6) {
+                Text(Self.languageLabel(for: text))
+                    .font(.caption2.weight(.medium))
+                    .foregroundStyle(Color.white.opacity(0.65))
+                    .lineLimit(1)
+                Spacer(minLength: 8)
+                Button {
+                    UIPasteboard.general.string = text
+                    copied = true
+                    Task { @MainActor in
+                        try? await Task.sleep(for: .milliseconds(1_600))
+                        copied = false
+                    }
+                } label: {
+                    HStack(spacing: 4) {
+                        Image(systemName: copied ? "checkmark" : "doc.on.doc")
+                        Text(copied ? "Đã chép" : "Sao chép")
+                    }
+                    .font(.caption2.weight(.medium))
+                    .padding(.horizontal, 8)
+                    .padding(.vertical, 4)
+                    .background(Color.white.opacity(0.14), in: Capsule())
+                }
+                .buttonStyle(.plain)
+                .foregroundStyle(Color.white)
+                .accessibilityIdentifier("copy-code-block-\(blockID)")
+                .accessibilityLabel(copied ? "Đã sao chép khối mã" : "Sao chép khối mã")
+            }
+            .padding(.horizontal, 12)
+            .padding(.top, 8)
+            .padding(.bottom, 2)
+
+            ScrollView(.horizontal) {
+                Text(text)
+                    .font(.body.monospaced())
+                    .foregroundStyle(Color.white)
+                    .textSelection(.enabled)
+                    .padding(.horizontal, 12)
+                    .padding(.vertical, 8)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+            }
+        }
+        .background(
+            Color(red: 0.13, green: 0.13, blue: 0.16),
+            in: RoundedRectangle(cornerRadius: 14, style: .continuous)
+        )
+        .overlay {
+            RoundedRectangle(cornerRadius: 14, style: .continuous)
+                .stroke(Color(uiColor: .separator).opacity(0.45), lineWidth: 0.5)
+        }
+    }
+
+    static func languageLabel(for text: String) -> String {
+        let firstLine = text.split(separator: "\n", maxSplits: 1).first.map(String.init) ?? ""
+        if firstLine.hasPrefix("#!") {
+            if firstLine.contains("python") { return "Python" }
+            if firstLine.contains("node") { return "JavaScript" }
+            if firstLine.contains("bash") || firstLine.contains("/sh") { return "Shell" }
+            return "Script"
+        }
+        let trimmed = text.trimmingCharacters(in: .whitespacesAndNewlines)
+        if trimmed.hasPrefix("{") || trimmed.hasPrefix("[") { return "JSON" }
+        if trimmed.lowercased().hasPrefix("<!doctype") || trimmed.hasPrefix("<html") { return "HTML" }
+        if text.contains("import Foundation") || text.contains("\nfunc ") || text.hasPrefix("func ") {
+            return "Swift"
+        }
+        if text.contains("require(") || text.contains("const ") || text.contains("\nfunction ") {
+            return "JavaScript"
+        }
+        if text.contains("def ") && (text.contains("import ") || text.contains("print(")) {
+            return "Python"
+        }
+        let upper = trimmed.uppercased()
+        if upper.hasPrefix("SELECT") || upper.hasPrefix("INSERT") || upper.hasPrefix("CREATE TABLE") {
+            return "SQL"
+        }
+        return "Văn bản"
     }
 }

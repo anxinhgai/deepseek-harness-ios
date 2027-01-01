@@ -6,7 +6,6 @@ import UIKit
 
 struct ChatInputBar: View {
     @Binding var draft: String
-    @Binding var selectedPhotos: [PhotosPickerItem]
     @State private var isPhotoPickerPresented = false
 
     let isRunning: Bool
@@ -25,6 +24,7 @@ struct ChatInputBar: View {
     let triggerGroups: [InputTriggerSuggestionGroup]
     let onCamera: () -> Void
     let onPickFile: () -> Void
+    let onPickPhotos: ([Data]) -> Void
     let onStartInput: () -> Void
     let onShowCommands: () -> Void
     let onSelectSuggestion: (InputTriggerSuggestion) -> Void
@@ -106,7 +106,14 @@ struct ChatInputBar: View {
 
                 HStack(spacing: 8) {
                     Menu {
-                        Button(action: { isPhotoPickerPresented = true }) {
+                        Button {
+                            // Chờ menu đóng hẳn rồi mới trình bày bộ chọn ảnh:
+                            // bật ngay trong lúc menu đang đóng làm thư viện
+                            // ảnh báo "Unable to Load Photos" trên iOS 16.
+                            DispatchQueue.main.asyncAfter(deadline: .now() + 0.3) {
+                                isPhotoPickerPresented = true
+                            }
+                        } label: {
                             Label("Chọn nhiều ảnh từ thư viện", systemImage: "photo.on.rectangle.angled")
                         }
                         Button(action: onCamera) {
@@ -241,11 +248,20 @@ struct ChatInputBar: View {
         .shadow(color: .black.opacity(0.08), radius: 10, y: -2)
         .padding(.horizontal, 8)
         .padding(.bottom, 6)
-        .photosPicker(
-            isPresented: $isPhotoPickerPresented,
-            selection: $selectedPhotos,
-            matching: .images
-        )
+        .fullScreenCover(isPresented: $isPhotoPickerPresented) {
+            HarnessPhotoPicker(
+                onPick: { datas in
+                    isPhotoPickerPresented = false
+                    if !datas.isEmpty {
+                        onPickPhotos(datas)
+                    }
+                },
+                onCancel: {
+                    isPhotoPickerPresented = false
+                }
+            )
+            .ignoresSafeArea()
+        }
     }
 }
 
