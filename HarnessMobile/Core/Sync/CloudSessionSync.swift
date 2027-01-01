@@ -90,8 +90,7 @@ actor CloudSessionSync {
                 throw SyncError.unknown("Vùng dữ liệu chưa tồn tại")
             }
             // "already exists" style errors are fine.
-            if nsError.domain == CKErrorDomain,
-               nsError.code == CKError.zoneAlreadyExists.rawValue || nsError.code == CKError.serverRecordChanged.rawValue {
+            if nsError.domain == CKErrorDomain && (nsError.code == 47 || nsError.code == CKError.serverRecordChanged.rawValue) {
                 return
             }
             throw mapError(nsError)

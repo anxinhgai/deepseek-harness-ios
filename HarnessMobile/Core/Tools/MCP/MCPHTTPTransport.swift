@@ -117,7 +117,8 @@ actor MCPHTTPTransport: MCPStdioTransport {
         for line in text.split(separator: "\n", omittingEmptySubsequences: false) {
             if line.hasPrefix("data:") {
                 let payload = line.dropFirst(5).trimmingCharacters(in: .whitespaces)
-                if let frame = Data("\(payload)\n".utf8), frame.count <= limits.maximumInboundFrameBytes {
+                let frame = Data("\(payload)\n".utf8)
+                if frame.count <= limits.maximumInboundFrameBytes {
                     buffer.append(frame)
                 }
             } else if line.isEmpty, !buffer.isEmpty {

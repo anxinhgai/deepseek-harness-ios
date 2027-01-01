@@ -157,7 +157,7 @@ actor MCPClientRegistry {
     }
 
     private let workspaceURLProvider: @Sendable () async throws -> URL
-    private let transportFactory: @Sendable (MCPClientConfiguration, URL) -> any MCPStdioTransport
+    private let transportFactory: @Sendable (MCPClientConfiguration, URL) async -> any MCPStdioTransport
     private let authorization: any MCPAuthorizationChecking
     private var entries: [String: Entry] = [:]
 
@@ -169,7 +169,7 @@ actor MCPClientRegistry {
         authorization: any MCPAuthorizationChecking = MCPToolPermissionAuthorization(
             permissionMode: .dangerFullAccess
         ),
-        transportFactory: @escaping @Sendable (MCPClientConfiguration, URL) -> any MCPStdioTransport = { configuration, workspaceURL in
+        transportFactory: @escaping @Sendable (MCPClientConfiguration, URL) async -> any MCPStdioTransport = { configuration, workspaceURL in
             if configuration.server.transport == .http {
                 return MCPHTTPTransport(
                     server: configuration.server,
@@ -195,7 +195,7 @@ actor MCPClientRegistry {
         }
         let workspaceURL = try await workspaceURLProvider()
         let generation = UUID()
-        let client = makeClient(configuration: configuration, workspaceURL: workspaceURL, generation: generation)
+        let client = await makeClient(configuration: configuration, workspaceURL: workspaceURL, generation: generation)
         do {
             let result = try await client.start()
             try await publishTools(await client.discoveredTools())
@@ -240,7 +240,7 @@ actor MCPClientRegistry {
     func probe(_ configuration: MCPClientConfiguration) async throws -> MCPProbeResult {
         try configuration.validate()
         let workspaceURL = try await workspaceURLProvider()
-        let client = makeClient(
+        let client = await makeClient(
             configuration: configuration,
             workspaceURL: workspaceURL,
             generation: UUID()
@@ -294,10 +294,10 @@ actor MCPClientRegistry {
         configuration: MCPClientConfiguration,
         workspaceURL: URL,
         generation: UUID
-    ) -> MCPStdioClient {
+    ) async -> MCPStdioClient {
         MCPStdioClient(
             configuration: configuration,
-            transport: transportFactory(configuration, workspaceURL),
+            transport: await transportFactory(configuration, workspaceURL),
             authorization: authorization,
             exitObserver: { [weak self] _ in
                 await self?.recover(serverName: configuration.server.serverName, generation: generation)
@@ -330,7 +330,7 @@ actor MCPClientRegistry {
                 try Task.checkCancellation()
                 guard let current = entries[serverName], current.generation == generation else { return }
                 let replacementGeneration = UUID()
-                let replacement = makeClient(
+                let replacement = await makeClient(
                     configuration: configuration,
                     workspaceURL: workspaceURL,
                     generation: replacementGeneration

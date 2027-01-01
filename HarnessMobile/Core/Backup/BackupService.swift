@@ -50,7 +50,7 @@ enum BackupService {
         mcpConfigurationStore: MCPConfigurationStore?
     ) async throws -> Data {
         let state = try await sessionStore.loadState()
-        let sessionsJSON = String(data: try JSONEncoder().encode(state), encoding: .utf8) ?? "{}"
+        let sessionsJSON = String(data: try JSONEncoder().encode(state.sessions), encoding: .utf8) ?? "[]"
 
         let preferencesJSON = String(data: try JSONEncoder().encode(preferences), encoding: .utf8) ?? "{}"
 
@@ -71,7 +71,7 @@ enum BackupService {
             includingPropertiesForKeys: [.isDirectoryKey, .fileSizeKey],
             options: [.skipsHiddenFiles]
         ) {
-            for case let url as URL in enumerator {
+            for url in (enumerator.allObjects as? [URL] ?? []) {
                 let values = try? url.resourceValues(forKeys: [.isDirectoryKey, .fileSizeKey])
                 if values?.isDirectory == true { continue }
                 let size = values?.fileSize ?? 0
@@ -100,7 +100,7 @@ enum BackupService {
             workspaceBytes: totalBytes
         )
         var entries: [ZipArchive.Entry] = [
-            ZipArchive.Entry(path: "manifest.json", data: Data((try JSONEncoder().encode(manifest)).toJSONString())),
+            ZipArchive.Entry(path: "manifest.json", data: try JSONEncoder().encode(manifest)),
             ZipArchive.Entry(path: "sessions.json", data: Data(sessionsJSON.utf8)),
             ZipArchive.Entry(path: "preferences.json", data: Data(preferencesJSON.utf8)),
             ZipArchive.Entry(path: "mcp-servers.json", data: Data(mcpJSON.utf8))
@@ -133,8 +133,8 @@ enum BackupService {
 
         var sessionsAdded = 0
         if let sessionsEntry = entries.first(where: { $0.path == "sessions.json" }),
-           let state = try? JSONDecoder().decode(SessionStoreState.self, from: sessionsEntry.data) {
-            sessionsAdded = try await sessionStore.importSessions(state.sessions)
+           let sessions = try? JSONDecoder().decode([ConversationSession].self, from: sessionsEntry.data) {
+            sessionsAdded = try await sessionStore.importSessions(sessions)
         }
 
         let workspaceRoot = try await workspaceStore.rootURL()

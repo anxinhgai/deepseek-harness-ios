@@ -11,7 +11,7 @@ struct PhonePermissionsView: View {
     @State private var isRefreshing = false
     // Che do "AI tu kich hoat": khi bat, cong cu cua AI duoc phep tu dong xin
     // quyen he thong tuong ung (iOS van hien prompt xac nhan).
-    @State private var aiAutoGrant: Set<String> = Set(DevicePermissionPolicy.allAIAutoGrant().compactMap { $1 ? $0.key : nil })
+    @State private var aiAutoGrant: Set<String> = Set(DevicePermissionPolicy.allAIAutoGrant().compactMap { $1 ? $0 : nil })
 
     private let center: DevicePermissionCenter
 

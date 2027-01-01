@@ -499,10 +499,10 @@ struct ChatView: View {
                     onCamera: {
                         isCameraPresented = true
                     },
-                    onStartInput: { isInputFocused = true },
                     onPickFile: {
                         isFileImporterPresented = true
                     },
+                    onStartInput: { isInputFocused = true },
                     onShowCommands: showCommands,
                     onSelectSuggestion: selectSuggestion,
                     onSend: send,

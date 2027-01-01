@@ -22,12 +22,7 @@ enum EventKitWriteToolKit {
 
 #if os(iOS)
 private func requestEventStoreAccess(_ store: EKEventStore, entity: EKEntityType) async throws {
-    let granted: Bool
-    if #available(iOS 17.0, *) {
-        granted = try await store.requestFullAccess(to: entity)
-    } else {
-        granted = try await store.requestAccess(to: entity)
-    }
+    let granted = try await store.requestAccess(to: entity)
     guard granted else {
         throw MobileNativeToolError.permissionDenied("Lịch")
     }

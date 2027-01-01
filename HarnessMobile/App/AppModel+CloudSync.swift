@@ -44,7 +44,7 @@ extension AppModel {
             var revisions: [String: Int] = [:]
             for summary in localSessions {
                 revisions[summary.id.uuidString.lowercased()] = summary.revision
-                let payload = try makeSyncPayload(for: summary)
+                let payload = try await makeSyncPayload(for: summary)
                 try await sync.push(payload)
             }
             let remote = try await sync.pull(since: revisions)
@@ -58,8 +58,8 @@ extension AppModel {
         }
     }
 
-    private func makeSyncPayload(for summary: ConversationSessionSummary) throws -> CloudSessionSync.SessionPayload {
-        let messages = try sessionStore.session(id: summary.id).messages
+    private func makeSyncPayload(for summary: ConversationSessionSummary) async throws -> CloudSessionSync.SessionPayload {
+        let messages = try await sessionStore.session(id: summary.id).messages
         let capped = Array(messages.prefix(400))
         let encoder = JSONEncoder()
         encoder.outputFormatting = [.sortedKeys, .withoutEscapingSlashes]

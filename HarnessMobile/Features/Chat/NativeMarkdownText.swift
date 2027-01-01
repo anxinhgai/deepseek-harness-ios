@@ -137,7 +137,7 @@ struct NativeMarkdownText: View {
             // Link Markdown do AI cung cap (tai file, tai xuong, mo web) duoc
             // mo truc tiep bang SwiftUI openURL — khong dung UIApplication.open
             // de tranh cham vao audit boundary cua ung dung.
-            guard NativeMarkdownText.isSafeLink(url) else { return .disallowed }
+            guard NativeMarkdownText.isSafeLink(url) else { return .handled }
             openURL(url)
             return .handled
         })

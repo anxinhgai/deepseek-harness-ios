@@ -47,7 +47,7 @@ struct ModelEffortSheet: View {
                             Spacer()
                             if model.effectiveReasoningMode == level {
                                 Image(systemName: "checkmark")
-                                    .foregroundStyle(.accentColor)
+                                    .foregroundStyle(Color.accentColor)
                             }
                         }
                         .contentShape(Rectangle())
@@ -111,7 +111,7 @@ struct ModelEffortSheet: View {
                             Spacer()
                             if model.effectiveConfiguration.model == available.id {
                                 Image(systemName: "checkmark")
-                                    .foregroundStyle(.accentColor)
+                                    .foregroundStyle(Color.accentColor)
                             }
                         }
                         .contentShape(Rectangle())

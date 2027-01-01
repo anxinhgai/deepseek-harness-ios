@@ -6784,7 +6784,6 @@ final class AppModel: ObservableObject, SessionControlling, SettingsControlling,
                     fileSystem: WorkspaceFileSystemProvider(store: workspaceStore)
                 ),
                 permissionMode: executionSnapshot.permissionMode,
-                maximumParallelToolCalls: effectiveResponseSpeed.parallelToolCap,
                 agentPreset: executionSnapshot.agentPreset,
                 traceHandler: { [weak self, traceStore] draft in
                     // A run ID is not a sufficient ownership key when parent
@@ -6815,7 +6814,8 @@ final class AppModel: ObservableObject, SessionControlling, SettingsControlling,
                 await state.terminalOutcomeProposal(for: identity) == .interrupted
                     ? .systemExpiration
                     : .user
-            }
+            },
+                maximumParallelToolCalls: effectiveResponseSpeed.parallelToolCap
             )
             try await runtime.run(
                 history: projection.messages,
@@ -9680,6 +9680,7 @@ final class AppModel: ObservableObject, SessionControlling, SettingsControlling,
         stateSummary: String?,
         interactionMode: ConversationInteractionMode,
         permissionMode: ToolPermissionMode,
+        maximumParallelToolCalls: Int = MobileHarnessPrompt.maximumParallelToolCalls,
         customPrompt: String? = nil
     ) async -> String {
         let context = runtimePromptContext(
@@ -9688,6 +9689,11 @@ final class AppModel: ObservableObject, SessionControlling, SettingsControlling,
             permissionMode: permissionMode
         )
         var sections = [MobileHarnessPrompt.text]
+        if maximumParallelToolCalls != MobileHarnessPrompt.maximumParallelToolCalls {
+            sections.append(
+                "Fast mode is on for this run: the phone executes at most \(maximumParallelToolCalls) concurrency-safe tools at the same time."
+            )
+        }
         if let customPrompt,
            !customPrompt.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
             sections.append(

@@ -289,7 +289,7 @@ struct SettingsView: View {
     }
 }
 
-private struct SettingsLinkLabel: View {
+struct SettingsLinkLabel: View {
     let title: String
     let systemImage: String
     let tint: Color
@@ -958,22 +958,22 @@ private struct MCPServerDraft: Identifiable {
         let trimmedName = serverName.trimmingCharacters(in: .whitespacesAndNewlines)
         let trimmedURL = url.trimmingCharacters(in: .whitespacesAndNewlines)
         let trimmedToken = token.trimmingCharacters(in: .whitespacesAndNewlines)
-        let tokenReference: String?
+        let tokenReference: CredentialReference?
         if transport == .http, !noTokenNeeded, !trimmedToken.isEmpty {
-            tokenReference = "mcp.\(trimmedName.lowercased()).token"
+            tokenReference = CredentialReference(rawValue: "mcp.\(trimmedName.lowercased()).token")
         } else {
             tokenReference = nil
         }
         return MCPConfiguredServer(
             server: MCPStdioServerConfiguration(
                 serverName: trimmedName,
-                transport: transport,
-                url: transport == .http && !trimmedURL.isEmpty ? trimmedURL : nil,
-                tokenReference: tokenReference,
                 command: command.trimmingCharacters(in: .whitespacesAndNewlines),
                 args: args,
                 env: env,
-                cwd: trimmedCwd.isEmpty ? nil : trimmedCwd
+                cwd: trimmedCwd.isEmpty ? nil : trimmedCwd,
+                transport: transport,
+                url: transport == .http && !trimmedURL.isEmpty ? trimmedURL : nil,
+                tokenReference: tokenReference
             ),
             isEnabled: isEnabled
         )

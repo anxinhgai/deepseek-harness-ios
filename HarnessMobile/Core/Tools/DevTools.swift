@@ -80,7 +80,7 @@ struct MachOInspectTool: LocalAgentTool {
             "path": .object(["type": .string("string"), "description": .string("Đường dẫn tương đối trong workspace, vd: tweaks/Tweak.dylib")])
         ], required: ["path"])
     )
-    let risk: ToolRisk = .readOnly
+    let risk: ToolRisk = .sensitiveRead
 
     func validate(arguments: [String: JSONValue]) throws {
         try arguments.requireOnlyKeys(["path"])
@@ -178,12 +178,12 @@ enum MachOParser {
             switch cmd {
             case 0x19: // LC_SEGMENT_64
                 let name = data.subdata(in: offset + 8..<offset + 24).withUnsafeBytes {
-                    String(bytes: $0, encoding: .utf8)?.trimmingCharacters(in: .whitespacesAndNewlinesAndZeros) ?? ""
+                    String(bytes: $0, encoding: .utf8)?.trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
                 }
                 segments.append(name)
             case 0x1: // LC_SEGMENT
                 let name = data.subdata(in: offset + 8..<offset + 24).withUnsafeBytes {
-                    String(bytes: $0, encoding: .utf8)?.trimmingCharacters(in: .whitespacesAndNewlinesAndZeros) ?? ""
+                    String(bytes: $0, encoding: .utf8)?.trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
                 }
                 segments.append(name)
             case 0xC: // LC_LOAD_DYLIB
@@ -282,7 +282,7 @@ struct DecodeDataTool: LocalAgentTool {
             "input": .object(["type": .string("string"), "maxLength": .number(256 * 1024)])
         ], required: ["mode", "input"])
     )
-    let risk: ToolRisk = .readOnly
+    let risk: ToolRisk = .pure
 
     func validate(arguments: [String: JSONValue]) throws {
         try arguments.requireOnlyKeys(["mode", "input"])
@@ -303,7 +303,7 @@ struct DecodeDataTool: LocalAgentTool {
         try validate(arguments: arguments)
         let mode = try devString(arguments, "mode", maximumBytes: 32)
         let input = try devString(arguments, "input", maximumBytes: 256 * 1024)
-        let result: String
+        var result: String
         switch mode {
         case "base64":
             guard let data = Data(base64Encoded: input.replacingOccurrences(of: " ", with: "")),
@@ -312,7 +312,7 @@ struct DecodeDataTool: LocalAgentTool {
             }
             result = text
         case "base32":
-            result = String(decoding: Data(base32Encoded: input.uppercased()), as: UTF8.self)
+            result = String(decoding: Data(base32Encoded: input.uppercased()) ?? Data(), as: UTF8.self)
         case "hex":
             let cleaned = input.replacingOccurrences(of: " ", with: "").replacingOccurrences(of: "0x", with: "")
             var bytes = Data()
@@ -405,7 +405,7 @@ struct HashDataTool: LocalAgentTool {
             "input": .object(["type": .string("string"), "maxLength": .number(1024 * 1024)])
         ], required: ["action", "input"])
     )
-    let risk: ToolRisk = .readOnly
+    let risk: ToolRisk = .pure
 
     func validate(arguments: [String: JSONValue]) throws {
         try arguments.requireOnlyKeys(["action", "algorithm", "input"])
@@ -474,7 +474,7 @@ struct SourceScanTool: LocalAgentTool {
             "max_symbols_per_file": .object(["type": .string("integer")])
         ], required: [])
     )
-    let risk: ToolRisk = .readOnly
+    let risk: ToolRisk = .sensitiveRead
 
     func validate(arguments: [String: JSONValue]) throws {
         try arguments.requireOnlyKeys(["path", "max_files", "max_symbols_per_file"])
@@ -501,10 +501,10 @@ struct SourceScanTool: LocalAgentTool {
         }
         var files: [URL] = []
         if let enumerator = fileManager.enumerator(at: rootURL, includingPropertiesForKeys: [.isDirectoryKey], options: [.skipsHiddenFiles]) {
-            for case let url as URL in enumerator {
+            for url in (enumerator.allObjects as? [URL] ?? []) {
                 let values = try? url.resourceValues(forKeys: [.isDirectoryKey])
                 if values?.isDirectory == true { continue }
-                if sourceExtensions.contains(url.pathExtension.lowercased()) {
+                if SourceScanTool.sourceExtensions.contains(url.pathExtension.lowercased()) {
                     files.append(url)
                     if files.count >= maxFiles { break }
                 }
@@ -612,7 +612,7 @@ struct TheosInstallTool: LocalAgentTool {
     let definition = ModelToolDefinition(
         name: "theos_install",
         description: "Cài Theos (bộ công cụ build tweak .deb/.ipa/.dylib cho iOS) vào Linux iSH nhúng của app: cài gói cần thiết và clone theos vào /workspace/.theos. Chạy trên máy, không cần mạng từ phía app (iSH tự tải gói).",
-        parameters: devObject([], required: [])
+        parameters: devObject([:], required: [])
     )
     let risk: ToolRisk = .sideEffect
     func validate(arguments: [String: JSONValue]) throws { try arguments.requireOnlyKeys([]) }
@@ -817,9 +817,9 @@ struct AppGroupListTool: LocalAgentTool {
     let definition = ModelToolDefinition(
         name: "app_group_list",
         description: "Liệt kê các tệp trong container App Group chung (dùng để trao đổi dữ liệu với Share Extension và các app khác của cùng nhà phát triển).",
-        parameters: devObject([], required: [])
+        parameters: devObject([:], required: [])
     )
-    let risk: ToolRisk = .readOnly
+    let risk: ToolRisk = .sensitiveRead
     func validate(arguments: [String: JSONValue]) throws { try arguments.requireOnlyKeys([]) }
     func summary(arguments: [String: JSONValue]) -> String { "Liệt kê App Group chung" }
     func approvalResources(arguments: [String: JSONValue]) throws -> Set<String> {
@@ -849,7 +849,7 @@ struct AppGroupReadTool: LocalAgentTool {
             "name": .object(["type": .string("string"), "description": .string("Tên tệp trong App Group")])
         ], required: ["name"])
     )
-    let risk: ToolRisk = .readOnly
+    let risk: ToolRisk = .sensitiveRead
     func validate(arguments: [String: JSONValue]) throws {
         try arguments.requireOnlyKeys(["name"])
         _ = try devString(arguments, "name", maximumBytes: 256)

@@ -1,3 +1,4 @@
+import CryptoKit
 import Foundation
 
 /// Per-chat quick controls: thinking on/off + effort level, response speed
@@ -62,11 +63,16 @@ extension AppModel {
         return descriptor.builtInModels
     }
 
-    /// Workspace folder dedicated to the active chat session.
+    /// Workspace folder dedicated to the active chat session. Mirrors
+    /// WorkspaceStore.sessionWorkspacePath (pure digest of the session id)
+    /// so callers in synchronous UI contexts can use it directly.
     func activeSessionWorkspacePath() -> String {
         guard let activeSessionID else { return "Sessions/" }
-        return (try? workspaceStore.sessionWorkspacePath(forSessionID: activeSessionID.uuidString))
-            ?? "Sessions/"
+        let digest = SHA256.hash(data: Data(activeSessionID.uuidString.utf8))
+            .map { String(format: "%02x", $0) }
+            .joined()
+            .prefix(24)
+        return "Sessions/session-" + digest
     }
 
     // MARK: - App-wide preferences

@@ -135,6 +135,6 @@ private struct TemporaryFileDocument: FileDocument {
     }
 
     func fileWrapper(configuration: WriteConfiguration) throws -> FileWrapper {
-        FileWrapper(url: url, options: .immediate)
+        try FileWrapper(url: url, options: .immediate)
     }
 }

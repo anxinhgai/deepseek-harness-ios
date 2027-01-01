@@ -317,7 +317,7 @@ struct JSONTool: LocalAgentTool {
         parameters: .object([
             "type": .string("object"),
             "properties": .object([
-                "operation": .object(["type": .string("string"), "enum": .array([.string("validate"), .string("pretty"), .string("minify"), .string("get")].map(JSONValue.string))]),
+                "operation": .object(["type": .string("string"), "enum": .array([.string("validate"), .string("pretty"), .string("minify"), .string("get")])]),
                 "json": .object(["type": .string("string"), "maxLength": .number(1_024 * 1_024)]),
                 "path": .object(["type": .string("string"), "description": .string("Dot path for get, e.g. items.0.name. Array indices are numeric segments.")])
             ]),
@@ -355,12 +355,12 @@ struct JSONTool: LocalAgentTool {
         case "validate":
             return JSONValue.object(["valid": .bool(true)]).displayText
         case "pretty":
-            let pretty = JSONSerialization.data(withJSONObject: object, options: [.prettyPrinted, .sortedKeys, .withoutEscapingSlashes])
+            let pretty = try JSONSerialization.data(withJSONObject: object, options: [.prettyPrinted, .sortedKeys, .withoutEscapingSlashes])
             return JSONValue.object([
                 "result": .string(String(data: pretty, encoding: .utf8) ?? json)
             ]).displayText
         case "minify":
-            let min = JSONSerialization.data(withJSONObject: object, options: [.sortedKeys, .withoutEscapingSlashes])
+            let min = try JSONSerialization.data(withJSONObject: object, options: [.sortedKeys, .withoutEscapingSlashes])
             return JSONValue.object([
                 "result": .string(String(data: min, encoding: .utf8) ?? json)
             ]).displayText
@@ -421,8 +421,8 @@ struct DiffTextTool: LocalAgentTool {
         try validate(arguments: arguments)
         let oldText = try UtilityArgs.text(arguments, key: "old", maximumBytes: 512 * 1_024)
         let newText = try UtilityArgs.text(arguments, key: "new", maximumBytes: 512 * 1_024)
-        let oldLines = oldText.split(whereSeparator: \.isNewline, omittingEmptySubsequences: false)
-        let newLines = newText.split(whereSeparator: \.isNewline, omittingEmptySubsequences: false)
+        let oldLines = oldText.split(omittingEmptySubsequences: false, whereSeparator: \.isNewline)
+        let newLines = newText.split(omittingEmptySubsequences: false, whereSeparator: \.isNewline)
         // Classic LCS table; bounded by the 512 KiB input cap which keeps the
         // matrix small enough for a phone.
         let n = oldLines.count
@@ -479,7 +479,7 @@ struct RandomSecretTool: LocalAgentTool {
             "type": .string("object"),
             "properties": .object([
                 "length": .object(["type": .string("integer"), "minimum": .number(8), "maximum": .number(256)]),
-                "alphabet": .object(["type": .string("string"), "enum": .array([.string("hex"), .string("base64url"), .string("alphanumeric")].map(JSONValue.string))])
+                "alphabet": .object(["type": .string("string"), "enum": .array([.string("hex"), .string("base64url"), .string("alphanumeric")])])
             ]),
             "additionalProperties": .bool(false)
         ])
@@ -625,7 +625,7 @@ struct ClipboardHistoryTool: LocalAgentTool {
         parameters: .object([
             "type": .string("object"),
             "properties": .object([
-                "operation": .object(["type": .string("string"), "enum": .array([.string("list"), .string("clear")].map(JSONValue.string))]),
+                "operation": .object(["type": .string("string"), "enum": .array([.string("list"), .string("clear")])]),
                 "limit": .object(["type": .string("integer"), "minimum": .number(1), "maximum": .number(20)])
             ]),
             "required": .array([.string("operation")]),

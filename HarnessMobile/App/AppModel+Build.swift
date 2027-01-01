@@ -6,7 +6,7 @@ import Foundation
 extension AppModel {
     /// Workspace directories (one level deep) that look like Theos projects.
     func buildListProjects() async -> [String] {
-        guard let root = try? workspaceStore.rootURL() else { return [] }
+        guard let root = try? await workspaceStore.rootURL() else { return [] }
         let entries = (try? FileManager.default.contentsOfDirectory(
             at: root,
             includingPropertiesForKeys: [.isDirectoryKey],
