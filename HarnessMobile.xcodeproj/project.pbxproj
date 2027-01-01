@@ -1364,18 +1364,16 @@
 			path = WorkState;
 			sourceTree = "<group>";
 		};
-				93E5C9146E27EAC27BB42274 /* Backup */ = {
+		93E5C9146E27EAC27BB42274 /* Backup */ = {
 			isa = PBXGroup;
 			children = (
 				BD749FE206A903A78C375D4E /* BackupService.swift */,
 				60761E324EE626C9220997C1 /* ZipArchive.swift */,
-				60761E324EE626C9220997C1 /* ZipArchive.swift */,
-				BD749FE206A903A78C375D4E /* BackupService.swift */,
 			);
 			path = Backup;
 			sourceTree = "<group>";
 		};
-92BBDB956EBD90D26CBA210D /* Core */ = {
+		92BBDB956EBD90D26CBA210D /* Core */ = {
 			isa = PBXGroup;
 			children = (
 				93E5C9146E27EAC27BB42274 /* Backup */,
@@ -1626,7 +1624,7 @@
 		E829283DB306408AC5C5BDE6 /* Setup */ = {
 			isa = PBXGroup;
 			children = (
-						E2AB3642E1BDD2679AC455FA /* SetupView.swift */,
+				E2AB3642E1BDD2679AC455FA /* SetupView.swift */,
 			);
 			path = Setup;
 			sourceTree = "<group>";
@@ -2040,7 +2038,7 @@
 				D04CD7A3E122167C25CB18B5 /* DevicePermissionPolicy.swift in Sources */,
 				014110E0C5D9CE2D3F82F667 /* DevTools.swift in Sources */,
 				9CBEBA420E06945C4E37BDEB /* ModelEffortSheet.swift in Sources */,
-								27B9070860069C9DCB5F35AF /* GeneralPreferencesView.swift in Sources */,
+				27B9070860069C9DCB5F35AF /* GeneralPreferencesView.swift in Sources */,
 				C5007D8510E241877A9DF925 /* ChatQuickControls.swift in Sources */,
 				EDB3D301EFEB2D6D2DAA7FC6 /* AppModel+ChatControls.swift in Sources */,
 				19105078E9E5BDC31A0EBCEB /* AppModel+CloudSync.swift in Sources */,
