@@ -6653,6 +6653,8 @@ final class AppModel: ObservableObject, SessionControlling, SettingsControlling,
             )
             let traceStore = self.traceStore
             let trajectoryRepository = self.trajectoryRepository
+            let globalSystemPromptFallback = appPreferences.globalSystemPrompt
+            let responseSpeedCap = effectiveResponseSpeed.parallelToolCap
             let runtime = AgentRuntime(
                 agentID: sessionID,
                 runID: runID,
@@ -6698,8 +6700,8 @@ final class AppModel: ObservableObject, SessionControlling, SettingsControlling,
                         stateSummary: stateSummary,
                         interactionMode: executionSnapshot.interactionMode,
                         permissionMode: executionSnapshot.permissionMode,
-                        maximumParallelToolCalls: effectiveResponseSpeed.parallelToolCap,
-                        customPrompt: configuration.customSystemPrompt ?? appPreferences.globalSystemPrompt
+                        maximumParallelToolCalls: responseSpeedCap,
+                        customPrompt: configuration.customSystemPrompt ?? globalSystemPromptFallback
                     )
                 },
                 apiKeyProvider: { [weak self] configuration in
