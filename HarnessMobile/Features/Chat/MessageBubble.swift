@@ -26,7 +26,12 @@ struct MessageBubble: View, Equatable {
             VStack(alignment: .leading, spacing: 8) {
                 if message.role == .assistant {
                     HStack(spacing: 7) {
-                        HarnessIconTile(systemImage: "sparkles", tint: .accentColor, size: 28)
+                        Image("WhaleAvatar")
+                        .resizable()
+                        .scaledToFill()
+                        .frame(width: 28, height: 28)
+                        .clipShape(RoundedRectangle(cornerRadius: 8, style: .continuous))
+                        .accessibilityHidden(true)
                         Text("DeepSeek Harness")
                             .font(.caption.weight(.semibold))
                             .foregroundStyle(.secondary)
@@ -88,6 +93,15 @@ struct MessageBubble: View, Equatable {
                             }
                         }
                     }
+                }
+
+                if message.role == .user,
+                   !message.imageAttachments.isEmpty || !message.fileAttachments.isEmpty {
+                    UserMessageAttachmentsView(
+                        images: message.imageAttachments,
+                        files: message.fileAttachments,
+                        onOpen: onOpenWorkspaceFile
+                    )
                 }
 
                 if !message.content.isEmpty, message.role != .tool {
@@ -452,7 +466,12 @@ struct StreamingMessageBubble: View {
         HStack {
             VStack(alignment: .leading, spacing: 8) {
                 HStack(spacing: 7) {
-                    HarnessIconTile(systemImage: "sparkles", tint: .accentColor, size: 28)
+                    Image("WhaleAvatar")
+                        .resizable()
+                        .scaledToFill()
+                        .frame(width: 28, height: 28)
+                        .clipShape(RoundedRectangle(cornerRadius: 8, style: .continuous))
+                        .accessibilityHidden(true)
                     Text("DeepSeek Harness")
                         .font(.caption.weight(.semibold))
                         .foregroundStyle(.secondary)
@@ -696,6 +715,118 @@ private struct WorkspaceFileCardsView: View {
             return "film"
         default:
             return "doc.text"
+        }
+    }
+}
+
+/// Đính kèm của tin nhắn người dùng: thumbnail ảnh thật + chip tệp, bấm để
+/// mở bằng share sheet như thẻ file của AI. Trước đây bong bóng tin nhắn
+/// chỉ hiện chữ nên người dùng tưởng tệp gửi kèm đã bị mất.
+private struct UserMessageAttachmentsView: View {
+    @EnvironmentObject private var model: AppModel
+
+    let images: [AgentImageAttachmentRef]
+    let files: [AgentFileAttachmentRef]
+    let onOpen: (WorkspaceStore.FileEntry) -> Void
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 8) {
+            if !images.isEmpty {
+                ScrollView(.horizontal, showsIndicators: false) {
+                    HStack(spacing: 8) {
+                        ForEach(images, id: \.id) { ref in
+                            AttachmentThumbnail(
+                                path: ref.path,
+                                byteCount: ref.byteCount,
+                                loadData: { await model.messageAttachmentData(path: ref.path) }
+                            )
+                            .onTapGesture {
+                                onOpen(WorkspaceStore.FileEntry(
+                                    path: ref.path,
+                                    size: Int64(ref.byteCount),
+                                    modifiedAt: nil
+                                ))
+                            }
+                        }
+                    }
+                }
+            }
+            ForEach(files, id: \.id) { ref in
+                Button {
+                    onOpen(WorkspaceStore.FileEntry(
+                        path: ref.path,
+                        size: Int64(ref.byteCount),
+                        modifiedAt: nil
+                    ))
+                } label: {
+                    HStack(spacing: 8) {
+                        Image(systemName: "doc.fill")
+                            .foregroundStyle(.orange)
+                        VStack(alignment: .leading, spacing: 1) {
+                            Text(ref.displayName)
+                                .font(.footnote.weight(.medium))
+                                .lineLimit(1)
+                                .truncationMode(.middle)
+                            Text(ByteCountFormatter.string(
+                                fromByteCount: Int64(ref.byteCount),
+                                countStyle: .file
+                            ))
+                            .font(.caption)
+                            .foregroundStyle(.secondary)
+                        }
+                        Spacer(minLength: 4)
+                        Image(systemName: "arrow.up.forward.app")
+                            .font(.caption)
+                            .foregroundStyle(.secondary)
+                    }
+                    .padding(.horizontal, 10)
+                    .padding(.vertical, 7)
+                    .background(
+                        Color(uiColor: .tertiarySystemBackground),
+                        in: RoundedRectangle(cornerRadius: 10, style: .continuous)
+                    )
+                }
+                .buttonStyle(.plain)
+                .accessibilityIdentifier("user-message-attachment-\(ref.id.uuidString)")
+            }
+        }
+    }
+}
+
+private struct AttachmentThumbnail: View {
+    let path: String
+    let byteCount: Int
+    let loadData: () async -> Data?
+
+    @State private var image: UIImage?
+
+    var body: some View {
+        Group {
+            if let image {
+                Image(uiImage: image)
+                    .resizable()
+                    .scaledToFill()
+            } else {
+                ZStack {
+                    Color(uiColor: .tertiarySystemBackground)
+                    VStack(spacing: 4) {
+                        Image(systemName: "photo")
+                            .foregroundStyle(.secondary)
+                        Text(ByteCountFormatter.string(
+                            fromByteCount: Int64(byteCount),
+                            countStyle: .file
+                        ))
+                        .font(.caption2)
+                        .foregroundStyle(.secondary)
+                    }
+                }
+            }
+        }
+        .frame(width: 120, height: 120)
+        .clipShape(RoundedRectangle(cornerRadius: 10, style: .continuous))
+        .task(id: path) {
+            guard let data = await loadData() else { return }
+            image = UIImage(data: data)
         }
     }
 }

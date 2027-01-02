@@ -2,6 +2,24 @@ import PhotosUI
 import SwiftUI
 import UIKit
 
+/// Host VC trình bày picker hệ thống trong `viewDidAppear` — đúng thời điểm
+/// host đã gắn vào cửa sổ. Trình bày bằng DispatchQueue.main.async ngay
+/// trong makeUIViewController khiến host chưa vào cửa sổ nên `present`
+/// thất bại âm thầm: người dùng chỉ thấy màn đen của sheet/cover.
+final class PresenterViewController: UIViewController {
+    var onAppear: (() -> Void)?
+    private var didAppear = false
+
+    override func viewDidAppear(_ animated: Bool) {
+        super.viewDidAppear(animated)
+        guard !didAppear else { return }
+        didAppear = true
+        let action = onAppear
+        onAppear = nil
+        action?()
+    }
+}
+
 /// Camera chụp ảnh qua UIImagePickerController do UIKit tự trình bày.
 ///
 /// Bản trước nhét thẳng UIImagePickerController làm nội dung sheet SwiftUI:
@@ -14,10 +32,10 @@ struct CameraPicker: UIViewControllerRepresentable {
     let completion: @MainActor (Data?) -> Void
 
     func makeUIViewController(context: Context) -> UIViewController {
-        let host = UIViewController()
+        let host = PresenterViewController()
         host.view.backgroundColor = .black
         context.coordinator.hostViewController = host
-        DispatchQueue.main.async { [weak host] in
+        host.onAppear = { [weak host] in
             guard let host else { return }
             guard UIImagePickerController.isSourceTypeAvailable(.camera) else {
                 context.coordinator.finish(nil)
@@ -88,10 +106,10 @@ struct HarnessPhotoPicker: UIViewControllerRepresentable {
     let onCancel: @MainActor () -> Void
 
     func makeUIViewController(context: Context) -> UIViewController {
-        let host = UIViewController()
+        let host = PresenterViewController()
         host.view.backgroundColor = .black
         context.coordinator.hostViewController = host
-        DispatchQueue.main.async { [weak host] in
+        host.onAppear = { [weak host] in
             guard let host else { return }
             var configuration = PHPickerConfiguration(photoLibrary: .shared())
             configuration.filter = .images

@@ -229,6 +229,13 @@ struct SessionModelPickerView: View {
     @ViewBuilder
     private var modelSection: some View {
         Section {
+            if !searchText.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
+                Text("Tìm thấy \(filteredModels.count) / \(visibleCatalog.models.count) mô hình")
+                    .font(.footnote)
+                    .foregroundStyle(.secondary)
+                    .accessibilityIdentifier("session-model-search-count")
+            }
+
             TextField("Nhập ID mô hình thủ công", text: modelIDBinding)
                 .textInputAutocapitalization(.never)
                 .autocorrectionDisabled()

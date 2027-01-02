@@ -631,7 +631,8 @@ struct TheosInstallTool: LocalAgentTool {
             try? FileManager.default.createDirectory(at: bundleDirectory, withIntermediateDirectories: true)
             let bundledFiles: [(String, String)] = [
                 ("theos", "theos.tar.gz"),
-                ("iphoneos16.5.sdk", "iphoneos16.5.sdk.tar.gz")
+                ("iphoneos16.5.sdk", "iphoneos16.5.sdk.tar.gz"),
+                ("theos-tools", "theos-tools.tar.gz")
             ]
             for (resource, fileName) in bundledFiles {
                 guard let source = Bundle.main.url(forResource: resource, withExtension: "tar.gz") else { continue }
@@ -646,8 +647,24 @@ struct TheosInstallTool: LocalAgentTool {
         let script = """
         set -e
         cd /workspace
-        if [ -d .theos/makefiles ]; then echo "Theos da co san tai /workspace/.theos"; rm -rf .theos-bundle; exit 0; fi
         if [ -f .theos-bundle/theos.tar.gz ]; then
+          if [ -f .theos-bundle/theos-tools.tar.gz ]; then
+            rm -rf .theos-tools-extract
+            mkdir -p .theos-tools-extract
+            tar -xzf .theos-bundle/theos-tools.tar.gz -C .theos-tools-extract 2>/dev/null || true
+            if [ -f .theos-tools-extract/usr/bin/make ]; then
+              cp .theos-tools-extract/usr/bin/make /usr/local/bin/make 2>/dev/null || true
+              chmod +x /usr/local/bin/make 2>/dev/null || true
+            fi
+            tar -xzf .theos-bundle/theos-tools.tar.gz -C / 2>/dev/null || true
+            rm -rf .theos-tools-extract
+          fi
+          command -v make >/dev/null 2>&1 || apk add --no-cache make 2>&1 | tail -3 || true
+          export PATH=/usr/local/bin:$PATH
+          echo "make: $(command -v make || echo THIEU) $(make --version 2>/dev/null | head -1)"
+          echo "perl: $(command -v perl || echo THIEU)"
+          echo "dpkg-deb: $(command -v dpkg-deb || echo THIEU)"
+          if [ -d .theos/makefiles ]; then echo "Theos da co san tai /workspace/.theos (tools da kiem tra o tren)"; rm -rf .theos-bundle; exit 0; fi
           rm -rf .theos .theos-tmp
           mkdir -p .theos .theos-tmp
           tar -xzf .theos-bundle/theos.tar.gz -C .theos-tmp
@@ -657,12 +674,10 @@ struct TheosInstallTool: LocalAgentTool {
             mkdir -p .theos/sdks
             tar -xzf .theos-bundle/iphoneos16.5.sdk.tar.gz -C .theos/sdks
           fi
-          command -v make >/dev/null 2>&1 || apk add --no-cache make perl coreutils 2>/dev/null || true
-          command -v dpkg >/dev/null 2>&1 || apk add --no-cache dpkg 2>/dev/null || true
           rm -rf .theos-bundle
           echo "Da cai Theos tu ban dong goi san trong app vao /workspace/.theos"
         else
-          apk add --no-cache git perl make coreutils dpkg zip unzip 2>/dev/null || apk add --no-cache git perl make coreutils zip unzip
+          apk add --no-cache git perl make coreutils dpkg zip unzip 2>&1 | tail -5 || apk add --no-cache git perl make coreutils zip unzip
           git clone --depth 1 https://github.com/theos/theos.git .theos
           echo "Da cai Theos vao /workspace/.theos"
         fi
@@ -757,6 +772,8 @@ struct TheosBuildTool: LocalAgentTool {
         let project = try devString(arguments, "project", maximumBytes: 128)
         let script = """
         set -e
+        command -v make >/dev/null 2>&1 || { echo "HARNESS_THEOS_ERROR: thieu lenh make - hay chay theos_install truoc de cai tools dong goi san"; exit 1; }
+        [ -d /workspace/.theos/makefiles ] || { echo "HARNESS_THEOS_ERROR: chua cai Theos - hay chay theos_install truoc"; exit 1; }
         export THEOS=/workspace/.theos
         export PATH=$THEOS/bin:$PATH
         cd /workspace/\(project)
@@ -765,7 +782,11 @@ struct TheosBuildTool: LocalAgentTool {
         echo "--- artifacts ---"
         find . -name "*.deb" -o -name "*.dylib" | head -20
         """
-        return try await ISHCommandRunner.shared.run(store: store, command: script, timeout: 900)
+        let output = try await ISHCommandRunner.shared.run(store: store, command: script, timeout: 900)
+        if let marker = output.range(of: "HARNESS_THEOS_ERROR:") {
+            throw DevToolError.invalid(String(output[marker.lowerBound...].prefix(320)))
+        }
+        return output
     }
 }
 

@@ -235,6 +235,9 @@ final class AppModel: ObservableObject, SessionControlling, SettingsControlling,
     @Published private var stagedImageReferences: [AgentImageAttachmentRef] = []
     var hasStagedImage: Bool { !allStagedImageReferences.isEmpty }
     @Published private var stagedFileReferences: [AgentFileAttachmentRef] = []
+    /// Mốc (đường dẫn -> thời gian sửa) của workspace chung chụp lúc gửi;
+    /// khi lượt chạy kết thúc, tệp mới/thay đổi được mirror vào workspace của phiên.
+    private var pendingMirrorSnapshot: [String: Date?]? = nil
     var hasStagedFile: Bool { !allStagedFileReferences.isEmpty }
     @Published private var stagedUploadReceipts: [UUID: (sessionID: UUID, reference: AgentFileAttachmentRef)] = [:]
     @Published private var stagedRPCFileReferences: [AgentFileAttachmentRef] = []
@@ -2951,6 +2954,27 @@ final class AppModel: ObservableObject, SessionControlling, SettingsControlling,
             imageAttachments: allStagedImageReferences,
             fileAttachments: allStagedFileReferences
         )
+        // Chụp mốc workspace chung để cuối lượt chạy mirror file AI tạo vào
+        // workspace của phiên; đồng thời lưu đính kèm của người dùng vào
+        // thư mục uploads/ của phiên (nằm trong sheet workspace của phiên).
+        await refreshWorkspace()
+        pendingMirrorSnapshot = Dictionary(
+            uniqueKeysWithValues: workspaceFiles.map { ($0.path, $0.modifiedAt) }
+        )
+        if let sessionID = activeSessionID {
+            for reference in message.imageAttachments {
+                _ = try? await workspaceStore.archiveAttachment(
+                    reference.path,
+                    intoSessionID: sessionID.uuidString
+                )
+            }
+            for reference in message.fileAttachments {
+                _ = try? await workspaceStore.archiveAttachment(
+                    reference.path,
+                    intoSessionID: sessionID.uuidString
+                )
+            }
+        }
         // The immutable attachment remains on disk for history/retry; only
         // clear the composer slot so a later message cannot reuse it.
         stagedImageReferences.removeAll()
@@ -3207,36 +3231,26 @@ final class AppModel: ObservableObject, SessionControlling, SettingsControlling,
     }
 
     func cancelRun() {
-        guard let presentation = selectedRunPresentation, isRunning else { return }
+        guard let presentation = selectedRunPresentation else {
+            // Presentation đã mất nhưng cờ gửi vẫn kẹt (ví dụ lượt chạy treo
+            // sau lỗi nhà cung cấp): gỡ kẹt ngay để người dùng gửi tiếp được.
+            if isSubmitting {
+                isSubmitting = false
+                submissionStatus = nil
+            }
+            return
+        }
         let identity = presentation.identity
         let cancelledQuestion = presentation.pendingUserQuestion
         Task { @MainActor [weak self] in
             guard let self else { return }
-            var accepted = false
-            do {
-                accepted = try await self.sessionRunRegistry.cancel(identity)
-            } catch {
-                accepted = false
-            }
-            if !accepted {
-                // Cancellation was a no-op for this generation (idle handoff
-                // window or a stale projection). Force the terminal outcome
-                // so the composer stops presenting a run the user stopped.
-                // finish() is a CAS: a concurrently completed run keeps its
-                // own outcome.
-                _ = try? await self.sessionRunRegistry.finish(.cancelled, for: identity)
-            } else {
-                // Watchdog: if the run is still not terminal shortly after
-                // Stop, force the terminal outcome instead of spinning
-                // forever behind a wait that ignored cancellation.
-                Task { @MainActor [weak self] in
-                    try? await Task.sleep(nanoseconds: 2_500_000_000)
-                    guard let self else { return }
-                    guard let snapshot = await self.sessionRunRegistry.snapshot(for: identity) else { return }
-                    if case .terminal = snapshot.phase { return }
-                    _ = try? await self.sessionRunRegistry.finish(.cancelled, for: identity)
-                }
-            }
+            // Chốt terminal TRƯỚC và không chờ cancel() thành công: finish là
+            // CAS nên lượt chạy vừa hoàn thành thật giữ nguyên kết quả của nó.
+            // Cách cũ hẹn watchdog chỉ sau khi cancel() trả về — khi cancel()
+            // treo theo lượt chạy kẹt (chờ mạng/chờ lệnh không đáp hồi huỷ),
+            // nút Stop không bao giờ có tác dụng.
+            _ = try? await self.sessionRunRegistry.finish(.cancelled, for: identity)
+            _ = try? await self.sessionRunRegistry.cancel(identity)
             if let cancelledQuestion {
                 await self.recordQuestionLifecycle(
                     .questionResolved(
@@ -3246,6 +3260,10 @@ final class AppModel: ObservableObject, SessionControlling, SettingsControlling,
                     identity: identity
                 )
             }
+        }
+        if isSubmitting {
+            isSubmitting = false
+            submissionStatus = nil
         }
     }
 
@@ -4009,6 +4027,13 @@ final class AppModel: ObservableObject, SessionControlling, SettingsControlling,
         } catch {
             presentError(error)
         }
+    }
+
+    /// Dữ liệu ảnh đính kèm của một tin nhắn cũ để hiện thumbnail trong
+    /// bong bóng chat (nil nếu tệp đã bị dọn khỏi Attachments/).
+    func messageAttachmentData(path: String) async -> Data? {
+        guard path.hasPrefix("Attachments/") else { return nil }
+        return try? await workspaceStore.readAttachmentData(relativePath: path)
     }
 
     func workspaceFileData(path: String) async throws -> Data {
@@ -8993,6 +9018,41 @@ final class AppModel: ObservableObject, SessionControlling, SettingsControlling,
     /// The registry's terminal owner invokes this exactly once after runtime
     /// exit and before removing the entry. Keep the ordering durable first,
     /// then release OS-facing resources, then publish optional completion UI.
+    /// Sau mỗi lượt chạy: sao chép các tệp mới/thay đổi trong workspace chung
+    /// (do AI tạo qua công cụ tệp) vào workspace riêng của phiên để người dùng
+    /// xem và tải xuống tại sheet workspace của phiên. Bản gốc vẫn ở workspace
+    /// chung (thẻ file trong chat trỏ tới đó).
+    private func mirrorNewWorkspaceFiles(intoSessionID sessionID: UUID) async {
+        guard let snapshot = pendingMirrorSnapshot else { return }
+        pendingMirrorSnapshot = nil
+        let current: [WorkspaceStore.FileEntry]
+        do {
+            current = try await workspaceStore.listFiles()
+        } catch {
+            return
+        }
+        let excludedPrefixes = [
+            "Attachments/", "mounts/", "Sessions/",
+            ".theos", ".theos-bundle", ".theos-tmp",
+            ".harness-mobile/", ".dsh/", ".agents/", "Skills/"
+        ]
+        let changed = current.filter { entry in
+            if excludedPrefixes.contains(where: { entry.path.hasPrefix($0) }) { return false }
+            guard entry.size <= 64 * 1_024 * 1_024 else { return false }
+            guard let previous = snapshot[entry.path] else { return true }
+            return (entry.modifiedAt ?? .distantPast) > (previous ?? .distantPast)
+        }
+        guard !changed.isEmpty else { return }
+        guard let root = try? await workspaceStore.rootURL() else { return }
+        for entry in changed.prefix(100) {
+            _ = try? await workspaceStore.importFile(
+                from: root.appendingPathComponent(entry.path),
+                intoSessionID: sessionID.uuidString
+            )
+        }
+        await refreshSessionWorkspace()
+    }
+
     private func performTerminalCleanup(
         identity: RunIdentity,
         outcome: MobileAgentTerminalOutcome,
@@ -9038,6 +9098,8 @@ final class AppModel: ObservableObject, SessionControlling, SettingsControlling,
         } catch {
             presentError(error)
         }
+
+        await mirrorNewWorkspaceFiles(intoSessionID: identity.sessionID)
 
         if let client = ishPluginHostClient {
             try? await synchronizeISHMobileContext(

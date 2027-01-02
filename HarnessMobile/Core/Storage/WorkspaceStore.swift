@@ -489,6 +489,84 @@ actor WorkspaceStore {
         )
     }
 
+    /// Sao chép một tệp đính kèm (Attachments/<uuid>.<ext>) vào thư mục
+    /// `uploads/` trong workspace riêng của phiên — phần người dùng gửi lên
+    /// theo từng phiên, giống thư mục upload của các agent web.
+    func archiveAttachment(_ relativePath: String, intoSessionID sessionID: String) throws -> FileEntry {
+        try ensureRoot()
+        guard relativePath.hasPrefix("Attachments/"),
+              !relativePath.split(separator: "/").contains("..") else {
+            throw WorkspaceError.invalidPath
+        }
+        let source = try containedURL(for: relativePath, write: false)
+        guard fileManager.fileExists(atPath: source.path) else {
+            throw WorkspaceError.notAFile
+        }
+        let sessionDirectory = try sessionWorkspaceDirectory(forSessionID: sessionID)
+        let uploads = sessionDirectory.appendingPathComponent("uploads", isDirectory: true)
+        try fileManager.createDirectory(at: uploads, withIntermediateDirectories: true)
+        var destination = uploads.appendingPathComponent(
+            Self.sanitizedFilename(source.lastPathComponent)
+        )
+        if fileManager.fileExists(atPath: destination.path) {
+            let ext = destination.pathExtension
+            let stem = destination.deletingPathExtension().lastPathComponent
+            var placed = false
+            for index in 2...999 {
+                let candidateName = ext.isEmpty ? "\(stem)-\(index)" : "\(stem)-\(index).\(ext)"
+                let candidate = uploads.appendingPathComponent(candidateName)
+                if !fileManager.fileExists(atPath: candidate.path) {
+                    destination = candidate
+                    placed = true
+                    break
+                }
+            }
+            guard placed else { throw WorkspaceError.tooManyConflicts }
+        }
+        try fileManager.copyItem(at: source, to: destination)
+        let resolved = destination.resolvingSymlinksInPath().standardizedFileURL
+        guard Self.isContained(
+            resolved,
+            in: sessionDirectory.resolvingSymlinksInPath()
+        ) else {
+            try? fileManager.removeItem(at: destination)
+            throw WorkspaceError.pathEscapesWorkspace
+        }
+#if os(iOS)
+        try fileManager.setAttributes(
+            [.protectionKey: FileProtectionType.complete],
+            ofItemAtPath: destination.path
+        )
+#endif
+        let prefix = try sessionWorkspacePath(forSessionID: sessionID)
+        let attributes = try fileManager.attributesOfItem(atPath: destination.path)
+        return FileEntry(
+            path: "\(prefix)/uploads/\(destination.lastPathComponent)",
+            size: (attributes[.size] as? NSNumber)?.int64Value ?? 0,
+            modifiedAt: attributes[.modificationDate] as? Date
+        )
+    }
+
+    /// Đọc dữ liệu một tệp đính kèm theo đường dẫn tương đối từ gốc workspace
+    /// (chỉ trong Attachments/) để hiển thị thumbnail trong bong bóng chat.
+    func readAttachmentData(relativePath: String) throws -> Data {
+        try ensureRoot()
+        guard relativePath.hasPrefix("Attachments/"),
+              !relativePath.split(separator: "/").contains("..") else {
+            throw WorkspaceError.invalidPath
+        }
+        let url = try containedURL(for: relativePath, write: false)
+        guard fileManager.fileExists(atPath: url.path) else {
+            throw WorkspaceError.notAFile
+        }
+        let attributes = try fileManager.attributesOfItem(atPath: url.path)
+        let size = (attributes[.size] as? NSNumber)?.int64Value ?? 0
+        guard size <= 16 * 1_024 * 1_024 else {
+            throw WorkspaceError.fileTooLarge(16 * 1_024 * 1_024)
+        }
+        return try Data(contentsOf: url)
+    }
+
     func skillDocuments() throws -> [SkillDocument] {
         try ensureRoot()
         let roots: [(path: String, source: MobileSkillSource)] = [

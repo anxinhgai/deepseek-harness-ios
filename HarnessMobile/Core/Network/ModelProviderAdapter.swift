@@ -108,6 +108,7 @@ struct DeepSeekChatCompletionsAdapter: ModelProviderAdapter {
         let detail = [errorCode, errorType, message]
             .compactMap { $0?.lowercased() }
             .joined(separator: " ")
+        if status == 402 { return "INSUFFICIENT_CREDITS" }
         if status == 429 { return "RATE_LIMIT" }
         if status == 400 {
             if Self.isContextWindowFailure(detail) {
@@ -342,6 +343,7 @@ struct AnthropicMessagesAdapter: ModelProviderAdapter {
         if let errorType, !errorType.isEmpty { return errorType }
         if let errorCode, !errorCode.isEmpty { return errorCode }
         if status == 401 || status == 403 { return "AUTH" }
+        if status == 402 { return "INSUFFICIENT_CREDITS" }
         if status == 429 { return "RATE_LIMIT" }
         if status >= 500 { return "SERVER" }
         return "HTTP_\(status)"

@@ -91,6 +91,23 @@ jobs:
               shutil.copyfileobj(src, dst, length=1024 * 1024)
           PYEOF
           fi
+          curl -fsSL -o /tmp/make.apk https://dl-cdn.alpinelinux.org/alpine/v3.21/main/aarch64/make-4.4.1-r2.apk
+          curl -fsSL -o /tmp/perl.apk https://dl-cdn.alpinelinux.org/alpine/v3.21/main/aarch64/perl-5.40.4-r0.apk
+          curl -fsSL -o /tmp/dpkg.apk https://dl-cdn.alpinelinux.org/alpine/v3.21/main/aarch64/dpkg-1.22.11-r0.apk
+          python3 - <<'PYEOF'
+          import tarfile, os
+          staging = "/tmp/theos-tools-staging"
+          os.makedirs(staging, exist_ok=True)
+          prefixes = ("usr/bin/make", "usr/bin/perl", "usr/lib/libperl", "usr/lib/perl5", "usr/bin/dpkg", "usr/lib/libdpkg", "usr/share/dpkg")
+          for apk in ["/tmp/make.apk", "/tmp/perl.apk", "/tmp/dpkg.apk"]:
+              tf = tarfile.open(apk, "r:gz")
+              for member in tf.getmembers():
+                  if any(member.name == p or member.name.startswith(p) for p in prefixes):
+                      tf.extract(member, staging)
+              tf.close()
+          PYEOF
+          tar -czf Vendor/OpenMinisISH/Artifacts/theos-tools.tar.gz -C /tmp/theos-tools-staging .
+          ls -lh Vendor/OpenMinisISH/Artifacts/theos-tools.tar.gz
           ls -lh Vendor/OpenMinisISH/Artifacts/theos.tar.gz Vendor/OpenMinisISH/Artifacts/iphoneos16.5.sdk.tar.gz
       - name: Build IPA unsigned
         shell: bash

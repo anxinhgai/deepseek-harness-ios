@@ -425,7 +425,7 @@ struct SessionWorkspaceView: View {
                 HarnessContentUnavailableView(
                     "Phiên này chưa có tệp nào",
                     systemImage: "folder.badge.plus",
-                    description: Text("Tệp AI tạo trong phiên này sẽ nằm tại đây. Anh/chị cũng nhập được tệp vào từ nút + ở trên.")
+                    description: Text("Tệp bạn gửi kèm trong phiên sẽ nằm ở thư mục uploads, file AI tạo được sao vào đây sau mỗi lượt chạy. Anh/chị cũng nhập thêm tệp từ nút + ở trên.")
                 )
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
             } else {
